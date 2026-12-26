@@ -282,9 +282,6 @@ en: Tax payable on the balance sheet is {skatt}, and the amount is {belop}. Adva
 nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
 en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
 
-nb: Selskapet har i år både utbytte som er helt fritatt (eierandel over 90 %) og utbytte der 3 % er skattepliktig, fra en eierpost på 20 % eller mer. Den kombinasjonen avgjør ikke Ekorn: avklar med regnskapsfører.
-en: This year the company has both a fully exempt dividend (holding over 90 %) and a dividend where 3 % is taxable, from a holding of 20 % or more. Ekorn doesn't decide that combination: check with your accountant.
-
 nb: Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører.
 en: Ekorn can't enter this choice with the books as they are now. Choose another answer. If the answer is right, check with your accountant.
 

@@ -454,7 +454,9 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
 #   - formuesverdi_aksjer er tallet du oppga, fra aksjeoppgaven (RF-1088).\n\
 #   - foregaaende_aar er lik fjorårets innsendte årsregnskap.\n\
 #   - utbytte_vedtak er utbyttene generalforsamlingen vedtok i {aar}, betalt eller ikke.\n\
-#   - eierandel_for_fritaksmetoden er eierandelen i selskapet utbyttet kom fra.\n\n",
+#   - eierandel_for_fritaksmetoden er eierandelen i selskapet utbyttet kom fra. Kom det\n\
+#     utbytte fra eierposter både over og på eller under 90 %, står det som får 3 %-sjablonen\n\
+#     i utbytte_med_sjablon_fra_datterselskap.\n\n",
         env!("CARGO_PKG_VERSION")
     );
     ut += "selskap:\n";
@@ -551,11 +553,26 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     // finnes utbytte derfra, ellers den høyeste. Uten utbytte: den høyeste eierposten.
     // Utbytte selskapet har til gode er inntekt i året på lik linje med det som er betalt.
     let andeler: Vec<i64> = g.sjekk.spor.iter().filter_map(|p| if let Hendelse::UtbytteMottatt { andel, .. } | Hendelse::UtbytteTilGode { andel, .. } = p.hendelse { Some(andel) } else { None }).collect();
+    // Har året utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %, er
+    // bare en del av linja «utbytte fra datterselskap» helt fritatt (sktl. § 2-38 sjette ledd).
+    // Da står det som får 3 %-sjablonen for seg.
+    let (mut fritatt, mut med_sjablon) = (0, 0);
+    for p in &g.sjekk.spor {
+        if let Hendelse::UtbytteMottatt { belop, andel } | Hendelse::UtbytteTilGode { belop, andel } = p.hendelse {
+            match andel {
+                a if a > 9000 => fritatt += belop,
+                a if a >= 2000 => med_sjablon += belop,
+                _ => {}
+            }
+        }
+    }
+    let blandet = if fritatt > 0 && med_sjablon > 0 { format!("  # Utbytte fra eierposter på 20 til 90 %: tre prosent er skattepliktig. Resten av utbyttet fra datterselskap er helt fritatt.\n  utbytte_med_sjablon_fra_datterselskap: {}\n", k(med_sjablon)) } else { String::new() };
     let eierandel = andeler.iter().copied().filter(|a| *a >= 2000).max().or_else(|| andeler.iter().copied().max()).or_else(|| g.selskap.eierposter.iter().filter_map(|p| p.eierandel).max()).unwrap_or(10_000);
     ut += &format!(
-        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n  boersnotert: false\n  formuesverdi_aksjer: {}\n",
+        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n{}  boersnotert: false\n  formuesverdi_aksjer: {}\n",
         k(g.sjekk.aapning.fremfoert),
         k(eierandel),
+        blandet,
         formue
     );
     if megler {

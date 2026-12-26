@@ -389,6 +389,22 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Alt Ekorn skriver til Regnskapsregisteret kontrolleres nå i testene mot skjemaet tjenesten selv
   oppgir (`skjema/aarsregnskap/`): hvert felt, rekkefølgen og feltnumrene.
 
+### Utbytte fra flere eierposter
+
+- **Regel i bokføringsmodellen endret: et år kan ha utbytte både fra et datterselskap selskapet
+  eier mer enn 90 % av, og fra en eierpost på 20 til 90 %.** Hvert utbytte følger eierandelen i
+  selskapet det kom fra (skatteloven § 2-38 sjette ledd): det første er helt fritatt, og 3 % av
+  det andre er skattepliktig. Før nektet Ekorn det andre utbyttet i et slikt år («den kombinasjonen
+  avgjør ikke Ekorn»), og året kunne verken føres ferdig eller stoppes. Vakten er tatt ut av
+  `modell.rs` og `tla/Ekorn.tla`, og regelen står i `CLAUDE.md` og `bokforing`-skillen.
+- Det samme gjelder et år der selskapet eide to datterselskaper med mer enn 90 %, solgte seg ned i
+  det ene og svarte at det ikke lenger var konsern 31.12: utbyttet derfra får sjablonen, og
+  utbyttet fra det andre er fortsatt helt fritatt.
+- `config.yaml` har en ny valgfri linje under `skattemelding`,
+  `utbytte_med_sjablon_fra_datterselskap`: den delen av utbyttet fra datterselskap og tilknyttet
+  selskap som får 3 %-sjablonen. `ekorn config` skriver den bare i et år med begge slag. Uten den
+  avgjør `eierandel_for_fritaksmetoden` for hele linja, som før.
+
 ### Eierposter
 
 - **En eierpost som krysser 50 % eller 20 %, blir ikke lenger stående på feil linje i balansen.**

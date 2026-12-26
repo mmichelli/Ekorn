@@ -46,10 +46,16 @@ pub struct Skatteberegning {
 pub fn beregn_skatt(r: &Resultatregnskap, konfig: &SkattemeldingKonfig) -> Skatteberegning {
     // Fritaksmetoden (sktl. § 2-38): ved eierandel på 90 % eller lavere er 3 % av utbyttet
     // skattepliktig. Fullt fritak forutsetter konsern, så det kan bare gjelde utbytte fra
-    // datterselskap. Utbytte fra andre aksjer får alltid sjablonen.
+    // datterselskap. Utbytte fra andre aksjer får alltid sjablonen. Har året utbytte fra
+    // datterselskap og tilknyttet selskap på begge sider av 90 %, sier tallgrunnlaget hvor mye
+    // som får sjablonen, i hele kroner slik posten står i skattemeldingen.
     let utbytte = r.sum_utbytte();
     let (skattepliktig_utbytte, fritatt_utbytte) = if konfig.anvend_fritaksmetoden && utbytte > 0.0 {
-        let grunnlag = if har_fullt_utbyttefritak(konfig) { r.utbytte_fra_andre_aksjer } else { utbytte };
+        let grunnlag = match konfig.utbytte_med_sjablon_fra_datterselskap {
+            Some(med_sjablon) => med_sjablon.round_ties_even() + r.utbytte_fra_andre_aksjer,
+            None if har_fullt_utbyttefritak(konfig) => r.utbytte_fra_andre_aksjer,
+            None => utbytte,
+        };
         let skattepliktig = if grunnlag != 0.0 { (grunnlag * 0.03).ceil() } else { 0.0 };
         (skattepliktig, utbytte - skattepliktig)
     } else {

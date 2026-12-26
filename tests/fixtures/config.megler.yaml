@@ -6,7 +6,9 @@
 #   - formuesverdi_aksjer er tallet du oppga, fra aksjeoppgaven (RF-1088).
 #   - foregaaende_aar er lik fjorårets innsendte årsregnskap.
 #   - utbytte_vedtak er utbyttene generalforsamlingen vedtok i 2026, betalt eller ikke.
-#   - eierandel_for_fritaksmetoden er eierandelen i selskapet utbyttet kom fra.
+#   - eierandel_for_fritaksmetoden er eierandelen i selskapet utbyttet kom fra. Kom det
+#     utbytte fra eierposter både over og på eller under 90 %, står det som får 3 %-sjablonen
+#     i utbytte_med_sjablon_fra_datterselskap.
 
 selskap:
   navn: "Test Holding AS"
