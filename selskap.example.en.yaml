@@ -166,3 +166,21 @@ eierposter:
 # Does an accountant do the books, while you use Ekorn alongside to compare? List those
 # years here, and they can't be filed from Ekorn by mistake.
 # bare_sammenligning: [2026]         # years you only compare
+
+# Share capital increases (optional). If the company issued new shares in a year you keep in
+# Ekorn, write the increase here. The share capital and the shares at the top of the file
+# stay as they were before it, and so does innbetalt_overkurs: Ekorn adds the premium in
+# the increase itself. An increase from before the first year you keep in Ekorn does not
+# belong here. Ekorn can do new shares with the same nominal value as the
+# old ones, taken by the shareholders above, paid for in money and registered in the
+# Register of Business Enterprises (Foretaksregisteret) the same year. The minutes and the
+# confirmation from the register are vouchers. See docs/modellen.md, "Kapitalforhøyelse".
+# kapitalendringer:
+#   - type: nye_aksjer
+#     vedtatt: 2026-04-02            # the day the general meeting decided the increase
+#     registrert: 2026-05-12         # the day it was registered in Foretaksregisteret
+#     aksjekapital: 20000            # what the share capital was increased by
+#     overkurs: 80000                # what was paid above the nominal value, in all
+#     nye_aksjer:
+#       - aksjonaer: "Name"          # the name as written under aksjonaerer
+#         antall: 100

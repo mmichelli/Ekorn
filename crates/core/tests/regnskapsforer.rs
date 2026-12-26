@@ -530,7 +530,7 @@ fn et_forslag_som_stopper_aaret_sies_i_merknaden() {
     let t = klart_aar();
     let rot = rot(&t);
     let (_, klartekst) = foerste_linjesvar(&rot);
-    merknader(&rot, &format!("merknader:\n  - gjelder: \"{klartekst}\"\n    status: endre\n    forslag: \"Kapitalforhøyelse eller annet innskudd av egenkapital\"\n"));
+    merknader(&rot, &format!("merknader:\n  - gjelder: \"{klartekst}\"\n    status: endre\n    forslag: \"Annet innskudd av egenkapital\"\n"));
     let a = regnskapsforer::aapne(&rot, 2025).unwrap();
     let ut = regnskapsforer::utfyllende(&a[0], 2025).join("\n");
     assert!(ut.contains("Forslaget stopper året"), "{ut}");

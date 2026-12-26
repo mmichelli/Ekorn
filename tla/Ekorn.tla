@@ -100,6 +100,7 @@ NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonse
              vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, avsetning |-> 0]
 
 Min(a, b) == IF a < b THEN a ELSE b
+Max(a, b) == IF a > b THEN a ELSE b
 
 \* n/d rundet opp til nærmeste hele krone, for n >= 0.
 RundOpp(n, d) == Krone * ((n + d * Krone - 1) \div (d * Krone))
@@ -236,6 +237,8 @@ Rentefelt(k) == IF k = "datter" THEN "renteKonsern" ELSE "fin"
 Bilag(h) ==
     CASE h.type = "innskudd_eier" ->
             <<(1920 :> h.belop) @@ (2250 :> -h.belop)>>
+      [] h.type = "kapitalforhoyelse" ->
+            <<(1920 :> h.belop) @@ (2000 :> h.overkurs - h.belop) @@ (2020 :> -h.overkurs)>>
       [] h.type = "nedbetaling_laan" ->
             <<(2250 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "utbetaling_avsetning" ->
@@ -393,6 +396,23 @@ InnskuddEier(h) ==
     /\ h.belop > 0
     /\ bal' = [bal EXCEPT !.bank = @ + h.belop, !.laan = @ + h.belop]
     /\ UNCHANGED res /\ Uendret
+
+\* Aksjeinnskudd ved en kapitalforhøyelse med nye aksjer (aksjeloven kapittel 10), betalt
+\* inn på kontoen. h.overkurs er den delen av innbetalingen som er betalt utover aksjenes
+\* pålydende, og resten er økningen i aksjekapitalen: den er alltid større enn null.
+Kapitalforhoyelse(h) ==
+    /\ h.type = "kapitalforhoyelse"
+    /\ h.belop > 0
+    /\ h.overkurs >= 0
+    /\ h.overkurs < h.belop
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop,
+                           !.aksjekapital = @ + h.belop - h.overkurs,
+                           !.overkurs = @ + h.overkurs]
+    \* Et utbytte vedtatt senere i året skal også gi dekning for den nye aksjekapitalen
+    \* (asl. § 8-1 første ledd annet punktum): rommet etter sist godkjente balanse går ned
+    \* med økningen, men aldri under det som alt er vedtatt i året.
+    /\ friEKSist' = Min(friEKSist, Max(res.vedtatt, friEKSist - (h.belop - h.overkurs)))
+    /\ UNCHANGED <<res, fremfoert, skattIB, fjor, aarNr>>
 
 \* Nedbetaling av lån fra aksjonær, høyst utestående lån.
 NedbetalingLaan(h) ==
@@ -851,6 +871,7 @@ Aarsslutt(h) ==
 
 Modell(h) ==
     \/ InnskuddEier(h)
+    \/ Kapitalforhoyelse(h)
     \/ NedbetalingLaan(h)
     \/ UtbetalingAvsetning(h)
     \/ UtbytteVedtatt(h)
@@ -1131,8 +1152,24 @@ SalgMaalesMotKostpris ==
              /\ Egenkapital' - Egenkapital
                   = (bal'.bank - bal.bank) + (bal'.salgssum - bal.salgssum) - ut]_vars
 
-\* Aksjekapital og overkurs endres aldri (kapitalendringer er utenfor modellen).
-InnskuttKapitalFast ==
-    [][bal'.aksjekapital = bal.aksjekapital /\ bal'.overkurs = bal.overkurs]_vars
+\* Aksjekapital og overkurs faller aldri (tilbakebetaling av innskutt kapital er utenfor
+\* modellen), og de øker bare med aksjeinnskudd som er betalt inn på kontoen: økningen er
+\* lik det som kom inn, og en økning har alltid aksjekapital i seg. Innskuddet er verken
+\* inntekt, annen egenkapital eller dekning for utbytte: det som kan vedtas av utbytte
+\* resten av året, går ned med økningen i aksjekapitalen (asl. § 8-1 første ledd).
+InnskuttKapitalBareInnbetalt ==
+    [][LET okt == (bal'.aksjekapital - bal.aksjekapital) + (bal'.overkurs - bal.overkurs)
+       IN  /\ bal'.aksjekapital >= bal.aksjekapital
+           /\ bal'.overkurs >= bal.overkurs
+           /\ okt > 0 =>
+                 /\ bal'.aksjekapital > bal.aksjekapital
+                 /\ bal'.bank - bal.bank = okt
+                 /\ res' = res
+                 /\ bal'.annenEK = bal.annenEK
+                 /\ friEKSist' <= friEKSist
+                 /\ friEKSist >= 0 =>
+                       friEKSist' - res.vedtatt =
+                           Max(0, friEKSist - res.vedtatt - (bal'.aksjekapital - bal.aksjekapital))
+                 /\ Gjeld' = Gjeld]_vars
 
 =============================================================================

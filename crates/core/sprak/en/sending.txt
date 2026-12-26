@@ -688,3 +688,36 @@ en: {felt} is negative ({belop} NOK). That item cannot be. Build the figures aga
 
 nb: skattemelding.markedsverdi_boersnoterte_aksjer er negativ. Det kan en markedsverdi ikke være. Lag tallgrunnlaget på nytt: ekorn config <år>
 en: skattemelding.markedsverdi_boersnoterte_aksjer is negative. A market value cannot be. Build the figures again: ekorn config <year>
+
+nb: Antall nye aksjer for {navn} kan ikke være negativt.
+en: The number of new shares for {navn} can't be negative.
+
+nb: De nye aksjene skal ha samme pålydende som de gamle. Aksjene har {etter} kr i pålydende 31.12, mens forhøyelsen gir {nytt} kr per ny aksje. En forhøyelse som endrer pålydende, lager ikke Ekorn oppgaven for.
+en: The new shares must have the same nominal value as the old ones. The shares have a nominal value of NOK {etter} at 31.12, while the increase gives NOK {nytt} per new share. Ekorn does not make the return for an increase that changes the nominal value.
+
+nb: Kapitalforhøyelsen ({okning} kr, {nye} nye aksjer) kan ikke være hele aksjekapitalen ({aksjekapital} kr, {aksjer} aksjer): selskapet hadde aksjer før den.
+en: The share capital increase (NOK {okning}, {nye} new shares) can't be the whole share capital (NOK {aksjekapital}, {aksjer} shares): the company had shares before it.
+
+nb: Kapitalforhøyelsen ble registrert {dato}, som ikke ligger i inntektsåret ({aar}). De nye aksjene hører til oppgaven for året forhøyelsen ble registrert.
+en: The share capital increase was registered on {dato}, which is not in the income year ({aar}). The new shares belong in the return for the year the increase was registered.
+
+nb: Kapitalforhøyelsen må ha nye aksjer og en økning i aksjekapitalen.
+en: The share capital increase must have new shares and an increase in the share capital.
+
+nb: Overkursen i kapitalforhøyelsen ({overkurs} kr) kan ikke være negativ eller større enn innbetalt overkurs i alt ({i_alt} kr).
+en: The share premium in the increase (NOK {overkurs}) can't be negative or larger than the total share premium paid in (NOK {i_alt}).
+
+nb: Selskapet er stiftet i {aar} og har forhøyet aksjekapitalen samme år. Da skal både stiftelsen og forhøyelsen stå i post 9, og det lager ikke Ekorn.
+en: The company was incorporated in {aar} and increased its share capital the same year. Both the incorporation and the increase then belong in item 9, and Ekorn does not make that.
+
+nb: kapitalforhoyelse i configen mangler registrert: datoen forhøyelsen ble registrert i Foretaksregisteret.
+en: kapitalforhoyelse in the config is missing registrert: the date the increase was registered in the Register of Business Enterprises (Foretaksregisteret).
+
+nb: kapitalforhoyelse.nye_aksjer i configen må være en liste med ett tall per aksjonær.
+en: kapitalforhoyelse.nye_aksjer in the config must be a list with one number per shareholder.
+
+nb: kapitalforhoyelse.nye_aksjer skal ha ett tall per aksjonær ({aksjonaerer}), men har {antall}.
+en: kapitalforhoyelse.nye_aksjer must have one number per shareholder ({aksjonaerer}), but has {antall}.
+
+nb: {navn} har fått {nye} nye aksjer i kapitalforhøyelsen, men eier bare {antall} aksjer 31.12.
+en: {navn} got {nye} new shares in the share capital increase, but owns only {antall} shares at 31.12.

@@ -6,7 +6,8 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 
 | Hendelse i bankeksporten | Bokføres som |
 |---|---|
-| Penger inn fra eier | Lån fra aksjonær (gjeld), når teksten sier lån og navngir eieren, eller eieren bekrefter at det er et lån. Flagges hvis beskrivelsen tyder på kapitalforhøyelse eller tilleggsinnbetaling |
+| Penger inn fra eier | Lån fra aksjonær (gjeld), når teksten sier lån og navngir eieren, eller eieren bekrefter at det er et lån. Tyder beskrivelsen på en kapitalforhøyelse eller tilleggsinnbetaling, spør Ekorn |
+| Aksjeinnskudd ved en kapitalforhøyelse med nye aksjer, betalt inn på kontoen | Aksjekapital og overkurs, delt som forhøyelsen i `selskap.yaml`. Bare når den er registrert i Foretaksregisteret i året |
 | Utbytte mottatt fra en eierpost | Finansinntekt: utbytte fra datterselskap ved eierandel 20 % eller mer, ellers utbytte fra andre aksjer |
 | Utbytte en eierpost har vedtatt i året og ikke betalt per 31.12 (ikke en banktransaksjon) | Finansinntekt i vedtaksåret, med kortsiktige fordringer som motpost |
 | Penger inn fra en eierpost, bekreftet som betaling av utbytte selskapet hadde til gode | Reduserer kortsiktige fordringer, ikke en ny inntekt |
@@ -104,7 +105,7 @@ Viser banken at én eier har fått mer enn aksjene gir rett til, sier `ekorn con
 
 ## Overkurs
 
-Overkurs er det aksjonærene har skutt inn utover aksjekapitalen. Den står i åpningsbalansen som `overkursfond`, og endres ikke i modellen: en kapitalforhøyelse eller en tilbakebetaling er utenfor. Aksjonærregisteroppgaven skal ha det som er betalt inn i alt (post 6), også når noe av overkursen er brukt siden. Det tallet står i `selskap.yaml` som `innbetalt_overkurs`.
+Overkurs er det aksjonærene har skutt inn utover aksjekapitalen. Den står i åpningsbalansen som `overkursfond`, og øker bare med overkursen i en kapitalforhøyelse (se «Kapitalforhøyelse»). En tilbakebetaling er utenfor modellen. Aksjonærregisteroppgaven skal ha det som er betalt inn i alt (post 6), også når noe av overkursen er brukt siden. Det tallet står i `selskap.yaml` som `innbetalt_overkurs`.
 
 Aksjeloven regner overkurs som fri egenkapital, så selskapet kan dele den ut. Ekorn gjør det ikke. Får aksjonærene tilbake det de har skutt inn, er det ikke utbytte (skatteloven § 10-11 andre ledd), og det skal oppgis på en annen måte. Utbytte dekkes derfor bare av opptjent egenkapital, og et større beløp stopper med en forklaring. Et tap etter at et lovlig utbytte er delt ut, kan stå mot overkursen.
 
@@ -156,7 +157,25 @@ Nedskrivning og reversering endrer resultatet, men ikke skattepliktig inntekt: v
 
 Penger inn fra eier føres som lån fra aksjonær når teksten sier lån og navngir eieren, ellers spør Ekorn. En nedbetaling av lånet reduserer gjelden igjen. Begge deler er bevegelser i en gjeldspost og rører verken resultat eller egenkapital. Nedbetalingen gjettes likevel ikke på når den kan forveksles med utbytte: har selskapet både utestående avsatt utbytte og lån fra aksjonær, er en utbetaling til eier tvetydig, og bare brukeren vet hva den var. Forskjellen betyr noe for eieren, fordi utbytte er skattepliktig og går i aksjonærregisteroppgaven, mens en nedbetaling av lån ikke er det. Derfor spør Ekorn i stedet for å la avsetningen dekke utbetalingen først.
 
-Er en innbetaling fra eier egentlig en kapitalforhøyelse, krever den vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10), og den endrer aksjekapitalen i stedet for gjelden. Ekorn fører en innbetaling som lån bare når teksten sier lån eller du bekrefter det. Ellers spør veiviseren om det var lån eller egenkapital, og en kapitalforhøyelse eller tilleggsinnbetaling er utenfor modellen.
+Er en innbetaling fra eier egentlig en kapitalforhøyelse, krever den vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10), og den endrer aksjekapitalen i stedet for gjelden. Ekorn fører en innbetaling som lån bare når teksten sier lån eller du bekrefter det. Ellers spør veiviseren om det var lån eller egenkapital.
+
+## Kapitalforhøyelse
+
+Ekorn fører én slags kapitalforhøyelse: nye aksjer med samme pålydende som de gamle, tegnet av aksjonærene selskapet alt har, betalt i penger inn på kontoen, og registrert i Foretaksregisteret i samme år. Aksjekapitalen er først forhøyet når forhøyelsen er registrert (aksjeloven § 10-10), og aksjene skal være betalt fullt ut før den meldes (§ 10-9).
+
+Forhøyelsen skrives inn i `selskap.yaml` under `kapitalendringer`, med datoen generalforsamlingen vedtok den, datoen den ble registrert, økningen i aksjekapitalen, overkursen og de nye aksjene til hver aksjonær. `selskap.example.yaml` viser hvordan. Aksjekapitalen og aksjene øverst i fila blir stående slik de var før forhøyelsen, så tidligere år regnes likt som før. En forhøyelse fra før det første året du fører i Ekorn skal ikke stå i lista: åpningsbalansen har den alt med.
+
+I veiviseren svarer du «Aksjeinnskudd ved kapitalforhøyelsen» på hver innbetaling som gjelder den. Hver innbetaling deles mellom aksjekapital og overkurs som forhøyelsen i alt, og summen skal være hele forhøyelsen. Pengene er innskutt egenkapital: de er ikke inntekt og ikke opptjent egenkapital. Protokollen fra generalforsamlingen og bekreftelsen fra Foretaksregisteret er påkrevde bilag.
+
+Et utbytte i løpet av året bygger på sist godkjente årsregnskap, men det er den registrerte aksjekapitalen på beslutningstidspunktet som skal ha dekning (aksjeloven § 8-1 første ledd). Etter forhøyelsen regner Ekorn derfor økningen i aksjekapitalen fra det som var igjen å dele ut. Det er forsiktig: innskuddet selv regnes ikke som dekning. Mener regnskapsføreren at det kan deles ut mer, er det en vurdering Ekorn ikke gjør.
+
+Protokollen for året viser aksjene og aksjekapitalen slik de er registrert på møtedatoen. Aksjonærregisteroppgaven for året har aksjene og kapitalen ved inngangen og utgangen av året (postene 1 til 6), de nye aksjene med datoen forhøyelsen ble registrert, pålydende og overkurs per aksje (post 9), og for hver aksjonær de nye aksjene og det de betalte for dem, overkursen medregnet (post 23). Et utbytte vedtatt i året fordeles etter aksjene den dagen det ble vedtatt: før forhøyelsen er registrert etter de gamle aksjene, etterpå etter de nye. Innbetalt overkurs (post 6) er `selskap.innbetalt_overkurs` i `selskap.yaml`, som skal stå slik den var før forhøyelsen, pluss overkursen i forhøyelsene. Skattemeldingen forklarer økningen i egenkapitalen som kontantinnskudd.
+
+Er selskapet stiftet samme år som kapitalen forhøyes, lager Ekorn ikke filene til myndighetene: da skal både stiftelsen og forhøyelsen stå i oppgaven. Regnskapet er ført og kontrollert, og pakken til regnskapsfører (`ekorn regnskapsforer <år>`) har det de trenger.
+
+Aksjonærenes formuesverdi av aksjene settes etter en kapitalforhøyelse ut fra verdien 1. januar året etter (skatteloven § 4-13). Det gjør Skatteetaten ut fra oppgaven og skattemeldingen: selskapet oppgir ikke noe eget for det.
+
+Dette stopper Ekorn: en forhøyelse som ikke er registrert i året den er betalt, nye aksjonærer, høyere pålydende på aksjene, innskudd i annet enn penger, gjeld som gjøres om til aksjer, tilleggsinnbetaling uten nye aksjer, flere forhøyelser i samme år, og tilbakebetaling av innskutt kapital.
 
 ## Lån fra selskap
 
@@ -202,7 +221,7 @@ Alt som ikke entydig passer modellen blir **flagget, ikke gjettet**. Ekorn stopp
 - utbytte uten dekning i opptjent egenkapital (jf. aksjeloven § 8-1), som gjelder en avsetning like fullt som en utbetaling. Et utbytte vedtatt i løpet av året må ha dekning i sist godkjente årsregnskap, så årets resultat kan ikke dekke det,
 - penger ut til eier uten en avsetning som dekker dem,
 - penger ut til eier som kan være både utbytte og nedbetaling av lån fra aksjonær,
-- penger inn fra eier som ser ut som en kapitalforhøyelse eller tilleggsinnbetaling.
+- penger inn fra eier som er egenkapital, men ikke aksjeinnskudd ved en kapitalforhøyelse som står i `selskap.yaml`.
 
 Balansen skal alltid gå opp: sum eiendeler = sum egenkapital og gjeld. Gjør den ikke det, skal årsaken finnes før noe går videre.
 

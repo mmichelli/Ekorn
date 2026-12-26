@@ -505,3 +505,30 @@ fn aksjer_som_var_skrevet_ned_lagres_med_nedskrivningen() {
         assert!(felt.contains(&"eierpost.nedskrevet".to_string()), "{felt:?}");
     }
 }
+
+/// En kapitalforhøyelse skrives inn i selskap.yaml for hånd: skjemaet har ikke felt for den.
+/// Skjemaet skriver ikke over en fil som er fylt ut, så forhøyelsen blir stående.
+#[test]
+fn skjemaet_skriver_ikke_over_en_kapitalforhoyelse_i_fila() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    skjema::skriv(rot, &jonas()).unwrap();
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    let foer = Selskap::les(&yaml).unwrap();
+    // Like mange nye aksjer som før, til samme pålydende, og 50 000 kr i overkurs.
+    let endring = format!(
+        "kapitalendringer:\n  - type: nye_aksjer\n    vedtatt: 2026-04-02\n    registrert: 2026-05-12\n    aksjekapital: {}\n    overkurs: 50000\n    nye_aksjer:\n      - aksjonaer: \"{}\"\n        antall: {}\n",
+        foer.aksjekapital / 100,
+        foer.eiere[0].0,
+        foer.aksjer[0]
+    );
+    fs::write(rot.join("selskap.yaml"), format!("{yaml}{endring}")).unwrap();
+    let lest = skjema::les_fil(rot).expect("skjemaet leses fra fila");
+    assert!(skjema::skriv(rot, &lest).is_err());
+    let etter = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    assert_eq!(etter, format!("{yaml}{endring}"));
+    let selskap = Selskap::les(&etter).unwrap();
+    assert_eq!(selskap.kapitalendringer.len(), 1);
+    assert_eq!(selskap.aksjekapital_ved("2026-05-12"), 2 * foer.aksjekapital);
+    assert_eq!(selskap.aksjer_ved("2026-12-31")[0], 2 * foer.aksjer[0]);
+}

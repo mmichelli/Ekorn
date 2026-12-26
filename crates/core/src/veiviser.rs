@@ -581,8 +581,18 @@ fn overkurs_ikke_med(overkurs: i64) -> Option<String> {
     (overkurs > 0).then(|| tr!("Overkursen på {overkurs} er ikke med. Aksjonærene har skutt den inn, og får de den tilbake, er det ikke uten videre utbytte for dem (skatteloven § 10-11). Det fører ikke Ekorn: avklar med regnskapsfører.", overkurs = kr(overkurs)))
 }
 
+/// Det som er igjen å dele ut i året etter en kapitalforhøyelse: det som var igjen i sist
+/// godkjente årsregnskap, skal også dekke den nye aksjekapitalen.
+fn etter_forhoyelsen(tilstand: &Tilstand, forhoyet: i64, aar: i32) -> String {
+    tr!("Aksjekapitalen er forhøyet med {forhoyet} i {aar}. Et utbytte vedtatt etter det skal også gi dekning for den nye aksjekapitalen (aksjeloven § 8-1 første ledd), og da er det {fri} igjen å dele ut av det selskapet hadde ved forrige årsavslutning.", forhoyet = kr(forhoyet), aar, fri = kr(tilstand.fri_ek_sist))
+}
+
 /// Et utbytte vedtatt i året som ikke har dekning i sist godkjente årsregnskap.
-fn uten_dekning(tilstand: &Tilstand, belop: i64, aar: i32) -> String {
+/// `forhoyet` er det aksjekapitalen er forhøyet med så langt i året: da er det mindre å dele ut.
+fn uten_dekning(tilstand: &Tilstand, belop: i64, aar: i32, forhoyet: i64) -> String {
+    if forhoyet > 0 {
+        return tr!("{etter} {delt} er alt delt ut i {aar}. {belop} til har ikke dekning. Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.", etter = etter_forhoyelsen(tilstand, forhoyet, aar), delt = kr(tilstand.res.vedtatt), aar, belop = kr(belop));
+    }
     let grunn = tr!("Ved forrige årsavslutning hadde selskapet {fri} å dele ut, og {delt} av det er alt delt ut i {aar}. {belop} til har ikke dekning (aksjeloven § 8-1). Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.", fri = kr(tilstand.fri_ek_sist), delt = kr(tilstand.res.vedtatt), aar, belop = kr(belop));
     [Some(grunn), overkurs_ikke_med(tilstand.bal.overkurs)].into_iter().flatten().collect::<Vec<_>>().join(" ")
 }
@@ -639,11 +649,15 @@ fn b10() -> String {
 /// faktura (bokføringsloven § 10 annet ledd), som oppbevares i sitt opprinnelige format
 /// (§ 13 annet ledd), jf. endringslov 2026-06-19 nr. 39 og res. 2026-06-19 nr. 1154.
 fn med_efaktura(hvorfor: String, dato: &str) -> String {
-    let aar: i32 = dato.get(..4).and_then(|a| a.parse().ok()).unwrap_or(0);
-    if aar < 2027 {
+    if aar_i(dato) < 2027 {
         return hvorfor;
     }
     format!("{hvorfor} {}", tr!("Fra 2027 skal en faktura fra en annen bokføringspliktig komme som elektronisk faktura, som EHF (bokføringsloven § 10 annet ledd), og den skal oppbevares i sitt opprinnelige format (§ 13). Får du bare en PDF, avklar med regnskapsfører."))
+}
+
+/// Året i en dato skrevet ÅÅÅÅ-MM-DD.
+fn aar_i(dato: &str) -> i32 {
+    dato.get(..4).and_then(|a| a.parse().ok()).unwrap_or(0)
 }
 
 fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: Option<&str>) -> Option<Bilagskrav> {
@@ -668,6 +682,7 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         // ingenting er betalt, er ikke en banklinje: avtalen kreves i steget om det.
         SalgPaaKreditt { .. } | SalgssumInnbetalt { .. } => return None,
         SkattBetalt { .. } => (tr!("Skatteoppgjøret eller kravet fra Skatteetaten"), b10(), true),
+        Kapitalforhoyelse { .. } => (tr!("Protokollen fra generalforsamlingen som vedtok kapitalforhøyelsen, og bekreftelsen fra Foretaksregisteret på at den er registrert"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene kom inn, men ikke at de er aksjeinnskudd. Protokollen viser hvor mye aksjekapitalen forhøyes med og hva som betales for hver aksje (aksjeloven § 10-1), og aksjekapitalen er først forhøyet når forhøyelsen er registrert i Foretaksregisteret (§ 10-10). De samme dokumentene dekker alle innbetalingene i forhøyelsen."), true),
         InnskuddEier { .. } | NedbetalingLaan { .. } => (tr!("Låneavtale mellom deg og selskapet"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk inn eller ut, men ikke at de er et lån. Avtalen viser det, og vilkårene: rente, og når lånet skal betales tilbake. Én avtale kan dekke alle linjene om lånet. Finnes det ingen skriftlig avtale, skriv den nå, slik lånet faktisk er avtalt, og dater den dagen du signerer. Ikke dater den tilbake."), true),
         RenterSelskapslaan { .. } => (tr!("Renteoppgaven eller fakturaen fra långiveren"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk ut, men ikke at de var renter på lånet. Oppgaven fra långiveren viser det."), true),
         // Låneavtalen kreves én gang, i steget om lånet ved årets slutt. Rentene som er
@@ -988,6 +1003,7 @@ fn betegnelse(h: &Hendelse) -> String {
     use Hendelse::*;
     match *h {
         InnskuddEier { .. } => tr!("Lån fra aksjonær (innskudd)"),
+        Kapitalforhoyelse { belop, overkurs } => tr!("Kapitalforhøyelse (aksjekapital {aksjekapital}, overkurs {overkurs})", aksjekapital = t(belop - overkurs).replace(' ', ""), overkurs = t(overkurs).replace(' ', "")),
         NedbetalingLaan { .. } => tr!("Lån fra aksjonær (nedbetaling)"),
         UtbetalingAvsetning { .. } => tr!("Avsatt utbytte (utbetaling)"),
         UtbytteVedtatt { .. } => tr!("Utbytte vedtatt i året"),
@@ -1112,7 +1128,7 @@ fn avsatt_vedtatt(svar: &Svar, aar: i32, avsatt: i64, betalt: &[(&str, i64)], ve
 
 /// Et utbytte vedtatt i året som ikke var betalt 31.12: vedtaket, og om betalingsdagen er etter
 /// 31.12. `Err` er en melding til brukeren.
-fn ubetalt_vedtak(svar: &Svar, aar: i32, tilstand: &Tilstand, forslag_fjor: i64) -> Result<(crate::dokumenter::Vedtak, bool), String> {
+fn ubetalt_vedtak(svar: &Svar, aar: i32, tilstand: &Tilstand, forslag_fjor: i64, forhoyet: i64) -> Result<(crate::dokumenter::Vedtak, bool), String> {
     let belop = svar.belop("belop").filter(|b| *b > 0).ok_or_else(|| tr!("Oppgi hvor mye av utbyttet som ikke var betalt 31.12, som et beløp i kroner over 0."))?;
     let vedtak = vedtak_fra(svar, belop).ok_or_else(|| tr!("Oppgi datoen generalforsamlingen vedtok utbyttet (DD.MM.ÅÅÅÅ). Den står i protokollen."))?;
     if !vedtak.dato.starts_with(&format!("{aar}-")) {
@@ -1128,7 +1144,7 @@ fn ubetalt_vedtak(svar: &Svar, aar: i32, tilstand: &Tilstand, forslag_fjor: i64)
         return Err(tr!("Betalingsdagen {forfall} er mer enn seks måneder etter vedtaket {vedtak}, og det kan den ikke være (aksjeloven § 8-3). Se etter i protokollen, og avklar med regnskapsfører hvis den sier det.", forfall = dato_no(&forfall), vedtak = dato_no(&vedtak.dato)));
     }
     if tilstand.utfoer(&Hendelse::UtbytteVedtattUbetalt { belop }).is_none() {
-        return Err(uten_dekning(tilstand, belop, aar));
+        return Err(uten_dekning(tilstand, belop, aar, forhoyet));
     }
     let ikke_forfalt = !forfall.starts_with(&format!("{aar}-"));
     Ok((vedtak, ikke_forfalt))
@@ -1177,8 +1193,8 @@ struct Vurdering {
 
 impl Regler<'_> {
     /// Om et beløp er hele resten av det avsatte utbyttet, et helt vedtak, eller nøyaktig én eiers del.
-    fn gjoer_opp_avsetningen(&self, belop: i64, rest: i64) -> bool {
-        belop == rest || self.avsatte.iter().any(|sum| *sum == belop || crate::dokumenter::fordel(*sum, &self.selskap.aksjer).contains(&belop))
+    fn gjoer_opp_avsetningen(&self, belop: i64, rest: i64, dato: &str) -> bool {
+        belop == rest || self.avsatte.iter().any(|sum| *sum == belop || crate::dokumenter::fordel(*sum, &self.selskap.aksjer_ved(dato)).contains(&belop))
     }
 
     fn eierposter_i(&self, tekst: &str) -> Vec<usize> {
@@ -1239,6 +1255,25 @@ impl Regler<'_> {
     }
 
     /// Hendelsene et svar gir. `Err` er en melding til brukeren.
+    /// Aksjeinnskudd ved kapitalforhøyelsen som er registrert i året linjen hører til. `foer` er
+    /// det som alt er ført som aksjeinnskudd i året. Hver innbetaling deles mellom aksjekapital
+    /// og overkurs som forhøyelsen i alt, slik at summen går opp på øret når alt er betalt.
+    fn aksjeinnskudd(&self, l: &Banklinje, foer: i64) -> Result<Hendelse, String> {
+        let (aar, belop) = (aar_i(&l.dato), l.belop.abs());
+        let Some(k) = self.selskap.kapitalendring_i(aar)? else {
+            return Err(tr!("selskap.yaml har ingen kapitalforhøyelse som er registrert i Foretaksregisteret i {aar}. Legg den inn under kapitalendringer (selskap.example.yaml viser hvordan), så kan innbetalingen føres. Er forhøyelsen ikke registrert i {aar}, er den utenfor det Ekorn fører.", aar));
+        };
+        if l.dato > k.registrert {
+            return Err(tr!("Kapitalforhøyelsen ble registrert i Foretaksregisteret {registrert}, og denne innbetalingen kom {dato}. Aksjeinnskuddet skal være betalt fullt ut før forhøyelsen meldes til Foretaksregisteret (aksjeloven § 10-9), så en innbetaling etter registreringen er ikke aksjeinnskudd ved denne forhøyelsen.", registrert = dato_no(&k.registrert), dato = dato_no(&l.dato)));
+        }
+        let i_alt = k.aksjekapital + k.overkurs;
+        if foer + belop > i_alt {
+            return Err(tr!("Kapitalforhøyelsen i selskap.yaml er på {i_alt} i alt (aksjekapital og overkurs). Med denne innbetalingen blir {sum} ført som aksjeinnskudd. Er det betalt inn mer enn aksjene kostet, er resten ikke aksjeinnskudd.", i_alt = kr(i_alt), sum = kr(foer + belop)));
+        }
+        let overkurs_av = |sum: i64| (sum as i128 * k.overkurs as i128 / i_alt as i128) as i64;
+        Ok(Hendelse::Kapitalforhoyelse { belop, overkurs: overkurs_av(foer + belop) - overkurs_av(foer) })
+    }
+
     fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>) -> Result<Vec<Hendelse>, String> {
         use Hendelse::*;
         let belop = l.belop.abs();
@@ -1279,6 +1314,7 @@ impl Regler<'_> {
         }
         Ok(match valgt {
             "laan_inn" => vec![InnskuddEier { belop }],
+            "aksjeinnskudd" => vec![self.aksjeinnskudd(l, 0)?],
             "til_gode" => vec![FordringInnbetalt { belop }],
             "rente_inn" => vec![Renteinntekt { belop }],
             "salg" => {
@@ -1336,6 +1372,7 @@ impl Regler<'_> {
             }
         }
         match valgt {
+            "aksjeinnskudd" => return self.aksjeinnskudd(l, 0).err(),
             "salg" if b.datter + b.tilknyttet + b.andre == 0 => return Some(tr!("Selskapet har ingen aksjer i balansen å selge.")),
             "vedtatt" if b.avsatt > 0 && belop > b.avsatt => return Some(tr!("Selskapet skylder fortsatt {avsatt} av utbyttet som sto avsatt 01.01, og utbetalingen er større enn det. Velg «Delt: noe gjelder det avsatte utbyttet, resten er vedtatt i år», også når alt er vedtatt i år: skriv da 0 på det avsatte.", avsatt = kr(b.avsatt))),
             "salg" | "kjop" | "delt" | "delt_vedtatt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
@@ -1358,7 +1395,11 @@ impl Regler<'_> {
             "avsetning" => tr!("Utestående avsatt utbytte er {avsatt}, og beløpet er {belop}. Utbetalingen kan ikke være større enn avsetningen.", avsatt = kr(b.avsatt), belop),
             "vedtatt" => {
                 let fri = kr(tilstand.fri_ek_sist);
-                let mut deler = vec![if tilstand.fri_ek_sist <= 0 {
+                let aar = aar_i(&l.dato);
+                let forhoyet = b.aksjekapital - self.selskap.aksjekapital_ved(&format!("{}-12-31", aar - 1));
+                let mut deler = vec![if forhoyet > 0 {
+                    etter_forhoyelsen(tilstand, forhoyet, aar)
+                } else if tilstand.fri_ek_sist <= 0 {
                     tr!("Ved forrige årsavslutning hadde selskapet ikke noe overskudd igjen å dele ut ({fri}).", fri)
                 } else {
                     tr!("Ved forrige årsavslutning hadde selskapet bare {fri} igjen å dele ut.", fri)
@@ -1455,11 +1496,13 @@ impl Regler<'_> {
             ];
             alle.push(salg);
             // Penger fra eier kan være et lån eller egenkapital. Det valget finnes alltid.
-            alle.push(utenfor("kapitalforhoyelse", &tr!("Kapitalforhøyelse eller annet innskudd av egenkapital"), &tr!("Endrer aksjekapitalen og aksjonærregisteret, og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
+            alle.push(valg("aksjeinnskudd", &tr!("Aksjeinnskudd ved kapitalforhøyelsen (nye aksjer)"), &tr!("Føres som aksjekapital og overkurs, etter kapitalforhøyelsen i selskap.yaml. Pengene er egenkapital: de er ikke et lån, og gir ikke dekning for utbytte.")));
+            alle.push(utenfor("kapitalforhoyelse", &tr!("Annet innskudd av egenkapital"), &tr!("For eksempel en kapitalforhøyelse som ikke er registrert i Foretaksregisteret i året, høyere pålydende på aksjene, innskudd i annet enn penger eller et tilskudd uten nye aksjer. Det endrer aksjekapitalen eller aksjonærregisteret på en måte Ekorn ikke fører. Året stopper, og en regnskapsfører må føre det.")));
             if har(&tekst, &ORD_KAPITAL) {
                 hjelp.push(tr!("Teksten tyder på en kapitalforhøyelse eller tilleggsinnbetaling. Det krever vedtak i generalforsamlingen og registrering i Foretaksregisteret, og endrer aksjekapitalen, ikke gjelden."));
-                lov.push("asl 10-1".into());
-                tyder = Some(("kapitalforhoyelse".into(), tr!("en kapitalforhøyelse eller tilleggsinnbetaling")));
+                lov.extend(["asl 10-1".to_string(), "asl 10-10".to_string()]);
+                let foert = self.selskap.kapitalendring_i(aar_i(&l.dato)).is_ok_and(|k| k.is_some());
+                tyder = Some((if foert { "aksjeinnskudd" } else { "kapitalforhoyelse" }.into(), tr!("en kapitalforhøyelse eller tilleggsinnbetaling")));
             } else if har(&tekst, &ORD_SKATT) {
                 hjelp.push(tr!("Penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Er det det, velg «Noe annet»."));
             } else if har(&tekst, &ORD_AVVIKLING) {
@@ -1525,7 +1568,7 @@ impl Regler<'_> {
                 alle.push(utenfor("loenn", &tr!("Lønn, honorar eller annen betaling til deg"), &tr!("Lønn og honorar skal meldes til Skatteetaten og gir skattetrekk og arbeidsgiveravgift. Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 if b.avsatt > 0 && b.laan > 0 {
                     hjelp.push(tr!("Selskapet har både avsatt utbytte og lån fra deg, så utbetalingen kan være begge deler. Utbytte er skattepliktig for deg og går i aksjonærregisteroppgaven. En nedbetaling av lån gjør ikke det."));
-                } else if b.avsatt > 0 && belop <= b.avsatt && !(self.gjoer_opp_avsetningen(belop, b.avsatt) && !har(&tekst, &["tillegg", "ekstra"])) {
+                } else if b.avsatt > 0 && belop <= b.avsatt && !(self.gjoer_opp_avsetningen(belop, b.avsatt, &l.dato) && !har(&tekst, &["tillegg", "ekstra"])) {
                     hjelp.push(tr!("Selskapet skylder {avsatt} av utbyttet som sto avsatt 01.01. Ekorn kan ikke se om utbetalingen er en del av det, eller et nytt utbytte vedtatt i år. Det nye skal i aksjonærregisteroppgaven med sin egen dato, så se etter i protokollen.", avsatt = kr(b.avsatt)));
                 } else if b.avsatt > 0 && belop <= b.avsatt {
                     auto = Some(("avsetning", tr!("Penger ut til eier, opp til utestående avsatt utbytte, gjør opp avsetningen. Selskapet har ikke lån fra aksjonær.")));
@@ -1729,6 +1772,7 @@ struct Ubetalt {
 pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let aar = g.aar;
     let fjoraar = aar - 1;
+    let kapitalendring = g.selskap.kapitalendring_i(aar)?.cloned();
     let assistent = g.svar.0.iter().filter(|s| s.assistent).map(|s| s.id.clone()).collect();
     let mut vv = Veiviser { aar, steg_i_alt: g.bank.len() + ARSSLUTT_STEG, banklinjer: g.bank.len(), assistent, ..Veiviser::default() };
     let fjor = g.fjor_md.as_deref().map(spor::les_regnskap).transpose().map_err(|e| format!("{fjoraar}/regnskap.md: {e}"))?;
@@ -1783,6 +1827,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             for p in &g.selskap.eierposter {
                 p.kategori()?;
             }
+            g.selskap.uten_kapitalendring_foer(aar)?;
             g.selskap.aapning_for(aar)
         }
     };
@@ -2032,6 +2077,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     bank.sort_by(|a, b| a.0.dato.cmp(&b.0.dato));
     let mut logg: Vec<(String, String, i64, String)> = Vec::new();
     let mut salg: Vec<Salgslinje> = Vec::new();
+    // Det som er ført som aksjeinnskudd ved kapitalforhøyelsen i året.
+    let mut aksjeinnskudd = 0i64;
     let mut salgsdel = Salgsdel::default();
     // Er aksjer i et datterselskap solgt i året, spørres det til slutt om eierandelen 31.12 i
     // hvert selskap som ga skattefritt utbytte. Svaret brukes når utbyttet føres.
@@ -2126,10 +2173,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             vv.merknader = merknader.vist;
             return Ok(vv);
         }
-        let hendelser = match regler.hendelser(l, &valgt, svar.as_ref()) {
+        let hendelser = match if valgt == "aksjeinnskudd" { regler.aksjeinnskudd(l, aksjeinnskudd).map(|h| vec![h]) } else { regler.hendelser(l, &valgt, svar.as_ref()) } {
             Ok(h) => h,
             Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
         };
+        aksjeinnskudd += hendelser.iter().map(|h| if let Hendelse::Kapitalforhoyelse { belop, .. } = h { *belop } else { 0 }).sum::<i64>();
         let post = valgt.strip_prefix("utbytte:").and_then(|i| i.parse::<usize>().ok());
         let solgt_foer = post.is_some_and(|i| regler.solgt_foer(i, &l.dato));
         let solgt_ned = solgt_foer || post.is_some_and(|i| solgt_datter && ikke_konsern_31_12(i));
@@ -2170,7 +2218,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                         Hendelse::UtbetalingAvsetning { belop } => tr!("Utbyttedelen {del} er større enn utestående avsatt utbytte ({avsatt}). Oppgi et lavere beløp.", del = kr(*belop), avsatt = kr(tilstand.bal.avsatt)),
                         Hendelse::NedbetalingLaan { belop } => tr!("Nedbetalingsdelen {del} er større enn utestående lån fra aksjonær ({laan}). Oppgi et høyere beløp for utbyttet.", del = kr(*belop), laan = kr(tilstand.bal.laan)),
                         Hendelse::UtlaanNedbetalt { belop, kategori } => tr!("Nedbetalingsdelen {del} er større enn det selskapet har til gode på lånet ({laan}). Oppgi et høyere beløp for rentene.", del = kr(*belop), laan = kr(ny.bal.utlaan(*kategori))),
-                        Hendelse::UtbytteVedtatt { belop } => uten_dekning(&tilstand, *belop, aar),
+                        Hendelse::UtbytteVedtatt { belop } => uten_dekning(&tilstand, *belop, aar, tilstand.bal.aksjekapital - aapning.aksjekapital),
                         _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører."),
                     };
                     spoer!(Spoersmaal { feil: Some(feil), ..s })
@@ -2248,6 +2296,13 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     }
 
     salgsmerknader(g, &salg, &tilstand, &mut merknader);
+
+    // Kapitalforhøyelsen som er registrert i året, skal være betalt inn i året, alt sammen.
+    if let Some(k) = kapitalendring.filter(|k| k.aksjekapital + k.overkurs != aksjeinnskudd) {
+        vv.utenfor = Some(tr!("selskap.yaml har en kapitalforhøyelse på {i_alt} som ble registrert i Foretaksregisteret {registrert} (aksjekapital {aksjekapital} og overkurs {overkurs}), men innbetalingene som er ført som aksjeinnskudd i {aar}, er {sum}. Gå tilbake og svar «Aksjeinnskudd ved kapitalforhøyelsen» på innbetalingene som gjelder den. Kom ikke alt inn på kontoen i {aar}, er det utenfor det Ekorn fører, og en regnskapsfører må føre {aar}.", i_alt = kr(k.aksjekapital + k.overkurs), registrert = dato_no(&k.registrert), aksjekapital = kr(k.aksjekapital), overkurs = kr(k.overkurs), sum = kr(aksjeinnskudd), aar));
+        vv.merknader = merknader.vist;
+        return Ok(vv);
+    }
 
     // Utbytte er helt fritatt bare når selskapet eier mer enn 90 % ved utgangen av året.
     for i in konsernutbytte.into_iter().filter(|_| solgt_datter) {
@@ -2451,7 +2506,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 tr!("– Dere vedtok i {aar} to eller flere utbytter som ikke var betalt 31.12, eller et ekstraordinært utbytte på grunnlag av en mellombalanse (aksjeloven § 8-2 a).", aar),
                 tr!("– Aksjer er solgt til en pris som avhenger av noe som skjer senere, eller mot noe annet enn penger. Et salg der salgssummen ikke var betalt 31.12, har sitt eget svar under."),
                 tr!("– Selskapet har fått konsernbidrag, eller fått tilbake innbetalt kapital fra et selskap det eier aksjer i."),
-                tr!("– Etter stiftelsen har noen kjøpt, solgt, arvet eller fått aksjer i selskapet i {aar}, eller antallet aksjer eller aksjekapitalen er endret.", aar),
+                tr!("– Etter stiftelsen har noen kjøpt, solgt, arvet eller fått aksjer i selskapet i {aar}, eller antallet aksjer eller aksjekapitalen er endret på en annen måte enn ved en kapitalforhøyelse som står i selskap.yaml.", aar),
                 tr!("– Selskapet har revisor, eller har ikke besluttet å unnlate revisjon (aksjeloven § 7-6). Ekorn sender årsregnskapet som ikke revidert. Enhetsregisteret viser om selskapet har revisor."),
             ]
             .into_iter()
@@ -2481,7 +2536,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         }
         let mut utfall = svartekst(&s, &svar);
         if svar.valg == "utbytte_ubetalt" {
-            let (vedtak, senere) = match ubetalt_vedtak(&svar, aar, &tilstand, forslag_fjor) {
+            let (vedtak, senere) = match ubetalt_vedtak(&svar, aar, &tilstand, forslag_fjor, tilstand.bal.aksjekapital - aapning.aksjekapital) {
                 Ok(v) => v,
                 Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
             };
@@ -3849,12 +3904,25 @@ Lånene er ført til pålydende. Hele beløpet forfaller senere enn ett år ette
     }
     let ek_slutt = slutt.egenkapital();
     let utdelt = f.vedtatt + f.avsetning;
+    // Det aksjonærene har skutt inn i året: kapitalforhøyelsen som er registrert og betalt inn.
+    let kapitalendring = g.selskap.kapitalendring_i(g.aar).ok().flatten();
+    let innskutt = kapitalendring.map_or(0, |k| k.aksjekapital + k.overkurs);
+    let forhoyelse = match kapitalendring {
+        Some(k) => format!(
+            " Aksjekapitalen er forhøyet med {}{} ved kapitalforhøyelsen som ble registrert i Foretaksregisteret {}: {} nye aksjer, betalt i penger av aksjonærene.",
+            kr(k.aksjekapital),
+            if k.overkurs > 0 { format!(" og overkursen med {}", kr(k.overkurs)) } else { String::new() },
+            dato_no(&k.registrert),
+            k.nye_aksjer.iter().sum::<i64>()
+        ),
+        None => String::new(),
+    };
     note(
         "Egenkapital",
         format!(
-            "Aksjekapitalen er {}. Egenkapitalen var {} ved inngangen til året. Årsresultatet er {}, og utbytte vedtatt i året og avsatt for året er {}. Egenkapitalen er {} per 31.12.{aar}.",
+            "Aksjekapitalen er {}. Egenkapitalen var {} ved inngangen til året.{forhoyelse} Årsresultatet er {}, og utbytte vedtatt i året og avsatt for året er {}. Egenkapitalen er {} per 31.12.{aar}.",
             kr(b.aksjekapital),
-            kr(ek_slutt - f.aarsresultat + utdelt),
+            kr(ek_slutt - f.aarsresultat + utdelt - innskutt),
             kr(f.aarsresultat),
             kr(utdelt),
             kr(ek_slutt)

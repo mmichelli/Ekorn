@@ -95,7 +95,7 @@ BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "u
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
                  "rente_megler", "kostnad_megler", "fordring_innbetalt", "laan_gitt",
                  "utlaan_nedbetalt", "renter_utlaan", "salg_delvis_betalt",
-                 "salgssum_innbetalt"}
+                 "salgssum_innbetalt", "kapitalforhoyelse"}
 # Lån selskapet har gitt et annet selskap: forholdet til låntakeren slik det står i
 # betegnelsene og under «Lån til selskap», kategorien i modellen, linjen i balansen og
 # feltet i åpningsbalansen.
@@ -112,6 +112,8 @@ KOSTPRIS_UT = ("Kostprisen som går ut er større enn det som står på balansel
                "som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved "
                "salg» under «Nedskrivning av aksjer»).")
 HVORFOR = {
+    "kapitalforhoyelse": "En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen "
+                         "kan ikke være overkurs.",
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
     "utbytte_vedtatt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
@@ -313,6 +315,60 @@ def les_selskap(sti: Path) -> dict | None:
     return yaml.safe_load(sti.read_text(encoding="utf-8")) or {}
 
 
+def kapitalendringer(selskap: dict | None) -> list[dict]:
+    """Kapitalforhøyelsene i selskap.yaml: datoen de ble registrert, og økningen i
+    aksjekapital og overkurs i øre. Appen kontrollerer resten av det som står der."""
+    ut = []
+    for k in (selskap or {}).get("kapitalendringer") or []:
+        ut.append({"registrert": str(k.get("registrert") or ""),
+                   "aksjekapital": int(Decimal(str(k.get("aksjekapital") or 0)) * ORE),
+                   "overkurs": int(Decimal(str(k.get("overkurs") or 0)) * ORE)})
+    return ut
+
+
+def dato_no(iso: str) -> str:
+    return ".".join(reversed(iso.split("-"))) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", iso) else iso
+
+
+def kapitalforhoyelse_mot_selskap(r: dict, spor: list[dict], selskap: dict | None) -> list[str]:
+    """Det som er ført som kapitalforhøyelse i året, skal være kapitalforhøyelsen selskap.yaml
+    har registrert i året: samme aksjekapital og overkurs, betalt før registreringen."""
+    if selskap is None:
+        return []
+    aar = r["aar"]
+    foert = [h for h in spor if h["type"] == "kapitalforhoyelse"]
+    aksjekapital = sum(h["belop"] - h["overkurs"] for h in foert)
+    overkurs = sum(h["overkurs"] for h in foert)
+    i_aaret = [k for k in kapitalendringer(selskap) if k["registrert"].startswith(str(aar))]
+    if len(i_aaret) > 1:
+        raise Feil(f"selskap.yaml har flere kapitalforhøyelser registrert i {aar}. Ekorn fører én "
+                   f"kapitalforhøyelse i året. En regnskapsfører må føre {aar}.")
+    if not i_aaret:
+        if not foert:
+            return []
+        return [f"Transaksjonsloggen fører en kapitalforhøyelse i {aar} (aksjekapital "
+                f"{kr(aksjekapital)}, overkurs {kr(overkurs)}), men selskap.yaml har ingen "
+                f"kapitalforhøyelse som er registrert i {aar} (kapitalendringer)."]
+    k = i_aaret[0]
+    registrert = dato_no(k["registrert"])
+    if not foert:
+        return [f"selskap.yaml har en kapitalforhøyelse som ble registrert {registrert}, men ingen "
+                f"innbetaling i transaksjonsloggen er ført som kapitalforhøyelse i {aar}."]
+    avvik = []
+    if (k["aksjekapital"], k["overkurs"]) != (aksjekapital, overkurs):
+        avvik.append(f"Transaksjonsloggen fører {kr(aksjekapital)} som aksjekapital og "
+                     f"{kr(overkurs)} som overkurs ved kapitalforhøyelsen, men selskap.yaml har "
+                     f"{kr(k['aksjekapital'])} i aksjekapital og {kr(k['overkurs'])} i overkurs "
+                     f"for kapitalforhøyelsen som ble registrert {registrert}.")
+    sent = next((h for h in foert if h["dato"] > k["registrert"]), None)
+    if sent:
+        avvik.append(f"Innbetalingen {dato_no(sent['dato'])} er ført som aksjeinnskudd ved "
+                     f"kapitalforhøyelsen, men forhøyelsen ble registrert {registrert}. "
+                     "Aksjeinnskuddet skal være betalt før forhøyelsen meldes til "
+                     "Foretaksregisteret (aksjeloven § 10-9).")
+    return avvik
+
+
 def er_datter(post: dict) -> bool:
     if isinstance(post.get("datterselskap"), bool):
         return post["datterselskap"]
@@ -433,6 +489,13 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
                            "i Ekorn starter fra selskap.yaml.")
         merknader.append("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall "
                          "i regnskap.md).")
+        tidligere = [k for k in kapitalendringer(selskap) if k["registrert"][:4] < str(r["aar"])]
+        if tidligere:
+            raise Feil("selskap.yaml har en kapitalforhøyelse som ble registrert "
+                       f"{dato_no(tidligere[0]['registrert'])}, før {r['aar']}, som er det første "
+                       "året du fører i Ekorn. Åpningsbalansen har den alt med. Skriv "
+                       "aksjekapitalen og aksjene øverst i fila slik de var ved inngangen til "
+                       f"{r['aar']}, og ta forhøyelsen ut av kapitalendringer.")
         aap = {
             "bank": kr(a.get("bankinnskudd")),
             **{k: sum(kr(p.get("kostpris")) for p in poster if kategori(p) == k)
@@ -525,6 +588,21 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return {"type": "laan_fra_selskap" if inn else "nedbetaling_selskapslaan", "belop": b}
     if "lån fra aksjonær" in k:
         return {"type": "innskudd_eier" if inn else "nedbetaling_laan", "belop": b}
+    # Aksjeinnskudd ved en kapitalforhøyelse: delingen mellom aksjekapital og overkurs står i
+    # betegnelsen, og skal gå opp med beløpet.
+    if k.startswith("kapitalforhøyelse"):
+        funnet = [re.search(ord_ + r"\s*:?\s*([\d\s\u00a0.,]*\d)", klass, re.IGNORECASE)
+                  for ord_ in ("aksjekapital", "overkurs")]
+        aksjekapital, overkurs = (til_ore(m.group(1)) if m else None for m in funnet)
+        if aksjekapital is None or overkurs is None:
+            raise Feil(f"Kapitalforhøyelsen «{beskrivelse}» mangler aksjekapital eller overkurs. "
+                       "Skriv dem i «Klassifisert som», f.eks. «Kapitalforhøyelse (aksjekapital "
+                       "20000, overkurs 80000)».")
+        if aksjekapital + overkurs != b:
+            raise Feil(f"Kapitalforhøyelsen «{beskrivelse}» er på {b / ORE:g} kr, men aksjekapital "
+                       f"{aksjekapital / ORE:g} kr og overkurs {overkurs / ORE:g} kr er til sammen "
+                       f"{(aksjekapital + overkurs) / ORE:g} kr.")
+        return {**krev(True, "kapitalforhoyelse"), "overkurs": overkurs}
     # Salgssum selskapet hadde til gode er oppgjør for et salg som alt er ført.
     if "salgssum selskapet hadde til gode" in k:
         return krev(True, "salgssum_innbetalt")
@@ -854,8 +932,8 @@ def tla_verdi(v) -> str:
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-MODELLFELT = ("type", "belop", "tilGode", "andel", "kost", "nedskrevet", "kategori", "ubetalt",
-              "avsetning")
+MODELLFELT = ("type", "belop", "tilGode", "andel", "kost", "nedskrevet", "overkurs", "kategori",
+              "ubetalt", "avsetning")
 
 
 def tla_record(d: dict, felt=None) -> str:
@@ -1244,6 +1322,7 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
 
 EIERTYPER = {
     "innskudd_eier": "Lån fra aksjonær, innskudd",
+    "kapitalforhoyelse": "Kapitalforhøyelse, innbetalt aksjeinnskudd",
     "nedbetaling_laan": "Lån fra aksjonær, nedbetaling",
     "utbetaling_avsetning": "Utbytte, utbetaling av avsetning",
     "utbytte_vedtatt": "Utbytte, vedtatt og utbetalt i året",
@@ -1344,7 +1423,7 @@ def sjekk(regnskap_sti: Path, selskap_sti: Path, jar: Path, toleranse_kr: int = 
     selskap = les_selskap(selskap_sti)
     aap, merknader = aapningsbalanse(r, selskap)
     spor = bygg_spor(r, selskap)
-    avvik = egenkontroll(r, aap)
+    avvik = egenkontroll(r, aap) + kapitalforhoyelse_mot_selskap(r, spor, selskap)
     with tempfile.TemporaryDirectory(prefix="ekorn-tla-") as tmp:
         skriv_modul(Path(tmp), aap, spor)
         res = tolk_tlc(kjor_tlc(jar, Path(tmp)), spor)

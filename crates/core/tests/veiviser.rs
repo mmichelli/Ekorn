@@ -376,7 +376,9 @@ fn ukjent_innbetaling_spoer_hvem_pengene_kom_fra() {
     let (vv, _) = kjor(grunnlag(2025, SELSKAP, &bank, None), &EKSEMPEL[..2]);
     let s = vv.neste.unwrap();
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(valg, ["laan_inn", "utbytte:0", "rente_inn", "salg", "kapitalforhoyelse", "annet_inn"]);
+    assert_eq!(valg, ["laan_inn", "utbytte:0", "rente_inn", "salg", "aksjeinnskudd", "kapitalforhoyelse", "annet_inn"]);
+    // Aksjeinnskudd kan bare velges når kapitalforhøyelsen står i selskap.yaml.
+    assert!(s.valg[4].sperret.as_deref().is_some_and(|g| g.contains("kapitalendringer")), "{:?}", s.valg[4].sperret);
     assert!(s.valg[1].tekst.contains("Fjordheim Teknologi AS"));
     // Selskapet eier ingen aksjer i datterselskap, så bare andre aksjer kan selges.
     assert!(s.valg[3].sperret.is_none());

@@ -13,6 +13,7 @@ fn tall(ore: i64) -> String {
 fn eierart(h: &Hendelse) -> Option<&'static str> {
     match h {
         Hendelse::InnskuddEier { .. } => Some("Lån fra aksjonær, innskudd"),
+        Hendelse::Kapitalforhoyelse { .. } => Some("Kapitalforhøyelse, innbetalt aksjeinnskudd"),
         Hendelse::NedbetalingLaan { .. } => Some("Lån fra aksjonær, nedbetaling"),
         Hendelse::UtbetalingAvsetning { .. } => Some("Utbytte, utbetaling av avsetning"),
         Hendelse::UtbytteVedtatt { .. } => Some("Utbytte, vedtatt og utbetalt i året"),

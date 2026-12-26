@@ -366,11 +366,11 @@ en: The cost price of the shares sold (the whole holding, or the part sold)
 nb: Teksten tyder på en kapitalforhøyelse eller tilleggsinnbetaling. Det krever vedtak i generalforsamlingen og registrering i Foretaksregisteret, og endrer aksjekapitalen, ikke gjelden.
 en: The text suggests a share capital increase or an additional capital contribution. That needs a decision by the general meeting and registration in the Register of Business Enterprises (Foretaksregisteret), and changes the share capital, not the debt.
 
-nb: Kapitalforhøyelse eller annet innskudd av egenkapital
-en: Share capital increase or other equity contribution
+nb: Annet innskudd av egenkapital
+en: Another equity contribution
 
-nb: Endrer aksjekapitalen og aksjonærregisteret, og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: Changes the share capital and the shareholder register, and is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
+nb: For eksempel en kapitalforhøyelse som ikke er registrert i Foretaksregisteret i året, høyere pålydende på aksjene, innskudd i annet enn penger eller et tilskudd uten nye aksjer. Det endrer aksjekapitalen eller aksjonærregisteret på en måte Ekorn ikke fører. Året stopper, og en regnskapsfører må føre det.
+en: For example a share capital increase that was not registered in the Register of Business Enterprises (Foretaksregisteret) during the year, a higher nominal value per share, a contribution in something other than money, or a contribution with no new shares. It changes the share capital or the shareholder register in a way Ekorn cannot do. The year stops here, and your accountant must do the books for it.
 
 nb: en kapitalforhøyelse eller tilleggsinnbetaling
 en: a share capital increase or an additional capital contribution
@@ -865,8 +865,8 @@ en: – Shares were sold at a price that depends on something that happens later
 nb: – Selskapet har fått konsernbidrag, eller fått tilbake innbetalt kapital fra et selskap det eier aksjer i.
 en: – The company has received a group contribution (konsernbidrag), or had paid-in capital returned from a company it owns shares in.
 
-nb: – Etter stiftelsen har noen kjøpt, solgt, arvet eller fått aksjer i selskapet i {aar}, eller antallet aksjer eller aksjekapitalen er endret.
-en: – Since the company was founded, someone has bought, sold, inherited or been given shares in the company in {aar}, or the number of shares or the share capital has changed.
+nb: – Etter stiftelsen har noen kjøpt, solgt, arvet eller fått aksjer i selskapet i {aar}, eller antallet aksjer eller aksjekapitalen er endret på en annen måte enn ved en kapitalforhøyelse som står i selskap.yaml.
+en: – Since the company was founded, someone has bought, sold, inherited or been given shares in the company in {aar}, or the number of shares or the share capital has changed in some other way than by a share capital increase listed in selskap.yaml.
 
 nb: – Selskapet har revisor, eller har ikke besluttet å unnlate revisjon (aksjeloven § 7-6). Ekorn sender årsregnskapet som ikke revidert. Enhetsregisteret viser om selskapet har revisor.
 en: – The company has an auditor, or has not resolved to do without an audit (aksjeloven, the Companies Act, § 7-6). Ekorn files the annual accounts as unaudited. The Register of Business Enterprises (Enhetsregisteret) shows whether the company has an auditor.
@@ -2255,3 +2255,36 @@ en: the value of the shares
 
 nb: Aksjene i {selskap} står som flere eierposter i selskap.yaml. Da kan ikke Ekorn følge nedskrivningen fra år til år, og fører den ikke. En regnskapsfører må føre {aar}.
 en: The shares in {selskap} are several shareholdings in selskap.yaml. Ekorn then cannot follow the write-down from year to year, and does not book it. An accountant must do the books for {aar}.
+
+nb: Aksjeinnskudd ved kapitalforhøyelsen (nye aksjer)
+en: Payment for new shares in the share capital increase
+
+nb: Føres som aksjekapital og overkurs, etter kapitalforhøyelsen i selskap.yaml. Pengene er egenkapital: de er ikke et lån, og gir ikke dekning for utbytte.
+en: Booked as share capital and share premium, following the share capital increase in selskap.yaml. The money is equity: it is not a loan, and it gives no cover for a dividend.
+
+nb: Aksjekapitalen er forhøyet med {forhoyet} i {aar}. Et utbytte vedtatt etter det skal også gi dekning for den nye aksjekapitalen (aksjeloven § 8-1 første ledd), og da er det {fri} igjen å dele ut av det selskapet hadde ved forrige årsavslutning.
+en: The share capital was increased by {forhoyet} in {aar}. A dividend decided after that must also leave cover for the new share capital (aksjeloven, the Limited Liability Companies Act, § 8-1, first paragraph), which leaves {fri} to distribute out of what the company had at the last year-end.
+
+nb: {etter} {delt} er alt delt ut i {aar}. {belop} til har ikke dekning. Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.
+en: {etter} {delt} has already been distributed in {aar}. Another {belop} is not covered. Check the minutes, and ask your accountant if the amount is right.
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene kom inn, men ikke at de er aksjeinnskudd. Protokollen viser hvor mye aksjekapitalen forhøyes med og hva som betales for hver aksje (aksjeloven § 10-1), og aksjekapitalen er først forhøyet når forhøyelsen er registrert i Foretaksregisteret (§ 10-10). De samme dokumentene dekker alle innbetalingene i forhøyelsen.
+en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The bank statement shows that the money came in, but not that it is payment for shares. The minutes show how much the share capital is increased by and what is paid for each share (aksjeloven, the Limited Liability Companies Act, § 10-1), and the share capital is only increased once the increase is registered in the Register of Business Enterprises (§ 10-10). The same documents cover every payment in the increase.
+
+nb: Protokollen fra generalforsamlingen som vedtok kapitalforhøyelsen, og bekreftelsen fra Foretaksregisteret på at den er registrert
+en: The minutes of the general meeting that decided the share capital increase, and the confirmation from the Register of Business Enterprises (Foretaksregisteret) that it is registered
+
+nb: Kapitalforhøyelse (aksjekapital {aksjekapital}, overkurs {overkurs})
+en: Share capital increase (share capital {aksjekapital}, share premium {overkurs})
+
+nb: Kapitalforhøyelsen ble registrert i Foretaksregisteret {registrert}, og denne innbetalingen kom {dato}. Aksjeinnskuddet skal være betalt fullt ut før forhøyelsen meldes til Foretaksregisteret (aksjeloven § 10-9), så en innbetaling etter registreringen er ikke aksjeinnskudd ved denne forhøyelsen.
+en: The share capital increase was registered in the Register of Business Enterprises (Foretaksregisteret) on {registrert}, and this payment arrived on {dato}. The shares must be paid for in full before the increase is reported to the register (aksjeloven, the Limited Liability Companies Act, § 10-9), so a payment after the registration is not payment for shares in this increase.
+
+nb: Kapitalforhøyelsen i selskap.yaml er på {i_alt} i alt (aksjekapital og overkurs). Med denne innbetalingen blir {sum} ført som aksjeinnskudd. Er det betalt inn mer enn aksjene kostet, er resten ikke aksjeinnskudd.
+en: The share capital increase in selskap.yaml is {i_alt} in all (share capital and share premium). With this payment, {sum} would be booked as payment for shares. If more was paid in than the shares cost, the rest is not payment for shares.
+
+nb: selskap.yaml har en kapitalforhøyelse på {i_alt} som ble registrert i Foretaksregisteret {registrert} (aksjekapital {aksjekapital} og overkurs {overkurs}), men innbetalingene som er ført som aksjeinnskudd i {aar}, er {sum}. Gå tilbake og svar «Aksjeinnskudd ved kapitalforhøyelsen» på innbetalingene som gjelder den. Kom ikke alt inn på kontoen i {aar}, er det utenfor det Ekorn fører, og en regnskapsfører må føre {aar}.
+en: selskap.yaml has a share capital increase of {i_alt} that was registered in the Register of Business Enterprises (Foretaksregisteret) on {registrert} (share capital {aksjekapital} and share premium {overkurs}), but the payments booked as payment for shares in {aar} come to {sum}. Go back and answer "Payment for new shares in the share capital increase" on the payments that belong to it. If not all of it reached the account in {aar}, it is outside what Ekorn can do, and your accountant must do the books for {aar}.
+
+nb: selskap.yaml har ingen kapitalforhøyelse som er registrert i Foretaksregisteret i {aar}. Legg den inn under kapitalendringer (selskap.example.yaml viser hvordan), så kan innbetalingen føres. Er forhøyelsen ikke registrert i {aar}, er den utenfor det Ekorn fører.
+en: selskap.yaml has no share capital increase registered in the Register of Business Enterprises (Foretaksregisteret) in {aar}. Add it under kapitalendringer (selskap.example.en.yaml shows how), and the payment can be booked. If the increase was not registered in {aar}, it is outside what Ekorn can do.

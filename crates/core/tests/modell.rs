@@ -376,6 +376,12 @@ fn klassifisering() {
     let k = |b, klass| klassifiser(b, klass, "x", None).unwrap();
     assert_eq!(k(2_000_000, "Lån fra aksjonær (innskudd)"), H::InnskuddEier { belop: 2_000_000 });
     assert_eq!(k(-500_000, "Reduserer lån fra aksjonær"), H::NedbetalingLaan { belop: 500_000 });
+    assert_eq!(k(10_000_000, "Kapitalforhøyelse (aksjekapital 20000, overkurs 80000)"), H::Kapitalforhoyelse { belop: 10_000_000, overkurs: 8_000_000 });
+    assert_eq!(k(2_000_000, "Kapitalforhøyelse (aksjekapital 20 000, overkurs 0)"), H::Kapitalforhoyelse { belop: 2_000_000, overkurs: 0 });
+    // Delingen skal gå opp med beløpet i banken, og pengene går inn.
+    for (belop, klass) in [(10_000_000, "Kapitalforhøyelse (aksjekapital 20000, overkurs 70000)"), (10_000_000, "Kapitalforhøyelse"), (-10_000_000, "Kapitalforhøyelse (aksjekapital 20000, overkurs 80000)")] {
+        assert!(klassifiser(belop, klass, "x", None).is_err(), "{klass}");
+    }
     assert_eq!(k(-100, "Reduserer avsatt utbytte"), H::UtbetalingAvsetning { belop: 100 });
     assert_eq!(k(-100, "Utbytte vedtatt i året"), H::UtbytteVedtatt { belop: 100 });
     assert_eq!(k(-100, "Betalbar skatt"), H::SkattBetalt { belop: 100 });
@@ -1045,4 +1051,61 @@ fn et_salg_kan_ikke_etterlate_mer_nedskrivning_enn_kostpris() {
     // Aksjer som ikke er skrevet ned, kan selges fra samme linje.
     let s = steg(&ned, H::Salg { belop: 2_500_000, kost: 2_000_000, kategori: Kategori::Andre });
     assert_eq!((s.bal.andre, s.bal.ned_andre, s.saldo[&1350], s.res.gevinst), (3_000_000, 3_000_000, 0, 500_000));
+}
+
+// --- Kapitalforhøyelse --------------------------------------------------------
+
+/// Aksjeinnskudd ved en kapitalforhøyelse: pengene inn på kontoen, og aksjekapital og overkurs
+/// opp med det samme. Det er verken inntekt eller fri egenkapital.
+#[test]
+fn kapitalforhoyelse_oeker_aksjekapital_og_overkurs() {
+    let t = kjor(&[H::Kapitalforhoyelse { belop: 10_000_000, overkurs: 8_000_000 }]);
+    assert_eq!((t.bal.bank, t.bal.aksjekapital, t.bal.overkurs, t.bal.annen_ek), (14_500_000, 5_000_000, 8_000_000, 1_500_000));
+    assert_eq!((t.saldo[&1920], t.saldo[&2000], t.saldo[&2020]), (14_500_000, -5_000_000, -8_000_000));
+    // Overkursen som er betalt inn, gir ikke dekning for utbytte, og de 15 000 kr som kunne
+    // deles ut, skal nå også dekke 20 000 kr mer i aksjekapital.
+    assert_eq!(t.fri_ek_sist, 0);
+    assert!(t.utfoer(&H::UtbytteVedtatt { belop: 1 }).is_none());
+    let t = kjor(&[H::Kapitalforhoyelse { belop: 10_000_000, overkurs: 8_000_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    for (felt, verdi) in [("bankinnskudd", 14_500_000), ("aksjekapital", 5_000_000), ("overkursfond", 8_000_000), ("annen_egenkapital", 1_500_000), ("aarsresultat", 0), ("skattekostnad", 0)] {
+        assert_eq!(tall(&t, felt), verdi, "{felt}");
+    }
+}
+
+/// Et utbytte vedtatt etter forhøyelsen skal også gi dekning for den nye aksjekapitalen
+/// (aksjeloven § 8-1 første ledd): det som kunne deles ut etter sist godkjente balanse, går ned
+/// med økningen i aksjekapitalen, men aldri under det som alt er vedtatt i året.
+#[test]
+fn kapitalforhoyelse_krymper_dekningen_for_utbytte_vedtatt_i_aaret() {
+    // 15 000 kr kunne deles ut. 5 000 kr mer aksjekapital gir 10 000 kr igjen.
+    let t = kjor(&[H::Kapitalforhoyelse { belop: 2_000_000, overkurs: 1_500_000 }]);
+    assert_eq!(t.fri_ek_sist, 1_000_000);
+    assert!(t.utfoer(&H::UtbytteVedtatt { belop: 1_000_001 }).is_none());
+    assert!(t.utfoer(&H::UtbytteVedtatt { belop: 1_000_000 }).is_some());
+    // Det som var vedtatt før forhøyelsen, står: 12 000 kr er vedtatt, og mer blir det ikke.
+    let t = kjor(&[H::UtbytteVedtatt { belop: 1_200_000 }, H::Kapitalforhoyelse { belop: 2_000_000, overkurs: 1_500_000 }]);
+    assert_eq!((t.fri_ek_sist, t.res.vedtatt), (1_200_000, 1_200_000));
+    assert!(t.utfoer(&H::UtbytteVedtatt { belop: 1 }).is_none());
+    assert!(t.brutt_invariant().is_none());
+    // Årsavslutningen setter dekningen på nytt fra den nye balansen.
+    let t = kjor(&[H::Kapitalforhoyelse { belop: 10_000_000, overkurs: 8_000_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!(t.fri_ek_sist, 1_500_000);
+}
+
+/// Uten overkurs går hele beløpet til aksjekapitalen. Flere innbetalinger i samme forhøyelse
+/// er én hendelse hver.
+#[test]
+fn kapitalforhoyelse_uten_overkurs_og_i_flere_innbetalinger() {
+    let t = kjor(&[H::Kapitalforhoyelse { belop: 1_000_000, overkurs: 0 }, H::Kapitalforhoyelse { belop: 1_000_000, overkurs: 0 }]);
+    assert_eq!((t.bal.bank, t.bal.aksjekapital, t.bal.overkurs), (6_500_000, 5_000_000, 0));
+}
+
+/// En kapitalforhøyelse har alltid aksjekapital i seg, og overkursen er aldri negativ.
+#[test]
+fn kapitalforhoyelse_uten_aksjekapital_nektes() {
+    let t = Tilstand::ny(&aapning());
+    for (belop, overkurs) in [(0, 0), (-100, 0), (100, 100), (100, 101), (100, -1)] {
+        assert!(t.utfoer(&H::Kapitalforhoyelse { belop, overkurs }).is_none(), "{belop} {overkurs}");
+    }
+    assert!(t.utfoer(&H::Kapitalforhoyelse { belop: 100, overkurs: 99 }).is_some());
 }

@@ -139,3 +139,20 @@ eierposter:
 # Fører en regnskapsfører selskapet, og bruker du Ekorn ved siden av for å sammenligne?
 # Skriv årene her, så kan de ikke sendes inn fra Ekorn ved en feil.
 # bare_sammenligning: [2026]
+
+# Kapitalforhøyelser (valgfri). Har selskapet fått nye aksjer i et år du fører i Ekorn, skriv
+# forhøyelsen her. Aksjekapitalen og aksjene øverst i fila skal stå slik de var før den.
+# Det samme gjelder innbetalt_overkurs: Ekorn legger overkursen i forhøyelsen til selv.
+# En forhøyelse fra før det første året du fører i Ekorn skal ikke stå her.
+# Ekorn fører nye aksjer med samme pålydende som de gamle, tegnet av aksjonærene over, betalt
+# i penger og registrert i Foretaksregisteret samme år. Protokollen og bekreftelsen fra
+# Foretaksregisteret er bilag. Se docs/modellen.md, «Kapitalforhøyelse».
+# kapitalendringer:
+#   - type: nye_aksjer
+#     vedtatt: 2026-04-02            # Dagen generalforsamlingen vedtok forhøyelsen
+#     registrert: 2026-05-12         # Dagen den ble registrert i Foretaksregisteret
+#     aksjekapital: 20000            # Det aksjekapitalen er forhøyet med
+#     overkurs: 80000                # Det som er betalt utover aksjenes pålydende, i alt
+#     nye_aksjer:
+#       - aksjonaer: "Navn"          # Navnet slik det står under aksjonaerer
+#         antall: 100

@@ -34,6 +34,7 @@ pub fn hendelse(h: &Hendelse) -> String {
             par.push(("kost", kost.to_string()));
             par.push(("nedskrevet", nedskrevet.to_string()));
         }
+        Kapitalforhoyelse { overkurs, .. } => par.push(("overkurs", overkurs.to_string())),
         Aarsslutt { ubetalt, avsetning } => {
             par.push(("ubetalt", ubetalt.to_string()));
             par.push(("avsetning", avsetning.to_string()));
@@ -111,7 +112,7 @@ impl Tilfeldig {
         use Hendelse::*;
         const ANDELER: [i64; 8] = [0, 1, 1999, 2000, 9000, 9001, 10_000, 10_001];
         let belop = self.belop();
-        match self.neste(41) {
+        match self.neste(42) {
             0 => InnskuddEier { belop },
             1 => NedbetalingLaan { belop },
             2 => UtbetalingAvsetning { belop },
@@ -151,6 +152,8 @@ impl Tilfeldig {
             36 => SalgssumInnbetalt { belop },
             37 => NedskrivningEierpost { belop, kategori: self.kategori() },
             38 => ReverseringEierpost { belop, kategori: self.kategori() },
+            // Overkursen er oftest lovlig (null eller en del av beløpet), og av og til for stor eller negativ.
+            39 => Kapitalforhoyelse { belop, overkurs: [0, 0, belop / 3, belop - 1, belop, self.belop(), -1][self.neste(7) as usize] },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
         }
     }

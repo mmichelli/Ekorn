@@ -106,6 +106,7 @@ Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så end
 - **Utbytte har dekning** i opptjent egenkapital, uten overkursen (aksjeloven § 8-1, skatteloven § 10-11), både en avsetning og et utbytte vedtatt i løpet av året.
 - **Oppgjør av avsatt utbytte rører ikke egenkapitalen**, og bevegelser i lån fra aksjonær rører verken resultat eller egenkapital. Lån fra selskap endres bare av innbetaling og nedbetaling, som ikke rører resultat eller egenkapital, og av renter lagt til lånet, som er en rentekostnad like stor som økningen.
 - **Betaling av skatt og leverandørgjeld er ikke en ny kostnad.**
+- **Innskutt kapital øker bare med det som er betalt inn:** aksjekapital og overkurs faller aldri, en økning er lik pengene som kom inn og har alltid aksjekapital i seg, og den er verken inntekt, annen egenkapital eller gjeld. Det som kan vedtas av utbytte resten av året, går ned med økningen i aksjekapitalen (aksjeloven § 8-1 første ledd).
 - **Skatt betales ikke** så lenge det står fremførbart underskudd igjen.
 - **Et avsluttet år er disponert fullt ut:** resultatkontoene går i null.
 - **Et utbytte vedtatt i året og ikke betalt er gjeld** 31.12, og er med i det som er vedtatt.
@@ -128,6 +129,7 @@ cd tla && java -cp tla2tools.jar tlc2.TLC -config MCFordring.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCUtlaan.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCSalgssum.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCNedskrivning.cfg MC.tla
+cd tla && java -cp tla2tools.jar tlc2.TLC -config MCKapital.cfg MC.tla
 ```
 
 Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Den tredje tar med utbytte vedtatt i året og ikke betalt. Den fjerde tar med børsnoterte aksjer hos en megler: overføringer, kjøp, salg, utbytte, renter, gebyr, nedskrivning og reversering, fra en åpningsbalanse der aksjene alt er skrevet ned. Den femte tar med utbytte selskapet har til gode: vedtatt og ikke betalt, sammen med mottatt utbytte, og innbetalingen, fra en åpningsbalanse der det alt står et utbytte til gode. Den sjette tar med lån selskapet har gitt andre selskaper: utbetaling, nedbetaling, renter betalt og renter lagt til lånet, på linjene for datterselskap, tilknyttet selskap og andre, fra en åpningsbalanse der selskapet alt har lånt penger til et datterselskap. Den sjuende tar med salgssum selskapet har til gode: salg uten betaling og salg der en del er betalt, med gevinst og med tap, og innbetalingen, fra en åpningsbalanse der det alt står en salgssum til gode. Den åttende tar med aksjer i andre selskaper som skrives ned og føres tilbake, på alle tre linjene, sammen med salg, fra en åpningsbalanse der aksjer alt er skrevet ned. Med alle hendelsene i ett søk blir det for stort.

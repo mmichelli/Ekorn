@@ -107,6 +107,9 @@ jobs:
       - name: Modellsjekk av nedskrivning av aksjer i andre selskaper (MCNedskrivning.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCNedskrivning.cfg MC.tla
+      - name: Modellsjekk av kapitalforhøyelse med nye aksjer (MCKapital.cfg)
+        working-directory: tla
+        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCKapital.cfg MC.tla
       - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar

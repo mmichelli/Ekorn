@@ -62,6 +62,8 @@ def test_klassifisering() -> None:
     k = t.klassifiser
     assert k(2000000, "Lån fra aksjonær (innskudd)", "x", None)["type"] == "innskudd_eier"
     assert k(-500000, "Reduserer lån fra aksjonær", "x", None)["type"] == "nedbetaling_laan"
+    h = k(10000000, "Kapitalforhøyelse (aksjekapital 20000, overkurs 80000)", "x", None)
+    assert (h["type"], h["belop"], h["overkurs"]) == ("kapitalforhoyelse", 10000000, 8000000), h
     assert k(-100, "Reduserer avsatt utbytte", "x", None)["type"] == "utbetaling_avsetning"
     assert k(-100, "Utbytte vedtatt i året", "x", None)["type"] == "utbytte_vedtatt"
     assert k(-100, "Betalbar skatt", "x", None)["type"] == "skatt_betalt"
@@ -91,7 +93,10 @@ def test_eierandelen_avgjoer_linjen_i_balansen() -> None:
 def test_feil_fortegn_og_ukjent_avvises() -> None:
     for belop, klass in [(100, "Andre driftskostnader"), (-100, "Andre finansinntekter"),
                          (-100, "Noe helt annet"), (100, "Salg av eierpost (andre aksjer)"),
-                         (100, "Utbytte fra andre aksjer (25 %)")]:
+                         (100, "Utbytte fra andre aksjer (25 %)"),
+                         (10000000, "Kapitalforhøyelse (aksjekapital 20000, overkurs 70000)"),
+                         (10000000, "Kapitalforhøyelse"),
+                         (-10000000, "Kapitalforhøyelse (aksjekapital 20000, overkurs 80000)")]:
         try:
             t.klassifiser(belop, klass, "x", None)
         except t.Feil:
@@ -760,6 +765,65 @@ def test_aksjer_skrevet_ned_foer_det_foerste_aaret() -> None:
             raise AssertionError("nedskrivningen 01.01 ble godtatt uten å stemme med selskap.yaml")
 
 
+SELSKAP_KAPITAL = """
+selskap:
+  navn: "Test Holding AS"
+  org_nummer: "999999999"
+  aksjekapital: 30000
+aksjonaerer:
+  - navn: "Kari Eier"
+    antall_aksjer: 60
+  - navn: "Ola Eier"
+    antall_aksjer: 40
+aapningsbalanse:
+  bankinnskudd: 30000
+kapitalendringer:
+  - type: nye_aksjer
+    vedtatt: 2026-04-02
+    registrert: 2026-05-12
+    aksjekapital: 30000
+    overkurs: 70000
+    nye_aksjer:
+      - aksjonaer: "Kari Eier"
+        antall: 60
+      - aksjonaer: "Ola Eier"
+        antall: 40
+"""
+
+
+def _kapital(selskap: str = SELSKAP_KAPITAL, endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året med en kapitalforhøyelse, mot selskap.yaml."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.kapital.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(selskap, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_kapitalforhoyelse() -> None:
+    ut = _kapital()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Aksjeinnskuddene er aksjekapital og overkurs, ikke inntekt og ikke annen egenkapital.
+    assert (b["aksjekapital"], b["overkursfond"], b["annen_egenkapital"], b["aarsresultat"]) == (
+        6000000, 7000000, -90000, -90000), b
+    assert ut["res"]["ub"][2000] == -6000000 and ut["res"]["ub"][2020] == -7000000, ut["res"]["ub"]
+    # selskap.yaml og regnskapet må si det samme om forhøyelsen.
+    uten = SELSKAP_KAPITAL.split("kapitalendringer:")[0]
+    assert any("selskap.yaml har ingen" in a for a in _kapital(uten)["avvik"])
+    annen = SELSKAP_KAPITAL.replace("    aksjekapital: 30000", "    aksjekapital: 15000").replace("70000", "85000")
+    assert any("30 000 kr" in a and "15 000 kr" in a for a in _kapital(annen)["avvik"])
+    sent = SELSKAP_KAPITAL.replace("registrert: 2026-05-12", "registrert: 2026-04-20")
+    assert any("§ 10-9" in a and "21.04.2026" in a for a in _kapital(sent)["avvik"])
+    # Delingen i loggen er det modellen fører: en annen deling gir et annet regnskap.
+    rad = "Kapitalforhøyelse (aksjekapital 12000, overkurs 28000)"
+    feil = _kapital(endringer=[(rad, "Kapitalforhøyelse (aksjekapital 20000, overkurs 20000)")])["avvik"]
+    assert any("Aksjekapital" in a for a in feil) and any("Overkurs" in a for a in feil), feil
+
+
 def test_utlaan_leses() -> None:
     r = t.les_regnskap(UTLAAN)
     spor = t.bygg_spor(r, None)
@@ -892,7 +956,7 @@ def main() -> int:
                test_nedskrivning_av_aksjer_er_kostnad_uten_fradrag,
                test_nedskrivning_som_ikke_stemmer_fanges,
                test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
-               test_aksjer_skrevet_ned_foer_det_foerste_aaret]
+               test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

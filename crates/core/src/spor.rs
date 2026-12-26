@@ -62,6 +62,7 @@ fn etikett(felt: &str) -> String {
 /// Hvorfor modellen kan nekte en hendelse (vaktene i `modell.rs` og `tla/Ekorn.tla`).
 fn hvorfor(h: &Hendelse) -> String {
     match h {
+        Hendelse::Kapitalforhoyelse { .. } => tr!("En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen kan ikke være overkurs."),
         Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
         Hendelse::UtbetalingAvsetning { .. } => tr!("Utbetalingen er større enn utestående avsatt utbytte."),
         Hendelse::UtbytteVedtatt { .. } | Hendelse::UtbytteVedtattUbetalt { .. } => tr!("Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år. Utbytte av overkurs fører ikke Ekorn."),
@@ -164,6 +165,90 @@ pub struct Selskap {
     /// det hvert verdipapir er skrevet ned med.
     pub boers: Vec<Parti>,
     pub boers_nedskrevet: Vec<(String, i64)>,
+    /// Kapitalforhøyelsene i årene Ekorn fører, eldste først. `aksjekapital` og `aksjer` over er
+    /// slik de var før den første av dem.
+    pub kapitalendringer: Vec<Kapitalendring>,
+}
+
+/// En kapitalforhøyelse med nye aksjer, betalt i penger av aksjonærene (aksjeloven kapittel 10).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Kapitalendring {
+    /// Datoen generalforsamlingen vedtok forhøyelsen (ÅÅÅÅ-MM-DD).
+    pub vedtatt: String,
+    /// Datoen forhøyelsen ble registrert i Foretaksregisteret. Aksjekapitalen er forhøyet fra da
+    /// (aksjeloven § 10-10).
+    pub registrert: String,
+    /// Økningen i aksjekapitalen, i øre.
+    pub aksjekapital: i64,
+    /// Det som er betalt utover aksjenes pålydende, i øre.
+    pub overkurs: i64,
+    /// Nye aksjer til hver aksjonær, i samme rekkefølge som `Selskap::eiere`.
+    pub nye_aksjer: Vec<i64>,
+}
+
+impl Kapitalendring {
+    pub fn aar(&self) -> i32 {
+        self.registrert[..4].parse().unwrap_or(0)
+    }
+}
+
+/// `kapitalendringer` i selskap.yaml. Aksjene skal ha samme pålydende som de som finnes fra før,
+/// og tegnes av aksjonærene i fila.
+fn les_kapitalendringer(rot: &Yaml, aksjekapital: i64, eiere: &[(String, String)], aksjer: &[i64]) -> Result<Vec<Kapitalendring>, String> {
+    let dato = |y: &Yaml, felt: &str, nr: usize| {
+        let d = tekst(y);
+        chrono::NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").map(|_| d.trim().to_string()).map_err(|_| tr!("selskap.yaml: kapitalendring {nr} mangler «{felt}», eller datoen kan ikke leses. Skriv den som ÅÅÅÅ-MM-DD, for eksempel 2026-05-12.", nr, felt))
+    };
+    let mut ut: Vec<Kapitalendring> = Vec::new();
+    for (i, k) in rot["kapitalendringer"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().enumerate() {
+        let nr = i + 1;
+        let slag = tekst(&k["type"]);
+        if slag != "nye_aksjer" {
+            return Err(tr!("selskap.yaml: kapitalendring {nr} har typen «{slag}». Ekorn fører bare «nye_aksjer»: en kapitalforhøyelse med nye aksjer, betalt i penger av aksjonærene. Andre kapitalendringer må en regnskapsfører føre.", nr, slag));
+        }
+        let (vedtatt, registrert) = (dato(&k["vedtatt"], "vedtatt", nr)?, dato(&k["registrert"], "registrert", nr)?);
+        if registrert < vedtatt {
+            return Err(tr!("selskap.yaml: kapitalendring {nr} er registrert {registrert}, før den ble vedtatt {vedtatt}.", nr, registrert = crate::veiviser::dato_no(&registrert), vedtatt = crate::veiviser::dato_no(&vedtatt)));
+        }
+        let ore = |y: &Yaml| hundredeler(y).filter(|v| *v != i64::MAX).unwrap_or(0);
+        let (okning, overkurs) = (ore(&k["aksjekapital"]), ore(&k["overkurs"]));
+        if okning.max(overkurs) > crate::regnskap::MAKS_ORE {
+            return Err(for_stort_beloep());
+        }
+        if okning <= 0 {
+            return Err(tr!("selskap.yaml: kapitalendring {nr} mangler «aksjekapital»: beløpet aksjekapitalen er forhøyet med.", nr));
+        }
+        if overkurs < 0 {
+            return Err(tr!("selskap.yaml: kapitalendring {nr} har negativ overkurs. Skriv det som er betalt utover aksjenes pålydende, eller ta feltet bort.", nr));
+        }
+        let mut nye = vec![0; eiere.len()];
+        for n in k["nye_aksjer"].as_vec().map(Vec::as_slice).unwrap_or_default() {
+            let navn = tekst(&n["aksjonaer"]);
+            let Some(hvem) = eiere.iter().position(|(e, _)| norm(e) == norm(&navn)) else {
+                return Err(tr!("selskap.yaml: kapitalendring {nr} gir nye aksjer til «{navn}», som ikke står under aksjonaerer. Ekorn fører bare en kapitalforhøyelse der aksjonærene i fila tegner de nye aksjene.", nr, navn));
+            };
+            let antall = n["antall"].as_i64().unwrap_or(0);
+            if antall <= 0 {
+                return Err(tr!("selskap.yaml: kapitalendring {nr} mangler «antall» nye aksjer til {navn}.", nr, navn));
+            }
+            nye[hvem] += antall;
+        }
+        // Pålydende er aksjekapitalen delt på aksjene, før forhøyelsen og for de nye aksjene.
+        let foer_kapital = aksjekapital + ut.iter().map(|e| e.aksjekapital).sum::<i64>();
+        let foer_aksjer = aksjer.iter().sum::<i64>() + ut.iter().flat_map(|e| &e.nye_aksjer).sum::<i64>();
+        let nye_i_alt: i64 = nye.iter().sum();
+        if nye_i_alt == 0 {
+            return Err(tr!("selskap.yaml: kapitalendring {nr} mangler «nye_aksjer»: hvor mange nye aksjer hver aksjonær har tegnet.", nr));
+        }
+        if aksjer.len() != eiere.len() || foer_aksjer <= 0 || okning as i128 * foer_aksjer as i128 != foer_kapital as i128 * nye_i_alt as i128 {
+            return Err(tr!("selskap.yaml: kapitalendring {nr} gir {nye} nye aksjer for {okning} i aksjekapital, men aksjene selskapet har fra før, har et annet pålydende ({foer_kapital} på {foer_aksjer} aksjer). Ekorn fører bare nye aksjer med samme pålydende. Er pålydende endret, må en regnskapsfører føre det.", nr, nye = nye_i_alt, okning = crate::regnskap::kr(okning), foer_kapital = crate::regnskap::kr(foer_kapital), foer_aksjer));
+        }
+        if ut.last().is_some_and(|forrige| forrige.registrert > registrert) {
+            return Err(tr!("selskap.yaml: kapitalendringene skal stå i den rekkefølgen de ble registrert, eldste først."));
+        }
+        ut.push(Kapitalendring { vedtatt, registrert, aksjekapital: okning, overkurs, nye_aksjer: nye });
+    }
+    Ok(ut)
 }
 
 /// `bare_sammenligning`: ett år eller en liste. Et merke som ikke kan leses, er en feil: ble det
@@ -218,6 +303,41 @@ impl Selskap {
             .map(|(i, p)| (p, p.kostpris - solgte.iter().zip(salg).filter(|(s, _)| **s == Some(i)).map(|(_, (_, _, kost))| kost).sum::<i64>()))
             .filter(|(p, rest)| *rest > 0 || p.kostpris == 0)
             .collect()
+    }
+
+    /// Kapitalforhøyelsen som ble registrert i året. Ekorn fører én i året.
+    pub fn kapitalendring_i(&self, aar: i32) -> Result<Option<&Kapitalendring>, String> {
+        let mut i_aaret = self.kapitalendringer.iter().filter(|k| k.aar() == aar);
+        let foerste = i_aaret.next();
+        if i_aaret.next().is_some() {
+            return Err(tr!("selskap.yaml har flere kapitalforhøyelser registrert i {aar}. Ekorn fører én kapitalforhøyelse i året. En regnskapsfører må føre {aar}.", aar));
+        }
+        Ok(foerste)
+    }
+
+    /// `aar` er det første året i Ekorn. En kapitalforhøyelse registrert før det står alt i
+    /// åpningsbalansen, og kan ikke også stå i lista: da ville den blitt regnet to ganger.
+    pub fn uten_kapitalendring_foer(&self, aar: i32) -> Result<(), String> {
+        match self.kapitalendringer.iter().find(|k| k.aar() < aar) {
+            None => Ok(()),
+            Some(k) => Err(tr!("selskap.yaml har en kapitalforhøyelse som ble registrert {registrert}, før {aar}, som er det første året du fører i Ekorn. Åpningsbalansen har den alt med. Skriv aksjekapitalen og aksjene øverst i fila slik de var ved inngangen til {aar}, og ta forhøyelsen ut av kapitalendringer.", registrert = crate::veiviser::dato_no(&k.registrert), aar)),
+        }
+    }
+
+    /// Aksjekapitalen slik den var registrert på datoen (ÅÅÅÅ-MM-DD), i øre.
+    pub fn aksjekapital_ved(&self, dato: &str) -> i64 {
+        self.aksjekapital + self.kapitalendringer.iter().filter(|k| k.registrert.as_str() <= dato).map(|k| k.aksjekapital).sum::<i64>()
+    }
+
+    /// Aksjene hver av `eiere` hadde på datoen (ÅÅÅÅ-MM-DD).
+    pub fn aksjer_ved(&self, dato: &str) -> Vec<i64> {
+        let mut aksjer = self.aksjer.clone();
+        for k in self.kapitalendringer.iter().filter(|k| k.registrert.as_str() <= dato) {
+            for (a, nye) in aksjer.iter_mut().zip(&k.nye_aksjer) {
+                *a += nye;
+            }
+        }
+        aksjer
     }
 
     /// Åpningsbalansen for det første året som føres i Ekorn. Eierposter kjøpt i året
@@ -406,7 +526,10 @@ impl Selskap {
             bare_sammenligning: sammenligningsaar(&rot["bare_sammenligning"])?,
             boers,
             boers_nedskrevet,
+            kapitalendringer: Vec::new(),
         };
+        let kapitalendringer = les_kapitalendringer(rot, selskap.aksjekapital, &selskap.eiere, &selskap.aksjer)?;
+        let selskap = Selskap { kapitalendringer, ..selskap };
         if for_stort.get() { Err(for_stort_beloep()) } else { Ok(selskap) }
     }
 }
@@ -669,6 +792,7 @@ pub fn aapningsbalanse(r: &Regnskap, selskap: Option<&Selskap>) -> Result<(Aapni
                 return Err(tr!("Aksjene i {selskap} var skrevet ned med {oppgitt} 01.01 etter «Nedskrivning av aksjer», men eierposten i selskap.yaml sier {i_selskap} («nedskrevet»). Det første året i Ekorn starter fra selskap.yaml.", selskap = navn, oppgitt = kr(i_regnskapet(&navn)), i_selskap = kr(i_selskap(&navn))));
             }
             merknader.push(tr!("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall i regnskap.md)."));
+            s.uten_kapitalendring_foer(r.aar)?;
             let mut a = s.aapning_for(r.aar);
             // Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
             if tall(&r.balanse, 1, TILKNYTTET_RAD).is_none() {
@@ -768,6 +892,17 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     }
     if k.contains("lån fra aksjonær") {
         return Ok(if inn { InnskuddEier { belop: b } } else { NedbetalingLaan { belop: b } });
+    }
+    // Aksjeinnskudd ved en kapitalforhøyelse: delingen mellom aksjekapital og overkurs står i
+    // betegnelsen, og skal gå opp med beløpet.
+    if k.starts_with("kapitalforhøyelse") {
+        let (Some(aksjekapital), Some(overkurs)) = (tall_etter("aksjekapital"), tall_etter("overkurs")) else {
+            return Err(tr!("Kapitalforhøyelsen «{beskrivelse}» mangler aksjekapital eller overkurs. Skriv dem i «Klassifisert som», f.eks. «Kapitalforhøyelse (aksjekapital 20000, overkurs 80000)».", beskrivelse));
+        };
+        if aksjekapital + overkurs != b {
+            return Err(tr!("Kapitalforhøyelsen «{beskrivelse}» er på {belop}, men aksjekapital {aksjekapital} og overkurs {overkurs} er til sammen {sum}.", beskrivelse, belop = kr(b), aksjekapital = kr(aksjekapital), overkurs = kr(overkurs), sum = kr(aksjekapital + overkurs)));
+        }
+        return krev(true, Kapitalforhoyelse { belop: b, overkurs });
     }
     // Salgssum selskapet hadde til gode er oppgjør for et salg som alt er ført.
     if k.contains("salgssum selskapet hadde til gode") {
@@ -1180,6 +1315,28 @@ fn ulike(r: &Regnskap, tall: &[(&'static str, i64)]) -> Vec<(&'static str, i64, 
 
 /// Kjører `regnskap.md` gjennom modellen. `Err` betyr at regnskapet ikke kan tolkes,
 /// `Ok` med `avvik` at det kan tolkes, men ikke stemmer.
+/// Det som er ført som kapitalforhøyelse i året, skal være kapitalforhøyelsen selskap.yaml har
+/// registrert i året: samme økning i aksjekapitalen og samme overkurs, betalt før registreringen.
+fn kapitalforhoyelse_mot_selskap(aar: i32, spor: &[Post], selskap: &Selskap) -> Result<Vec<String>, String> {
+    let foert: Vec<(&Post, i64, i64)> = spor.iter().filter_map(|p| if let Hendelse::Kapitalforhoyelse { belop, overkurs } = p.hendelse { Some((p, belop - overkurs, overkurs)) } else { None }).collect();
+    let (aksjekapital, overkurs) = foert.iter().fold((0, 0), |(a, o), (_, da, d_o)| (a + da, o + d_o));
+    let mut avvik = Vec::new();
+    match selskap.kapitalendring_i(aar)? {
+        None if foert.is_empty() => {}
+        None => avvik.push(tr!("Transaksjonsloggen fører en kapitalforhøyelse i {aar} (aksjekapital {aksjekapital}, overkurs {overkurs}), men selskap.yaml har ingen kapitalforhøyelse som er registrert i {aar} (kapitalendringer).", aar, aksjekapital = kr(aksjekapital), overkurs = kr(overkurs))),
+        Some(k) if foert.is_empty() => avvik.push(tr!("selskap.yaml har en kapitalforhøyelse som ble registrert {registrert}, men ingen innbetaling i transaksjonsloggen er ført som kapitalforhøyelse i {aar}.", registrert = crate::veiviser::dato_no(&k.registrert), aar)),
+        Some(k) => {
+            if (k.aksjekapital, k.overkurs) != (aksjekapital, overkurs) {
+                avvik.push(tr!("Transaksjonsloggen fører {aksjekapital} som aksjekapital og {overkurs} som overkurs ved kapitalforhøyelsen, men selskap.yaml har {i_aksjekapital} i aksjekapital og {i_overkurs} i overkurs for kapitalforhøyelsen som ble registrert {registrert}.", aksjekapital = kr(aksjekapital), overkurs = kr(overkurs), i_aksjekapital = kr(k.aksjekapital), i_overkurs = kr(k.overkurs), registrert = crate::veiviser::dato_no(&k.registrert)));
+            }
+            if let Some((p, _, _)) = foert.iter().find(|(p, _, _)| p.dato > k.registrert) {
+                avvik.push(tr!("Innbetalingen {dato} er ført som aksjeinnskudd ved kapitalforhøyelsen, men forhøyelsen ble registrert {registrert}. Aksjeinnskuddet skal være betalt før forhøyelsen meldes til Foretaksregisteret (aksjeloven § 10-9).", dato = crate::veiviser::dato_no(&p.dato), registrert = crate::veiviser::dato_no(&k.registrert)));
+            }
+        }
+    }
+    Ok(avvik)
+}
+
 pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, String> {
     let r = les_regnskap(regnskap_md)?;
     let (aapning, merknader) = aapningsbalanse(&r, selskap)?;
@@ -1187,6 +1344,7 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     let mut avvik = egenkontroll(&r, &aapning);
     if let Some(selskap) = selskap {
         avvik.extend(nedskrivning_mot_eierposter(&r, selskap)?);
+        avvik.extend(kapitalforhoyelse_mot_selskap(r.aar, &spor, selskap)?);
     }
     let mut tilstander = vec![Tilstand::ny(&aapning)];
     let mut journal = Vec::new();

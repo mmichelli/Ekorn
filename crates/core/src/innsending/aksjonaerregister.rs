@@ -2,13 +2,13 @@
 //! (RF-1086-U) per aksjonær. Portet fra `wenche.aksjonaerregister` (MIT). Filene følger
 //! Skatteetatens skjema i `skjema/rf-1086/`.
 //!
-//! Støtter én aksjeklasse, ingen emisjoner etter stiftelsen og ingen kjøp og salg av
-//! aksjer i selskapet. Fristen er 31. januar året etter inntektsåret.
+//! Støtter én aksjeklasse, én kapitalforhøyelse i året med nye aksjer betalt i penger, og
+//! ingen kjøp og salg av aksjer i selskapet. Fristen er 31. januar året etter inntektsåret.
 
 use chrono::Datelike;
 
 use super::aarsregnskap::heltall;
-use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Selskap, Utdeling};
+use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Kapitalforhoyelse, Selskap, Utdeling};
 use crate::tr;
 
 const HOVEDSKJEMA: &str = include_str!("rf1086_hovedskjema.xml.mal");
@@ -106,6 +106,31 @@ pub fn innbetalt_aksjekapital(s: &Selskap) -> f64 {
     s.innbetalt_aksjekapital.unwrap_or(s.aksjekapital)
 }
 
+/// Dagen kapitalforhøyelsen ble registrert, som tidspunktet for de nye aksjene.
+fn registreringstidspunkt(k: &Kapitalforhoyelse) -> String {
+    k.registrert.format("%Y-%m-%dT00:00:00").to_string()
+}
+
+/// Det hver aksjonær betalte for sine nye aksjer: aksjekapitalen og overkursen i forhøyelsen,
+/// fordelt etter antall nye aksjer. Summen er alltid hele innskuddet, øre for øre, så post 23
+/// går opp med post 9 (MAKH_053).
+fn betalt_for_nye_aksjer(k: &Kapitalforhoyelse) -> Vec<f64> {
+    let i_alt = ((k.aksjekapital + k.overkurs) * 100.0).round() as i128;
+    let nye = k.antall_nye().max(1) as i128;
+    let mut hittil = 0i128;
+    let mut betalt_hittil = 0i128;
+    k.nye_aksjer
+        .iter()
+        .map(|n| {
+            hittil += *n as i128;
+            let til_og_med = hittil * i_alt / nye;
+            let del = til_og_med - betalt_hittil;
+            betalt_hittil = til_og_med;
+            del as f64 / 100.0
+        })
+        .collect()
+}
+
 fn fnr_uten_mellomrom(a: &Aksjonaer) -> String {
     a.fodselsnummer.replace(' ', "")
 }
@@ -114,13 +139,19 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
     let s = &o.selskap;
     let aksjer = o.totalt_antall_aksjer();
     let paalydende = if aksjer > 0 { per_aksje(s.aksjekapital / aksjer as f64) } else { "0".to_string() };
-    // Fjorårstall og stiftelsestransaksjon hører bare hjemme i stiftelsesåret. Senere år er
-    // beholdningen uendret, og Skatteetaten krever transaksjonsdatoer i inntektsåret (MTRA_004).
+    // Stiftelsestransaksjonen hører bare hjemme i stiftelsesåret, og da er inngangen 0. Etter en
+    // kapitalforhøyelse er inngangen det selskapet hadde før den. Ellers er beholdningen
+    // uendret. Skatteetaten krever transaksjonsdatoer i inntektsåret (MTRA_004).
     let stiftet_i_aar = s.stiftelsesaar == o.regnskapsaar;
     let fjor = |verdi: String| if stiftet_i_aar { "0".to_string() } else { verdi };
+    let forhoyelse = o.kapitalforhoyelse.as_ref();
+    let (okt_ak, okt_overkurs, nye) = forhoyelse.map_or((0.0, 0.0, 0), |k| (k.aksjekapital, k.overkurs, k.antall_nye()));
     let ak = heltall(s.aksjekapital).to_string();
     let innbetalt = heltall(innbetalt_aksjekapital(s)).to_string();
     let overkurs = beloep(s.innbetalt_overkurs);
+    let fjor_ak = heltall(s.aksjekapital - okt_ak).to_string();
+    let fjor_innbetalt = heltall(innbetalt_aksjekapital(s) - okt_ak).to_string();
+    let fjor_overkurs = beloep(s.innbetalt_overkurs - okt_overkurs);
 
     let stiftelse = if stiftet_i_aar {
         // Post 9 må ha overkurs per aksje når selskapet har overkurs (MAKH_053, MAKJ_040).
@@ -138,6 +169,23 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
             <AksjerNyutstedteStiftelseMvPalydende-datadef-23947 orid="23947">{paalydende}</AksjerNyutstedteStiftelseMvPalydende-datadef-23947>{overkurs_per_aksje}"#,
             tid = stiftelsestidspunkt(s)
         )
+    } else if let Some(k) = forhoyelse {
+        // Post 9 for en nyemisjon: de nye aksjene, aksjene i alt etterpå, og dagen forhøyelsen
+        // ble registrert i Foretaksregisteret.
+        let overkurs_per_aksje = if k.overkurs > 0.0 && nye > 0 {
+            format!("\n            <AksjerNyutstedteStiftelseMvOverkurs-datadef-23948 orid=\"23948\">{}</AksjerNyutstedteStiftelseMvOverkurs-datadef-23948>", per_aksje(k.overkurs / nye as f64))
+        } else {
+            String::new()
+        };
+        format!(
+            r#"
+            <AksjerNyutstedteStiftelseMvAntall-datadef-17668 orid="17668">{nye}</AksjerNyutstedteStiftelseMvAntall-datadef-17668>
+            <AksjerStiftelseMvAntall-datadef-17669 orid="17669">{aksjer}</AksjerStiftelseMvAntall-datadef-17669>
+            <AksjerNyutstedteStiftelseMvType-datadef-17670 orid="17670">N</AksjerNyutstedteStiftelseMvType-datadef-17670>
+            <AksjerNyutstedteStiftelseMvTidspunkt-datadef-17671 orid="17671">{tid}</AksjerNyutstedteStiftelseMvTidspunkt-datadef-17671>
+            <AksjerNyutstedteStiftelseMvPalydende-datadef-23947 orid="23947">{paalydende}</AksjerNyutstedteStiftelseMvPalydende-datadef-23947>{overkurs_per_aksje}"#,
+            tid = registreringstidspunkt(k)
+        )
     } else {
         String::new()
     };
@@ -152,7 +200,8 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
             <AksjeUtbytteTidspunkt-datadef-17667 orid="17667">{tid}</AksjeUtbytteTidspunkt-datadef-17667>
         "#,
             sum = beloep(u.sum()),
-            per = per_aksje(u.sum() / aksjer as f64),
+            // Per aksje etter aksjene som fantes den dagen utbyttet ble vedtatt.
+            per = per_aksje(u.sum() / o.aksjer_ved(u.dato).iter().sum::<i64>() as f64),
             tid = utbyttetidspunkt(u)
         )
     });
@@ -165,15 +214,15 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
             ("adresse", t(&s.forretningsadresse)),
             ("aar", o.regnskapsaar.to_string()),
             ("epost", t(&s.kontakt_epost)),
-            ("fjor_ak", fjor(ak.clone())),
+            ("fjor_ak", fjor(fjor_ak)),
             ("ak", ak),
             ("fjor_paalydende", fjor(paalydende.clone())),
             ("paalydende", paalydende),
-            ("fjor_aksjer", fjor(aksjer.to_string())),
+            ("fjor_aksjer", fjor((aksjer - nye).to_string())),
             ("aksjer", aksjer.to_string()),
-            ("fjor_innbetalt", fjor(innbetalt.clone())),
+            ("fjor_innbetalt", fjor(fjor_innbetalt)),
             ("innbetalt", innbetalt),
-            ("fjor_overkurs", fjor(overkurs.clone())),
+            ("fjor_overkurs", fjor(fjor_overkurs)),
             ("overkurs", overkurs),
             ("utbytte", utbytte),
             ("stiftelse", stiftelse),
@@ -196,6 +245,17 @@ fn underskjema(nr: usize, a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String
             tid = stiftelsestidspunkt(s),
             verdi = heltall(a.innbetalt_kapital_per_aksje * antall as f64)
         )
+    } else if let Some((k, nye)) = o.kapitalforhoyelse.as_ref().and_then(|k| k.nye_aksjer.get(nr).filter(|n| **n > 0).map(|n| (k, *n))) {
+        // Post 23: aksjonærens nye aksjer og det de betalte for dem, overkursen medregnet.
+        format!(
+            r#"
+                <AksjerKjopAntall-datadef-12153 orid="12153">{nye}</AksjerKjopAntall-datadef-12153>
+                <AksjeErvervType-datadef-17745 orid="17745">N</AksjeErvervType-datadef-17745>
+                <AksjerErvervsdato-datadef-17746 orid="17746">{tid}</AksjerErvervsdato-datadef-17746>
+                <AksjeAnskaffelsesverdi-datadef-17636 orid="17636">{verdi}</AksjeAnskaffelsesverdi-datadef-17636>"#,
+            tid = registreringstidspunkt(k),
+            verdi = beloep(betalt_for_nye_aksjer(k)[nr])
+        )
     } else {
         String::new()
     };
@@ -208,6 +268,7 @@ fn underskjema(nr: usize, a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String
             <AksjerUtbytteAntall-datadef-17742 orid="17742">{antall}</AksjerUtbytteAntall-datadef-17742>
             <AksjerUtbytteTidspunkt-datadef-17769 orid="17769">{tid}</AksjerUtbytteTidspunkt-datadef-17769>{MOTREGNING}"#,
             sum = beloep(u.per_aksjonaer[nr]),
+            antall = o.aksjer_ved(u.dato)[nr],
             tid = utbyttetidspunkt(u)
         )
     });
@@ -217,7 +278,7 @@ fn underskjema(nr: usize, a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String
             ("org", t(&s.org_nummer)),
             ("aar", o.regnskapsaar.to_string()),
             ("fnr", t(&fnr_uten_mellomrom(a))),
-            ("fjor_aksjer", if stiftet_i_aar { "0".to_string() } else { antall.to_string() }),
+            ("fjor_aksjer", if stiftet_i_aar { "0".to_string() } else { o.aksjer_ved_inngangen()[nr].to_string() }),
             ("aksjer", antall.to_string()),
             ("utbytte", utbytte),
             ("tilgang", tilgang),
@@ -299,8 +360,56 @@ pub fn valider(o: &Aksjonaerregisteroppgave) -> Vec<String> {
         }
     }
 
+    if let Some(k) = &o.kapitalforhoyelse {
+        let om_forhoyelsen = valider_forhoyelse(o, k);
+        if !om_forhoyelsen.is_empty() {
+            // Utbyttene regnes etter aksjene før og etter forhøyelsen, så den må stemme først.
+            feil.extend(om_forhoyelsen);
+            return feil;
+        }
+    }
     for u in &o.utdelinger {
         feil.extend(valider_utdeling(o, u));
+    }
+    feil
+}
+
+/// Kapitalforhøyelsen skal være registrert i inntektsåret, ha ett antall nye aksjer per
+/// aksjonær, og de nye aksjene skal ha samme pålydende som de gamle.
+fn valider_forhoyelse(o: &Aksjonaerregisteroppgave, k: &Kapitalforhoyelse) -> Vec<String> {
+    let mut feil = Vec::new();
+    let (s, aar) = (&o.selskap, o.regnskapsaar);
+    if s.stiftelsesaar == aar {
+        feil.push(tr!("Selskapet er stiftet i {aar} og har forhøyet aksjekapitalen samme år. Da skal både stiftelsen og forhøyelsen stå i post 9, og det lager ikke Ekorn.", aar));
+    }
+    if k.registrert.year() != aar {
+        feil.push(tr!("Kapitalforhøyelsen ble registrert {dato}, som ikke ligger i inntektsåret ({aar}). De nye aksjene hører til oppgaven for året forhøyelsen ble registrert.", dato = k.registrert.format("%Y-%m-%d"), aar));
+    }
+    if k.nye_aksjer.len() != o.aksjonaerer.len() {
+        feil.push(tr!("kapitalforhoyelse.nye_aksjer skal ha ett tall per aksjonær ({aksjonaerer}), men har {antall}.", aksjonaerer = o.aksjonaerer.len(), antall = k.nye_aksjer.len()));
+        return feil;
+    }
+    for (a, nye) in o.aksjonaerer.iter().zip(&k.nye_aksjer) {
+        if *nye < 0 {
+            feil.push(tr!("Antall nye aksjer for {navn} kan ikke være negativt.", navn = a.navn));
+        } else if *nye > a.antall_aksjer {
+            feil.push(tr!("{navn} har fått {nye} nye aksjer i kapitalforhøyelsen, men eier bare {antall} aksjer 31.12.", navn = a.navn, nye, antall = a.antall_aksjer));
+        }
+    }
+    let (nye, aksjer) = (k.antall_nye(), o.totalt_antall_aksjer());
+    if nye <= 0 || k.aksjekapital <= 0.0 {
+        feil.push(tr!("Kapitalforhøyelsen må ha nye aksjer og en økning i aksjekapitalen."));
+    } else if nye >= aksjer || k.aksjekapital >= s.aksjekapital {
+        feil.push(tr!("Kapitalforhøyelsen ({okning} kr, {nye} nye aksjer) kan ikke være hele aksjekapitalen ({aksjekapital} kr, {aksjer} aksjer): selskapet hadde aksjer før den.", okning = med_tusenskille(k.aksjekapital, 0), nye, aksjekapital = med_tusenskille(s.aksjekapital, 0), aksjer));
+    } else if (k.aksjekapital * aksjer as f64 - s.aksjekapital * nye as f64).abs() > 0.5 {
+        feil.push(tr!(
+            "De nye aksjene skal ha samme pålydende som de gamle. Aksjene har {etter} kr i pålydende 31.12, mens forhøyelsen gir {nytt} kr per ny aksje. En forhøyelse som endrer pålydende, lager ikke Ekorn oppgaven for.",
+            etter = per_aksje(s.aksjekapital / aksjer as f64),
+            nytt = per_aksje(k.aksjekapital / nye as f64)
+        ));
+    }
+    if k.overkurs < 0.0 || heltall(k.overkurs) > heltall(s.innbetalt_overkurs) {
+        feil.push(tr!("Overkursen i kapitalforhøyelsen ({overkurs} kr) kan ikke være negativ eller større enn innbetalt overkurs i alt ({i_alt} kr).", overkurs = med_tusenskille(k.overkurs, 0), i_alt = med_tusenskille(s.innbetalt_overkurs, 0)));
     }
     feil
 }
@@ -325,13 +434,15 @@ fn valider_utdeling(o: &Aksjonaerregisteroppgave, u: &Utdeling) -> Vec<String> {
         Some(d) if d.year() != aar => feil.push(tr!("Vedtaksdatoen for utbytte ({dato}) må ligge i inntektsåret ({aar}). Aksjonærregisteroppgaven rapporterer utbytte vedtatt i løpet av året.", dato = d.format("%Y-%m-%d"), aar)),
         Some(_) => {}
     }
-    let aksjer = o.totalt_antall_aksjer();
+    // Aksjene den dagen utbyttet ble vedtatt: en kapitalforhøyelse senere i året teller ikke.
+    let da = o.aksjer_ved(u.dato);
+    let aksjer: i64 = da.iter().sum();
     if aksjer <= 0 {
         return feil;
     }
     let per = totalt / aksjer as f64;
-    for (a, del) in deler() {
-        let forventet = per * a.antall_aksjer as f64;
+    for ((a, del), antall) in deler().zip(&da) {
+        let forventet = per * *antall as f64;
         // Én krone slingringsmonn for avrunding til hele kroner per aksjonær.
         if (del - forventet).abs() > 1.0 {
             feil.push(tr!(
@@ -339,7 +450,7 @@ fn valider_utdeling(o: &Aksjonaerregisteroppgave, u: &Utdeling) -> Vec<String> {
                 navn = a.navn,
                 utbetalt = med_tusenskille(*del, 2),
                 per_aksje = med_tusenskille(per, 6),
-                aksjer = a.antall_aksjer,
+                aksjer = antall,
                 forventet = med_tusenskille(forventet, 2)
             ));
         }

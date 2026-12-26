@@ -236,6 +236,9 @@ pub struct Aarsregnskap {
     pub regnskapsslutt: Option<NaiveDate>,
     /// Går også inn som årsverk i årsregnskapet.
     pub antall_ansatte: i64,
+    /// Det aksjonærene betalte inn i penger ved en kapitalforhøyelse registrert i året:
+    /// aksjekapital og overkurs.
+    pub innskutt_ved_kapitalforhoyelse: f64,
 }
 
 impl Aarsregnskap {
@@ -303,6 +306,25 @@ impl Utdeling {
     }
 }
 
+/// En kapitalforhøyelse med nye aksjer, betalt i penger, som ble registrert i året.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Kapitalforhoyelse {
+    /// Dagen forhøyelsen ble registrert i Foretaksregisteret. De nye aksjene teller fra da.
+    pub registrert: NaiveDate,
+    /// Økningen i aksjekapitalen.
+    pub aksjekapital: f64,
+    /// Overkursen som ble betalt for de nye aksjene.
+    pub overkurs: f64,
+    /// De nye aksjene, i samme rekkefølge som aksjonærene.
+    pub nye_aksjer: Vec<i64>,
+}
+
+impl Kapitalforhoyelse {
+    pub fn antall_nye(&self) -> i64 {
+        self.nye_aksjer.iter().sum()
+    }
+}
+
 /// Aksjonærregisteroppgaven (RF-1086). Tallene i regnskapet leses ikke.
 #[derive(Debug, Clone, Default)]
 pub struct Aksjonaerregisteroppgave {
@@ -311,11 +333,28 @@ pub struct Aksjonaerregisteroppgave {
     pub aksjonaerer: Vec<Aksjonaer>,
     /// Utbyttene generalforsamlingen vedtok i året, ett element per vedtak.
     pub utdelinger: Vec<Utdeling>,
+    /// Kapitalforhøyelsen som ble registrert i året, når det var en.
+    pub kapitalforhoyelse: Option<Kapitalforhoyelse>,
 }
 
 impl Aksjonaerregisteroppgave {
     pub fn totalt_antall_aksjer(&self) -> i64 {
         self.aksjonaerer.iter().map(|a| a.antall_aksjer).sum()
+    }
+
+    /// Aksjene hver aksjonær hadde ved inngangen til året: de de har 31.12 uten de nye.
+    pub fn aksjer_ved_inngangen(&self) -> Vec<i64> {
+        let nye = self.kapitalforhoyelse.as_ref().map(|k| k.nye_aksjer.as_slice()).unwrap_or_default();
+        self.aksjonaerer.iter().enumerate().map(|(i, a)| a.antall_aksjer - nye.get(i).copied().unwrap_or(0)).collect()
+    }
+
+    /// Aksjene hver aksjonær hadde den dagen. De nye aksjene teller fra dagen forhøyelsen
+    /// ble registrert (aksjeloven § 10-11). Uten dato: aksjene 31.12.
+    pub fn aksjer_ved(&self, dato: Option<NaiveDate>) -> Vec<i64> {
+        match (&self.kapitalforhoyelse, dato) {
+            (Some(k), Some(d)) if d < k.registrert => self.aksjer_ved_inngangen(),
+            _ => self.aksjonaerer.iter().map(|a| a.antall_aksjer).collect(),
+        }
     }
 }
 
@@ -616,6 +655,7 @@ fn aarsregnskap_fra(rot: &Yaml) -> Result<Aarsregnskap, KonfigFeil> {
         regnskapsstart: dato(hent(rot, "regnskapsstart"), "regnskapsstart")?,
         regnskapsslutt: dato(hent(rot, "regnskapsslutt"), "regnskapsslutt")?,
         antall_ansatte: heltall(hent(noter, "antall_ansatte"), "noter.antall_ansatte")?,
+        innskutt_ved_kapitalforhoyelse: les_kapitalforhoyelse(rot)?.map_or(0.0, |k| k.aksjekapital + k.overkurs),
     };
     if NaiveDate::from_ymd_opt(r.regnskapsaar, 1, 1).is_none() || !(1000..=9999).contains(&r.periode_slutt().year()) {
         return feil(tr!("Regnskapsår må være et tall (fikk «{verdi}»).", verdi = r.regnskapsaar), "regnskapsaar");
@@ -701,7 +741,27 @@ pub fn les_aksjonaerregisteroppgave(yaml: &str) -> Result<Aksjonaerregisteroppga
     let regnskapsaar = regnskapsaar_fra(hent(&rot, "regnskapsaar"))?;
     let aksjonaerer = les_aksjonaerer(&rot)?;
     let utdelinger = les_utdelinger(&rot, Some(aksjonaerer.len()))?;
-    Ok(Aksjonaerregisteroppgave { selskap, regnskapsaar, aksjonaerer, utdelinger })
+    let kapitalforhoyelse = les_kapitalforhoyelse(&rot)?;
+    Ok(Aksjonaerregisteroppgave { selskap, regnskapsaar, aksjonaerer, utdelinger, kapitalforhoyelse })
+}
+
+/// Kapitalforhøyelsen i `kapitalforhoyelse`, når configen har en.
+fn les_kapitalforhoyelse(rot: &Yaml) -> Result<Option<Kapitalforhoyelse>, KonfigFeil> {
+    let k = hent(rot, "kapitalforhoyelse");
+    if er_tom(k) {
+        return Ok(None);
+    }
+    if k.as_hash().is_none() {
+        return feil(ikke_seksjon("kapitalforhoyelse"), "kapitalforhoyelse");
+    }
+    let Some(registrert) = dato(hent(k, "registrert"), "kapitalforhoyelse.registrert")? else {
+        return feil(tr!("kapitalforhoyelse i configen mangler registrert: datoen forhøyelsen ble registrert i Foretaksregisteret."), "kapitalforhoyelse.registrert");
+    };
+    let Some(nye) = hent(k, "nye_aksjer").as_vec() else {
+        return feil(tr!("kapitalforhoyelse.nye_aksjer i configen må være en liste med ett tall per aksjonær."), "kapitalforhoyelse.nye_aksjer");
+    };
+    let nye_aksjer = nye.iter().map(|n| heltall(n, "kapitalforhoyelse.nye_aksjer")).collect::<Result<Vec<_>, _>>()?;
+    Ok(Some(Kapitalforhoyelse { registrert, aksjekapital: tall(hent(k, "aksjekapital"), "kapitalforhoyelse.aksjekapital")?, overkurs: tall(hent(k, "overkurs"), "kapitalforhoyelse.overkurs")?, nye_aksjer }))
 }
 
 // --- Skattemeldingen -----------------------------------------------------------

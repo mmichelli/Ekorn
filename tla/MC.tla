@@ -146,6 +146,22 @@ MCNedskrivningAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-
                           aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
                           andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
+\* Kapitalforhøyelse (MCKapital.cfg): aksjeinnskudd med og uten overkurs, og med en overkurs
+\* som er for stor. Selskapet har overkurs, annen egenkapital og et lån fra aksjonær fra før,
+\* så utbytte, tap og nedbetaling prøves mot den nye kapitalen.
+MCKapitalHendelser ==
+         [type : {"kapitalforhoyelse"}, belop : {10}, overkurs : {0, 4, 9, 10}]
+    \cup [type : {"innskudd_eier", "nedbetaling_laan", "utbytte_vedtatt", "driftskostnad", "renteinntekt"}, belop : {10}]
+    \cup [type : {"utbytte_vedtatt", "driftskostnad"}, belop : {40}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCKapitalAapning == [bank |-> 60, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
+                     marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
+                     utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                     aksjekapital |-> 30, overkurs |-> 10, annenEK |-> 10, laan |-> 10,
+                     andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+
 MCInit == Init /\ steg = 0
 
 \* Grensene står først: TLC leser leddene i rekkefølge, og regner da ikke ut

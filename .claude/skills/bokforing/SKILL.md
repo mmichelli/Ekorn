@@ -69,7 +69,9 @@ Blir årets beregnede skatt mellom 1 og 99 kr, skriv en merknad om at Skatteetat
 
 ### Innbetaling fra eier
 
-Penger inn fra eier føres som lån fra aksjonær når eieren bekrefter at det er et lån. Sier ikke teksten både lån og hvem eieren er, spør om det er lån eller egenkapital, og om lånet kan kreves tilbake innen ett år (da er det kortsiktig gjeld, rskl. § 6-2). Låneavtalen er bilaget (bokføringsloven § 10). Tyder beskrivelsen på en **kapitalforhøyelse** eller en **tilleggsinnbetaling** (for eksempel «kapitalforhøyelse», «aksjeinnskudd», «emisjon», «tilskudd»), skal du flagge og spørre i stedet. En kapitalforhøyelse krever vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10) og endrer aksjekapitalen, ikke gjelden. Begge deler er utenfor den låste modellen: be brukeren avklare med regnskapsfører.
+Penger inn fra eier føres som lån fra aksjonær når eieren bekrefter at det er et lån. Sier ikke teksten både lån og hvem eieren er, spør om det er lån eller egenkapital, og om lånet kan kreves tilbake innen ett år (da er det kortsiktig gjeld, rskl. § 6-2). Låneavtalen er bilaget (bokføringsloven § 10). Tyder beskrivelsen på en **kapitalforhøyelse** eller en **tilleggsinnbetaling** (for eksempel «kapitalforhøyelse», «aksjeinnskudd», «emisjon», «tilskudd»), skal du flagge og spørre i stedet. En kapitalforhøyelse krever vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10) og endrer aksjekapitalen, ikke gjelden.
+
+**Aksjeinnskudd ved en kapitalforhøyelse** føres bare når forhøyelsen står i `selskap.yaml` under `kapitalendringer` (type `nye_aksjer`, datoene den ble vedtatt og registrert, økningen i aksjekapitalen, overkursen og de nye aksjene til hver aksjonær), er registrert i Foretaksregisteret i året, og hele beløpet er betalt inn på kontoen før registreringen (aksjeloven §§ 10-9 og 10-10). Hver innbetaling er én linje i transaksjonsloggen, klassifisert som `Kapitalforhøyelse (aksjekapital <kroner>, overkurs <kroner>)`: de to beløpene er til sammen innbetalingen, og summen over året er forhøyelsen i `selskap.yaml`. Aksjekapitalen og overkursfondet øker, og det er verken inntekt eller annen egenkapital. Et utbytte vedtatt senere i året skal også gi dekning for den nye aksjekapitalen (aksjeloven § 8-1 første ledd): det som var igjen å dele ut i sist godkjente årsregnskap, går ned med økningen i aksjekapitalen. Protokollen fra generalforsamlingen og bekreftelsen fra Foretaksregisteret er bilaget. Alt annet er utenfor den låste modellen, og brukeren må avklare med regnskapsfører: en forhøyelse som ikke er registrert i året, nye aksjonærer, høyere pålydende, innskudd i annet enn penger, konvertering av gjeld og tilleggsinnbetaling uten nye aksjer. `ekorn config` tar forhøyelsen med i tallgrunnlaget (`kapitalforhoyelse`), så aksjonærregisteroppgaven viser de nye aksjene i postene 9 og 23 og fordeler et utbytte etter aksjene den dagen det ble vedtatt. Er selskapet stiftet samme år som kapitalen forhøyes, lager Ekorn ikke filene til myndighetene.
 
 ### Utbytte eller nedbetaling
 
@@ -254,7 +256,7 @@ Aksjene er realisert når eiendomsretten går over til kjøperen: «Realisasjon 
    - `aksjer_i_datterselskap` = sum kostpris for eierposter som er datterselskap (se «Datterselskap, tilknyttet selskap eller andre aksjer») per 31.12, etter eventuelle kjøp og salg i året (se «Salg av eierpost»)
    - `investeringer_i_tilknyttet_selskap` = sum kostpris for eierposter som er tilknyttet selskap per 31.12
    - `andre_aksjer` = sum kostpris for øvrige eierposter per 31.12
-   - `aksjekapital` = fra `selskap.yaml`
+   - `aksjekapital` = fra `selskap.yaml`, pluss kapitalforhøyelsene som er registrert til og med året (`kapitalendringer`). `overkursfond` øker med overkursen i dem
    - `annen_egenkapital` = inngående annen egenkapital + årsresultat − `avsatt_utbytte_i_aar` − eventuelt utbytte vedtatt og utbetalt i året (steget «Utbetaling uten avsetning»). Merk at et utbytte utbetalt i år som gjør opp fjorårets avsetning **ikke** står her: det traff egenkapitalen i fjor.
    - `avsatt_utbytte` = inngående avsatt utbytte − utbetalt i år mot den avsetningen + `avsatt_utbytte_i_aar`
    - `laan_fra_aksjonaer` = inngående lån + årets innskudd fra eier − årets nedbetaling. Kan ikke bli negativ: da er noe feilklassifisert
@@ -408,7 +410,7 @@ Radene gjentas for `tilknyttet selskap` og `annet selskap` når selskapet har sl
 
 ## Merknader
 - Balansekontroll: sum eiendeler = sum EK og gjeld (✓/avvik)
-- Eventuelle flagg (salg av eierpost, utbytte uten dekning, utbetaling til eier uten avsetning, utbytte eller nedbetaling av lån, mulig kapitalforhøyelse, renter til eier, Skatteetaten eller på lån i banken, betaling som ikke kan knyttes til leverandørgjeld, uklare transaksjoner, store poster)
+- Eventuelle flagg (salg av eierpost, utbytte uten dekning, utbetaling til eier uten avsetning, utbytte eller nedbetaling av lån, innskudd av egenkapital som ikke er en kapitalforhøyelse i `selskap.yaml`, renter til eier, Skatteetaten eller på lån i banken, betaling som ikke kan knyttes til leverandørgjeld, uklare transaksjoner, store poster)
 ```
 
 ### Betegnelser i transaksjonsloggen

@@ -163,8 +163,8 @@ pub fn egenkapitalavstemming(r: &Aarsregnskap) -> (i64, i64, Vec<(&'static str, 
 
     // I første regnskapsår er økningen i innskutt egenkapital stiftelsesinnskuddet.
     // Selskapet oppgir tingdelen selv, resten er kontantinnskudd.
+    let innskudd = heltall(b.aksjekapital + b.overkursfond) - heltall(fjor.aksjekapital + fjor.overkursfond);
     if r.er_foerste_regnskapsaar() {
-        let innskudd = heltall(b.aksjekapital + b.overkursfond) - heltall(fjor.aksjekapital + fjor.overkursfond);
         if innskudd > 0 {
             // Klemmes mot innskuddet, så det aldri rapporteres mer tinginnskudd enn innskudd.
             let ting = heltall(r.selskap.tinginnskudd_ved_stiftelse).max(0).min(innskudd);
@@ -175,6 +175,13 @@ pub fn egenkapitalavstemming(r: &Aarsregnskap) -> (i64, i64, Vec<(&'static str, 
             if ting > 0 {
                 tillegg.push(("tinginnskudd", ting));
             }
+        }
+    } else {
+        // Senere år: det aksjonærene betalte inn ved en kapitalforhøyelse registrert i året,
+        // høyst det innskutt egenkapital har økt med.
+        let kontant = heltall(r.innskutt_ved_kapitalforhoyelse).min(innskudd);
+        if kontant > 0 {
+            tillegg.push(("kontantinnskudd", kontant));
         }
     }
 

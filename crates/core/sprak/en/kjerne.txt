@@ -1662,3 +1662,63 @@ en: selskap.yaml: "nedskrevet" for the shares in {selskap} is {ned}, but the cos
 
 nb: selskap.yaml: aksjene i {selskap} har både kjopt_aar og «nedskrevet». «nedskrevet» er det aksjene var skrevet ned med før det første året i Ekorn. Aksjer kjøpt i et år Ekorn fører, skrives ned når du svarer på spørsmålet om verdien ved slutten av året.
 en: selskap.yaml: the shares in {selskap} have both kjopt_aar and "nedskrevet". "nedskrevet" is what the shares were written down by before the first year in Ekorn. Shares bought in a year Ekorn keeps are written down when you answer the question about the value at the end of the year.
+
+nb: En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen kan ikke være overkurs.
+en: A share capital increase always raises the share capital: the whole payment cannot be share premium.
+
+nb: Innbetalingen {dato} er ført som aksjeinnskudd ved kapitalforhøyelsen, men forhøyelsen ble registrert {registrert}. Aksjeinnskuddet skal være betalt før forhøyelsen meldes til Foretaksregisteret (aksjeloven § 10-9).
+en: The payment on {dato} is booked as payment for shares in the share capital increase, but the increase was registered on {registrert}. The shares must be paid for before the increase is reported to the Register of Business Enterprises (aksjeloven, the Limited Liability Companies Act, § 10-9).
+
+nb: Kapitalforhøyelsen «{beskrivelse}» er på {belop}, men aksjekapital {aksjekapital} og overkurs {overkurs} er til sammen {sum}.
+en: The share capital increase "{beskrivelse}" is {belop}, but share capital {aksjekapital} and share premium {overkurs} come to {sum}.
+
+nb: Kapitalforhøyelsen «{beskrivelse}» mangler aksjekapital eller overkurs. Skriv dem i «Klassifisert som», f.eks. «Kapitalforhøyelse (aksjekapital 20000, overkurs 80000)».
+en: The share capital increase "{beskrivelse}" has no share capital or share premium. Write them in "Klassifisert som", for example "Kapitalforhøyelse (aksjekapital 20000, overkurs 80000)".
+
+nb: Transaksjonsloggen fører en kapitalforhøyelse i {aar} (aksjekapital {aksjekapital}, overkurs {overkurs}), men selskap.yaml har ingen kapitalforhøyelse som er registrert i {aar} (kapitalendringer).
+en: The transaction log books a share capital increase in {aar} (share capital {aksjekapital}, share premium {overkurs}), but selskap.yaml has no share capital increase registered in {aar} (kapitalendringer).
+
+nb: Transaksjonsloggen fører {aksjekapital} som aksjekapital og {overkurs} som overkurs ved kapitalforhøyelsen, men selskap.yaml har {i_aksjekapital} i aksjekapital og {i_overkurs} i overkurs for kapitalforhøyelsen som ble registrert {registrert}.
+en: The transaction log books {aksjekapital} as share capital and {overkurs} as share premium in the share capital increase, but selskap.yaml has {i_aksjekapital} in share capital and {i_overkurs} in share premium for the increase registered on {registrert}.
+
+nb: selskap.yaml har en kapitalforhøyelse som ble registrert {registrert}, men ingen innbetaling i transaksjonsloggen er ført som kapitalforhøyelse i {aar}.
+en: selskap.yaml has a share capital increase registered on {registrert}, but no payment in the transaction log is booked as a share capital increase in {aar}.
+
+nb: Selskapet er stiftet i {aar} og fikk en kapitalforhøyelse registrert {registrert}, samme år. Da skal både stiftelsen og forhøyelsen stå i aksjonærregisteroppgaven, og det lager ikke Ekorn. Regnskapet for {aar} er ført og kontrollert. En regnskapsfører må sende inn {aar}. Gi dem det Ekorn har kommet fram til: ekorn regnskapsforer {aar}.
+en: The company was incorporated in {aar} and had a share capital increase registered on {registrert}, the same year. Both the incorporation and the increase then belong in the shareholder register return, and Ekorn does not make that. The books for {aar} are done and checked. Your accountant must file {aar}. Give them what Ekorn has worked out: ekorn regnskapsforer {aar}.
+
+nb: selskap.yaml har flere kapitalforhøyelser registrert i {aar}. Ekorn fører én kapitalforhøyelse i året. En regnskapsfører må føre {aar}.
+en: selskap.yaml has several share capital increases registered in {aar}. Ekorn can do one share capital increase a year. Your accountant must do the books for {aar}.
+
+nb: selskap.yaml: kapitalendring {nr} er registrert {registrert}, før den ble vedtatt {vedtatt}.
+en: selskap.yaml: capital change {nr} was registered on {registrert}, before it was decided on {vedtatt}.
+
+nb: selskap.yaml: kapitalendring {nr} gir nye aksjer til «{navn}», som ikke står under aksjonaerer. Ekorn fører bare en kapitalforhøyelse der aksjonærene i fila tegner de nye aksjene.
+en: selskap.yaml: capital change {nr} gives new shares to "{navn}", who is not listed under aksjonaerer. Ekorn can only do a share capital increase where the shareholders in the file take the new shares.
+
+nb: selskap.yaml: kapitalendring {nr} gir {nye} nye aksjer for {okning} i aksjekapital, men aksjene selskapet har fra før, har et annet pålydende ({foer_kapital} på {foer_aksjer} aksjer). Ekorn fører bare nye aksjer med samme pålydende. Er pålydende endret, må en regnskapsfører føre det.
+en: selskap.yaml: capital change {nr} gives {nye} new shares for {okning} in share capital, but the shares the company already has have a different nominal value ({foer_kapital} on {foer_aksjer} shares). Ekorn can only do new shares with the same nominal value. If the nominal value has changed, your accountant must do it.
+
+nb: selskap.yaml: kapitalendring {nr} har negativ overkurs. Skriv det som er betalt utover aksjenes pålydende, eller ta feltet bort.
+en: selskap.yaml: capital change {nr} has a negative share premium. Write what was paid above the nominal value of the shares, or remove the field.
+
+nb: selskap.yaml: kapitalendring {nr} har typen «{slag}». Ekorn fører bare «nye_aksjer»: en kapitalforhøyelse med nye aksjer, betalt i penger av aksjonærene. Andre kapitalendringer må en regnskapsfører føre.
+en: selskap.yaml: capital change {nr} has the type "{slag}". Ekorn can only do "nye_aksjer": a share capital increase with new shares, paid for in money by the shareholders. Your accountant must do other capital changes.
+
+nb: selskap.yaml: kapitalendring {nr} mangler «aksjekapital»: beløpet aksjekapitalen er forhøyet med.
+en: selskap.yaml: capital change {nr} has no "aksjekapital": the amount the share capital was increased by.
+
+nb: selskap.yaml: kapitalendring {nr} mangler «antall» nye aksjer til {navn}.
+en: selskap.yaml: capital change {nr} has no "antall" of new shares for {navn}.
+
+nb: selskap.yaml: kapitalendring {nr} mangler «nye_aksjer»: hvor mange nye aksjer hver aksjonær har tegnet.
+en: selskap.yaml: capital change {nr} has no "nye_aksjer": how many new shares each shareholder has taken.
+
+nb: selskap.yaml: kapitalendring {nr} mangler «{felt}», eller datoen kan ikke leses. Skriv den som ÅÅÅÅ-MM-DD, for eksempel 2026-05-12.
+en: selskap.yaml: capital change {nr} has no "{felt}", or the date cannot be read. Write it as YYYY-MM-DD, for example 2026-05-12.
+
+nb: selskap.yaml: kapitalendringene skal stå i den rekkefølgen de ble registrert, eldste først.
+en: selskap.yaml: the capital changes must be listed in the order they were registered, oldest first.
+
+nb: selskap.yaml har en kapitalforhøyelse som ble registrert {registrert}, før {aar}, som er det første året du fører i Ekorn. Åpningsbalansen har den alt med. Skriv aksjekapitalen og aksjene øverst i fila slik de var ved inngangen til {aar}, og ta forhøyelsen ut av kapitalendringer.
+en: selskap.yaml has a share capital increase registered on {registrert}, before {aar}, which is the first year you keep in Ekorn. The opening balance already includes it. Write the share capital and the shares at the top of the file as they were at the start of {aar}, and take the increase out of kapitalendringer.

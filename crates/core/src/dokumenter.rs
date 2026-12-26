@@ -190,7 +190,10 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
             format!("Generalforsamlingen vedtok at årets underskudd på {} dekkes av annen egenkapital. Det avsettes ikke utbytte.", kr(-resultat))
         });
     }
-    let liste = g.aksjonaerer()?;
+    // Aksjene og aksjekapitalen slik de er registrert på møtedatoen: en kapitalforhøyelse
+    // gjelder fra den er registrert i Foretaksregisteret (aksjeloven § 10-10).
+    let moete_iso = dato.format("%Y-%m-%d").to_string();
+    let liste: Vec<(String, i64)> = g.aksjonaerer()?.into_iter().zip(g.selskap.aksjer_ved(&moete_iso)).map(|((navn, _), antall)| (navn, antall)).collect();
     let aksjonaerer: Vec<String> = liste.iter().map(|(navn, antall)| format!("- {navn}, {antall} aksjer")).collect();
     // Én aksjeeier: forenklet generalforsamling uten møte (aksjeloven §§ 5-7 og 5-7 a), signert
     // av styreleder. Flere: møte, med møteleder og en til som signerer (§§ 5-12 og 5-16).
@@ -244,7 +247,7 @@ Det forelå ingen øvrige saker.{hevet}\n\n\
         resultat = kr(resultat),
         punkt3 = punkt3.iter().map(|p| format!("- {p}")).collect::<Vec<_>>().join("\n"),
         hevet = if en { "" } else { " Møtet ble hevet." },
-        aksjekapital = kr(g.selskap.aksjekapital),
+        aksjekapital = kr(g.selskap.aksjekapital_ved(&moete_iso)),
         versjon = env!("CARGO_PKG_VERSION"),
     );
     Ok(med_kontrollkode(&tekst))
@@ -423,6 +426,12 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         }
     }
     let foerste_aar = g.selskap.stiftelsesaar == Some(aar);
+    // Kapitalforhøyelsen som ble registrert i året. De nye aksjene står i aksjonærregisteroppgaven
+    // (postene 9 og 23), og innskuddet i skattemeldingens egenkapitalavstemming.
+    let forhoyelse = g.selskap.kapitalendring_i(aar)?;
+    if let Some(k) = forhoyelse.filter(|_| foerste_aar) {
+        return Err(tr!("Selskapet er stiftet i {aar} og fikk en kapitalforhøyelse registrert {registrert}, samme år. Da skal både stiftelsen og forhøyelsen stå i aksjonærregisteroppgaven, og det lager ikke Ekorn. Regnskapet for {aar} er ført og kontrollert. En regnskapsfører må sende inn {aar}. Gi dem det Ekorn har kommet fram til: ekorn regnskapsforer {aar}.", aar, registrert = crate::veiviser::dato_no(&k.registrert)));
+    }
     let stiftelsesdato = g.selskapsfelt("stiftelsesdato");
 
     let mut ut = format!(
@@ -449,10 +458,12 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     ut += &format!("  aksjekapital: {}\n", k(g.tall("aksjekapital")));
     // Innbetalt overkurs (post 6 i aksjonærregisteroppgaven) står ikke i regnskapet: overkursfondet
     // kan være brukt til noe siden. Har balansen overkurs, må eieren oppgi tallet.
+    // Overkursen i kapitalforhøyelsene som står i selskap.yaml, kommer i tillegg til det tallet.
     let innbetalt_overkurs = &g.yaml["selskap"]["innbetalt_overkurs"];
-    let overkursfond = g.tall("overkursfond").max(g.selskap.aapning.overkurs);
+    let fra_forhoyelser: i64 = g.selskap.kapitalendringer.iter().filter(|k| k.aar() <= aar).map(|k| k.overkurs).sum();
+    let overkursfond = (g.tall("overkursfond") - fra_forhoyelser).max(g.selskap.aapning.overkurs);
     match innbetalt_overkurs.as_i64() {
-        Some(kroner) if kroner >= 0 => ut += &format!("  innbetalt_overkurs: {kroner}\n"),
+        Some(kroner) if kroner >= 0 => ut += &format!("  innbetalt_overkurs: {}\n", k(kroner * 100 + fra_forhoyelser)),
         Some(_) => return Err(tr!("selskap.yaml: selskap.innbetalt_overkurs kan ikke være negativ.")),
         None if !innbetalt_overkurs.is_badvalue() && !innbetalt_overkurs.is_null() => return Err(tr!("selskap.yaml: selskap.innbetalt_overkurs skal være hele kroner, med bare siffer.")),
         None if overkursfond > 0 => {
@@ -462,6 +473,7 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
                 aar
             ));
         }
+        None if fra_forhoyelser > 0 => ut += &format!("  innbetalt_overkurs: {}\n", k(fra_forhoyelser)),
         None => {}
     }
     let ting = g.yaml["selskap"]["tinginnskudd_ved_stiftelse"].as_i64().unwrap_or(0);
@@ -549,7 +561,8 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
 
     // Aksjonærene. Hvert utbytte vedtatt i året fordeles etter antall aksjer (aksjeloven § 4-1).
     let har_utbytte = !inn.vedtak.is_empty() || g.sjekk.aapning.avsatt > 0 || g.tall("utbytte_vedtatt_i_aaret") > 0;
-    let antall: Vec<(String, i64)> = g.aksjonaerer()?;
+    // Aksjene hver har 31.12: en kapitalforhøyelse teller fra den er registrert.
+    let antall: Vec<(String, i64)> = g.aksjonaerer()?.into_iter().zip(g.selskap.aksjer_ved(&format!("{aar}-12-31"))).map(|((navn, _), n)| (navn, n)).collect();
     ut += "\naksjonaerer:\n";
     for (i, (navn, n)) in antall.iter().enumerate() {
         let a = &g.yaml["aksjonaerer"][i];
@@ -579,6 +592,16 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         }
         ut += &format!("    innbetalt_kapital_per_aksje: {innbetalt}\n");
     }
+    if let Some(e) = forhoyelse {
+        let nye: Vec<String> = e.nye_aksjer.iter().map(i64::to_string).collect();
+        ut += &format!(
+            "\n# Kapitalforhøyelsen som ble registrert i Foretaksregisteret i {aar}, fra selskap.yaml: økningen i\n# aksjekapitalen, overkursen og de nye aksjene til hver aksjonær, i samme rekkefølge som over.\nkapitalforhoyelse:\n  registrert: {}\n  aksjekapital: {}\n  overkurs: {}\n  nye_aksjer: [{}]\n",
+            e.registrert,
+            k(e.aksjekapital),
+            k(e.overkurs),
+            nye.join(", ")
+        );
+    }
     if har_utbytte {
         // Vedtatt i året uten avsetning går fra årets egenkapital. Fjorårets forslag gjorde det i fjor.
         let uten_avsetning = g.tall("utbytte_vedtatt_i_aaret");
@@ -586,7 +609,6 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         if sum < uten_avsetning {
             return Err(tr!("Det ble delt ut {belop} i utbytte vedtatt i {aar}. Oppgi datoen generalforsamlingen vedtok det: den skal i aksjonærregisteroppgaven.", belop = kr(uten_avsetning - sum), aar));
         }
-        let aksjer: Vec<i64> = antall.iter().map(|(_, n)| *n).collect();
         ut += &format!("\nutbytte_uten_avsetning: {}\nutbytte_vedtak:{}\n", k(uten_avsetning), if inn.vedtak.is_empty() { " []" } else { "" });
         for u in &inn.vedtak {
             let dato = u.dato.as_str();
@@ -594,6 +616,8 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             if chrono::Datelike::year(&d) != aar {
                 return Err(tr!("Vedtaksdatoen {dato} ligger ikke i {aar}. Aksjonærregisteroppgaven for {aar} har med utbytte vedtatt i {aar}: se etter om feil protokoll er brukt. Er datoen riktig, avklar med regnskapsfører.", dato = d.format("%d.%m.%Y"), aar));
             }
+            // Fordelt etter aksjene den dagen utbyttet ble vedtatt.
+            let aksjer = g.selskap.aksjer_ved(&d.format("%Y-%m-%d").to_string());
             let deler: Vec<String> = fordel(u.belop, &aksjer).into_iter().map(k).collect();
             ut += &format!("  - vedtaksdato: {}\n    belop: {}\n    per_aksjonaer: [{}]\n", d.format("%Y-%m-%d"), k(u.belop), deler.join(", "));
         }

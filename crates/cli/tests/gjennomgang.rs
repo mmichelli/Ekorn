@@ -129,7 +129,7 @@ fn et_aar_som_er_stoppet_gir_likevel_noe_aa_ta_med_til_regnskapsfoerer() {
     let (kode, ut) = kjor(t.path(), &["gjennomgang", "2025"], "");
     assert_eq!(kode, 1, "{ut}");
     assert!(ut.contains("er ikke ferdig ført") && ut.contains("## Hvorfor året ikke er ferdig"), "{ut}");
-    assert!(ut.contains("Kapitalforhøyelse eller annet innskudd av egenkapital"), "{ut}");
+    assert!(ut.contains("Annet innskudd av egenkapital"), "{ut}");
     // Det som er gjort så langt følger med.
     assert!(ut.contains("Svar: Nedbetaling av lånet selskapet har fra deg") && ut.contains("Gebyr fra banken er en driftskostnad."), "{ut}");
     assert!(ut.contains("## Bankeksporten") && ut.contains("| 2025-10-03 | Innbetaling emisjon kapitalforhøyelse | 40 000 |"), "{ut}");

@@ -402,6 +402,10 @@ pub enum Hendelse {
     /// Nedskrivningen ført tilbake når grunnlaget for den ikke lenger er til stede, høyst til
     /// kostpris.
     ReverseringEierpost { belop: i64, kategori: Kategori },
+    /// Aksjeinnskudd ved en kapitalforhøyelse med nye aksjer, betalt inn på kontoen (aksjeloven
+    /// kapittel 10). `belop` er det som er betalt inn, og `overkurs` den delen som er betalt
+    /// utover aksjenes pålydende. Resten er økningen i aksjekapitalen.
+    Kapitalforhoyelse { belop: i64, overkurs: i64 },
     Aarsslutt { ubetalt: i64, avsetning: i64 },
 }
 
@@ -410,6 +414,7 @@ impl Hendelse {
     pub fn navn(&self) -> &'static str {
         match self {
             Self::InnskuddEier { .. } => "innskudd_eier",
+            Self::Kapitalforhoyelse { .. } => "kapitalforhoyelse",
             Self::NedbetalingLaan { .. } => "nedbetaling_laan",
             Self::UtbetalingAvsetning { .. } => "utbetaling_avsetning",
             Self::UtbytteVedtatt { .. } => "utbytte_vedtatt",
@@ -457,6 +462,7 @@ impl Hendelse {
     pub fn belop(&self) -> Option<i64> {
         match self {
             Self::InnskuddEier { belop }
+            | Self::Kapitalforhoyelse { belop, .. }
             | Self::NedbetalingLaan { belop }
             | Self::UtbetalingAvsetning { belop }
             | Self::UtbytteVedtatt { belop }
@@ -638,6 +644,7 @@ impl Tilstand {
         use Hendelse::*;
         match *h {
             InnskuddEier { belop } => vec![vec![(1920, belop), (2250, -belop)]],
+            Kapitalforhoyelse { belop, overkurs } => vec![vec![(1920, belop), (2000, overkurs - belop), (2020, -overkurs)]],
             NedbetalingLaan { belop } => vec![vec![(2250, belop), (1920, -belop)]],
             UtbetalingAvsetning { belop } => vec![vec![(2800, belop), (1920, -belop)]],
             UtbytteVedtatt { belop } => vec![vec![(2050, belop), (1920, -belop)]],
@@ -707,6 +714,18 @@ impl Tilstand {
             InnskuddEier { belop } => {
                 bal.bank += belop;
                 bal.laan += belop;
+            }
+            Kapitalforhoyelse { belop, overkurs } => {
+                if overkurs < 0 || overkurs >= belop {
+                    return None;
+                }
+                bal.bank += belop;
+                bal.aksjekapital += belop - overkurs;
+                bal.overkurs += overkurs;
+                // Et utbytte vedtatt senere i året skal også gi dekning for den nye
+                // aksjekapitalen (aksjeloven § 8-1 første ledd annet punktum): rommet etter sist
+                // godkjente balanse går ned med økningen, men aldri under det som alt er vedtatt.
+                t.fri_ek_sist = t.fri_ek_sist.min(res.vedtatt.max(t.fri_ek_sist - (belop - overkurs)));
             }
             NedbetalingLaan { belop } => {
                 if belop > bal.laan {

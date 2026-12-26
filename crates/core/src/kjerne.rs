@@ -1732,7 +1732,11 @@ fn betalt_foer_vedtaket(aar: i32, r: &spor::Regnskap, konto: &str, avsatt: i64, 
 /// utbytte likt per aksje, så en annen fordeling må avklares. Bare linjer som navngir én eier teller.
 fn ulik_fordeling(r: &spor::Regnskap, selskap: &spor::Selskap) -> Vec<String> {
     let kr = crate::regnskap::kr;
-    let aksjer = &selskap.aksjer;
+    // Har selskapet fått nye aksjer i året, avhenger fordelingen av når utbyttet ble vedtatt.
+    if !matches!(selskap.kapitalendring_i(r.aar), Ok(None)) {
+        return Vec::new();
+    }
+    let aksjer = &selskap.aksjer_ved(&format!("{}-01-01", r.aar));
     let i_alt: i128 = aksjer.iter().map(|n| i128::from(*n)).sum();
     if aksjer.len() < 2 || aksjer.len() != selskap.eiere.len() || i_alt <= 0 {
         return Vec::new();
