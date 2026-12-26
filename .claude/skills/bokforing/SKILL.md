@@ -45,6 +45,11 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Børsnoterte aksjer i selskaper i Norge og andre EØS-land, og andeler i norske aksjefond, på en konto hos en megler | Modellen har reglene (`docs/modellen.md`, «Børsnoterte aksjer»): pengene hos megleren er innskudd, aksjene står til den laveste av kostpris og markedsverdi (rskl. § 5-2, og § 5-8 andre ledd for små foretak), og nedskrivning og reversering endrer ikke skattepliktig inntekt. Føres med veiviseren fra fila med bevegelsene hos megleren (`<år>/megler.csv`, `docs/megler.md`), som holder orden på beholdningen. Fører Claude selv og møter en konto hos megler: flagg og stopp, og be eieren føre året med veiviseren. Oversikten fra megleren over årets transaksjoner og oppgaven over innskudd og beholdning 31.12 er påkrevde bilag. Andeler i norske aksjefond føres som aksjene når eieren bekrefter at aksjeandelen i fondet har vært over 80 % ved inngangen til hvert år selskapet har eid dem (skatteloven § 10-20): gevinst og tap følger fritaksmetoden, og en utdeling er utbytte. Aksjer i selskaper som hører hjemme i et annet EØS-land som ikke er lavskatteland, føres som de norske (skatteloven § 2-38 annet ledd a): eieren bekrefter landet for hvert verdipapir. Andre fond, verdipapirer utenfor EØS og i lavskatteland, depotbevis, valutakonto og kreditt hos megleren, og splitt, emisjon og annet som endrer antall aksjer uten kjøp eller salg, er utenfor modellen: flagg og stopp. I innsendingen står aksjene som markedsbaserte aksjer blant omløpsmidlene og innskuddet hos megleren sammen med bankinnskuddene, nedskrivning og reversering er permanente forskjeller i skattemeldingen, og markedsverdien 31.12 teller i formuen bak aksjene (skatteloven § 4-12) |
 | Kildeskatt trukket i utlandet på utbytte fra en aksje hos megleren | Skattekostnad, ut av innskuddet hos megleren. Utbyttet står med hele beløpet, og 3 % regnes av det. Kildeskatten gir verken fradrag i inntekten eller i norsk skatt (skatteloven § 16-20 første ledd), og er aldri større enn årets utbytte. Tilbakebetaling av for mye trukket kildeskatt er utenfor modellen: flagg og spør |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37). Se «Salg av eierpost» under |
+| Salg av eierpost der hele eller en del av salgssummen ikke er betalt per 31.12 | Salget føres i salgsåret, med kortsiktige fordringer som motpost for det kjøperen skylder. Se «Salgssum til gode» under |
+| Penger inn fra kjøperen, bekreftet som betaling av salgssum selskapet hadde til gode, opp til fordringen | Reduserer kortsiktige fordringer. Ikke en ny gevinst. Se «Salgssum til gode» under |
+| Aksjer i et annet selskap som har falt i verdi, når fallet ikke ventes å gå over (ikke en banktransaksjon) | Nedskrivning av finansielle eiendeler (finanskostnad), ned til virkelig verdi, mot linjen aksjene står på. Endrer ikke skattepliktig inntekt. Se «Nedskrivning av aksjer» under |
+| Aksjer som er skrevet ned, og der grunnen til nedskrivningen er borte (ikke en banktransaksjon) | Reversering av nedskrivning av finansielle eiendeler (finansinntekt), høyst opp til kostprisen. Ikke skattepliktig inntekt |
+| Salg av aksjer som er skrevet ned | Nedskrivningen på aksjene som selges, går ut ved salget, som reversering av nedskrivning: samme del av nedskrivningen som av kostprisen, og alt når resten selges. Gevinst eller tap regnes mot kostprisen, så summen er den samme som mot det aksjene sto til. Ingen av delene virker på skatten. Kan det ikke avgjøres om aksjene som selges, er de som er skrevet ned: flagg og stopp |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
 
@@ -123,7 +128,7 @@ Et utbytte er inntekt for selskapet det året generalforsamlingen i selskapet so
 - Når pengene kommer, klassifiseres banklinjen som `Utbytte selskapet hadde til gode`. Den reduserer fordringen og er ikke en ny inntekt. Står det et utbytte til gode, **spør** om en innbetaling fra eierposten er den betalingen eller et nytt utbytte, også når teksten bare sier utbytte.
 - Det første året i Ekorn står utbyttet selskapet hadde til gode 01.01 som `utbytte_til_gode` under `aapningsbalanse` i `selskap.yaml`.
 
-**Flagg og stopp:** en innbetaling som er større enn fordringen, et utbytte til gode som aldri blir betalt (tap på fordringen), et utbytte til gode fra et selskap med eierandel over 90 % i et år der aksjer i et datterselskap er solgt (fullt fritak avhenger av eierandelen 31.12), et utbytte til gode på børsnoterte aksjer hos megler, og andre fordringer enn utbytte (salgssum til gode, lån til andre). De er utenfor modellen.
+**Flagg og stopp:** en innbetaling som er større enn fordringen, et utbytte til gode som aldri blir betalt (tap på fordringen), et utbytte til gode fra et selskap med eierandel over 90 % i et år der aksjer i et datterselskap er solgt (fullt fritak avhenger av eierandelen 31.12), et utbytte til gode på børsnoterte aksjer hos megler, og andre fordringer enn dem modellen har regler for (utbytte til gode, salgssum til gode og lån til andre selskaper). De er utenfor modellen.
 
 For et datterselskap finnes det en regnskapsmessig adgang til å inntektsføre utbyttet i datterselskapets regnskapsår, før vedtaket. Den bruker ikke Ekorn: utbyttet føres det året det vedtas.
 
@@ -179,6 +184,41 @@ Eierposten står til kostpris. Ved salg fjernes kostprisen fra balanselinjen pos
 - `tap_ved_realisasjon_av_aksjer` = kostpris − salgssum, når positiv
 
 Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen.
+
+### Nedskrivning av aksjer
+
+Aksjer i andre selskaper er anleggsmidler og står til kostpris: «Anleggsmidler skal vurderes til anskaffelseskost» (regnskapsloven § 5-3 første ledd). Tredje ledd sier når de skal ned og opp igjen: «Anleggsmidler skal nedskrives til virkelig verdi ved verdifall som forventes ikke å være forbigående. Nedskrivningen skal reverseres i den utstrekning grunnlaget for nedskrivningen ikke lenger er til stede.» Hent teksten med `ekorn lov rskl 5-3` før du viser til den.
+
+**Spør alltid**, når selskapet eier aksjer i andre selskaper 31.12, om de er verdt minst det de står til. Du avgjør ikke verdien: eieren oppgir den, og grunnlaget (selskapets siste årsregnskap, en emisjonskurs eller en verdivurdering) er påkrevd bilag (bokføringsloven § 11). Vet ikke eieren hva aksjene er verdt, **flagg og stopp**.
+
+- En nedskrivning føres som `nedskrivning_av_finansielle_eiendeler` (finanskostnad) mot linjen aksjene står på. Linjen viser kostprisen minus det som er skrevet ned.
+- Er aksjer som er skrevet ned, verdt mer igjen, føres forskjellen tilbake som `reversering_av_nedskrivning` (finansinntekt), aldri til mer enn kostprisen. Aksjer som står til kostpris, skrives aldri opp.
+- Verken nedskrivningen eller tilbakeføringen endrer skattepliktig inntekt: verdiendringen er ikke realisert, og gevinst og tap på aksjene er utenfor skatten etter fritaksmetoden (skatteloven § 2-38). Under `## Skattemessig` står raden `Nedskrivning (−) / tilbakeføring (+) av aksjer, uten virkning for skatten`.
+- Ingen av delene er en banklinje. `regnskap.md` får seksjonen `## Nedskrivning av aksjer` med én rad per selskap, `| <selskap> (<andre aksjer, datterselskap eller tilknyttet selskap>) | Nedskrevet 01.01 | Nedskrevet i året | Ført tilbake i året | Gått ut ved salg | Nedskrevet 31.12 |`, og en rad `**Sum**`. Kontrollen leser årets hendelser og nedskrivningen 01.01 derfra, og neste år starter fra siste kolonne.
+- Selges aksjer som er skrevet ned, går nedskrivningen på dem ut ved salget: samme del av nedskrivningen som av kostprisen, og alt når resten selges. Beløpet står i kolonnen «Gått ut ved salg» og føres som `reversering_av_nedskrivning`, og gevinsten eller tapet regnes mot kostprisen. Kontrollen legger tilbakeføringen rett før salget, og godtar ikke at aksjer som er solgt, fortsatt står som skrevet ned.
+
+**Flagg og stopp** når aksjer selges fra en linje i balansen der aksjer er skrevet ned og det ikke kan avgjøres hvilke aksjer som er solgt (teksten navngir ikke selskapet, og flere eierposter på linjen passer), når aksjer som er skrevet ned, bytter linje i balansen, når aksjene var skrevet ned før det første året i Ekorn, og når aksjene i selskapet som skal skrives ned, står som flere eierposter i `selskap.yaml` (nedskrivningen følges fra år til år på navnet).
+
+### Salgssum til gode
+
+Aksjene er realisert når eiendomsretten går over til kjøperen: «Realisasjon omfatter overføring av eiendomsrett mot vederlag» (skatteloven § 9-2 første ledd), og inntekt resultatføres når den er opptjent (regnskapsloven § 4-1). Salget føres derfor det året aksjene ble solgt, også når kjøperen betaler senere.
+
+**Spør alltid**, når aksjer er solgt, om hele salgssummen var betalt 31.12. Et salg der ingenting er betalt, står ikke i bankeksporten.
+
+- Kostprisen går ut av balanselinjen, og gevinsten eller tapet regnes mot **hele** salgssummen. Det kjøperen skylder 31.12, føres som **kortsiktige fordringer** (konto 1575 i hovedboken, samme linje i balansen som utbytte til gode).
+- Er en del betalt i året, klassifiseres banklinjen som `Salg av eierpost (<slag>, kostpris N, til gode M)`, der M er det kjøperen skyldte etter betalingen.
+- Er ingenting betalt, er salget ikke en banklinje. `regnskap.md` får raden `Solgt og ikke betalt 31.12: <selskap> (<slag>, kostpris N)` under `## Fordringer`, med salgssummen. Slaget og kostprisen må stå i raden: kontrollen leser dem derfra. Salgsavtalen er påkrevd bilag.
+- `## Fordringer` har også radene `Salgssum til gode 01.01`, `Til gode etter salg der en del er betalt i året`, `Salgssum betalt inn i året` og `**Salgssum til gode 31.12**`. Utbytte til gode og salgssum til gode er til sammen lik «Kortsiktige fordringer» i balansen.
+- Når pengene kommer, klassifiseres banklinjen som `Salgssum selskapet hadde til gode`. Den reduserer fordringen og er ikke en ny gevinst.
+- Det første året i Ekorn står salgssummen selskapet hadde til gode 01.01 som `salgssum_til_gode` under `aapningsbalanse` i `selskap.yaml`.
+
+**Spør** hvem kjøperen er og når salgssummen skal betales, og **flagg og stopp** når:
+
+- Kjøperen er en aksjonær i selskapet, noen i en aksjonærs nære familie, et selskap de har bestemmende innflytelse over, eller et selskap i samme konsern. Kreditt til en aksjeeier eller aksjeeierens nærstående kan bare gis innenfor det selskapet kan dele ut som utbytte, og mot betryggende sikkerhet (aksjeloven § 8-7, slå opp med `ekorn lov asl 8-7`), og for en personlig aksjonær regnes kreditten som utbytte (skatteloven § 10-11 fjerde ledd).
+- Noe av salgssummen forfaller senere enn ett år etter 31.12, eller det er avtalt renter på den. Da er det et lån til kjøperen.
+- Noe av salgssummen avhenger av noe som skjer senere, eller kan bli justert.
+- Det er usikkert om kjøperen betaler hele beløpet. Omløpsmidler skal vurderes til det laveste av anskaffelseskost og virkelig verdi (regnskapsloven § 5-2), og nedskrivning av en fordring er utenfor modellen.
+- En innbetaling er større enn fordringen, eller aksjer er solgt mot noe annet enn penger.
 
 - **Delsalg:** fjern en forholdsmessig del av kostprisen (kostpris × solgte aksjer / aksjer i posten før salget). Er posten kjøpt i flere omganger til ulik pris, spør hvilken kostpris som gjelder i stedet for å velge.
 - **`selskap.yaml` må oppdateres av brukeren.** Helt salg: posten blir stående, med `solgt_aar: <år>`, for åpningsbalansen det første året bygger på den. Delsalg: `kostpris` og `eierandel_prosent` settes ned når året er låst, ikke før. Bekreft at kostprisen for det selskapet eier 31.12, stemmer med inngående kostpris minus det som er solgt. Ved kjøp: be brukeren legge til posten, med `kjopt_aar`.
@@ -394,6 +434,8 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Andre driftskostnader` | Alle andre utbetalinger |
 | `Kjøp av eierpost (datterselskap)`, `(tilknyttet selskap)` eller `(andre aksjer)` | Kjøp av eierpost |
 | `Salg av eierpost (datterselskap, kostpris N)`, `(tilknyttet selskap, kostpris N)` eller `(andre aksjer, kostpris N)` | Salg. N er kostprisen som går ut av balansen |
+| `Salg av eierpost (andre aksjer, kostpris N, til gode M)` | Salg der en del av salgssummen er betalt. N er kostprisen som går ut, M det kjøperen skyldte etter betalingen. Samme tre slag eierpost som over |
+| `Salgssum selskapet hadde til gode` | Betaling av salgssum for aksjer som ble solgt, og der salget ble ført, et tidligere år eller tidligere i året |
 | `Betalbar skatt` | Betaling av skatt til Skatteetaten |
 | `Leverandørgjeld` | Betaling av en regning som sto som leverandørgjeld 01.01 |
 

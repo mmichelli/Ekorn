@@ -108,7 +108,7 @@ fn status_og_veiviseren_paa_engelsk() {
     fs::write(rot.path().join("bank.csv"), BANK).unwrap();
     let (kode, ut) = kjor(rot.path(), uts.path(), Some("en"), &["foer", "2025", "--bank", "bank.csv"], "q\n");
     assert_eq!(kode, 0, "{ut}");
-    for del in ["lines have been saved in 2025/bankeksport.csv. The file from the bank is untouched.", "The guide has 15 steps:", "(marked ✓)", "Step ", "Answer with a number from 1 to", "(u = undo the last answer, q = quit):", "No answers given yet. Run ekorn guide 2025"] {
+    for del in ["lines have been saved in 2025/bankeksport.csv. The file from the bank is untouched.", "The guide has 16 steps:", "(marked ✓)", "Step ", "Answer with a number from 1 to", "(u = undo the last answer, q = quit):", "No answers given yet. Run ekorn guide 2025"] {
         assert!(ut.contains(del), "mangler {del}: {ut}");
     }
     // Det terminalen selv skriver, har ingen norske bokstaver på engelsk.

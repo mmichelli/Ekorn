@@ -14,10 +14,10 @@ Ført med Ekorns veiviser fra `2026/bankeksport.csv` og `2026/megler.csv`. Svare
 | Utbytte fra andre aksjer | 400 | 0 |
 | Gevinst ved realisasjon av aksjer | 988,40 | 0 |
 | Andre finansinntekter (renteinntekter) | 0 | 0 |
-| Reversering av nedskrivning av markedsbaserte aksjer | 0 | 0 |
+| Reversering av nedskrivning av finansielle eiendeler | 0 | 0 |
 | Rentekostnader | 0 | 0 |
 | Tap ved realisasjon av aksjer | 0 | 0 |
-| Nedskrivning av markedsbaserte aksjer | 3 017,40 | 0 |
+| Nedskrivning av finansielle eiendeler | 3 017,40 | 0 |
 | Andre finanskostnader | 0 | 0 |
 | Skattekostnad | 0 | 0 |
 | **Årsresultat** | -2 028 | 0 |

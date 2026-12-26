@@ -78,7 +78,7 @@ const SVAR_2026: Svarene = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "ingen", &[]),
     ("kontoer", "nei", &[]),
-    ("utenfor_ekorn", "nei", &[]),
+    ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
     ("utlaan", "oppgi", &[("renter_datter", "6000"), ("saldo_datter", "186000")]),
     ("saldo", "oppgi", &[("belop", "123100")]),
     ("ubetalte", "ingen", &[]),
@@ -230,7 +230,7 @@ fn aaret_etter_fortsetter_laanet() {
     let linjer: Svarene = &[("Overføring Fjordheim", "utlaan:0", &[]), ("Avdrag Fjordheim", "utlaan_ned:0", &[]), ("Renter Fjordheim", "utlaan_rente:0", &[]), ("Skatteetaten", "skatt", &[])];
     let svar: Svarene = &[
         ("kontoer", "nei", &[]),
-        ("utenfor_ekorn", "nei", &[]),
+        ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
         ("skatteoppgjor", "stemmer", &[]),
         ("utlaan", "oppgi", &[("renter_datter", "4000"), ("saldo_datter", "140000")]),
         ("saldo", "oppgi", &[("belop", "175198")]),

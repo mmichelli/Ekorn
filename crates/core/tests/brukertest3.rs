@@ -66,6 +66,7 @@ fn foert(selskap: &str) -> tempfile::TempDir {
     ok(svar(rot, "laan_inn", &[]));
     ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]));
     ok(svar(rot, "nei", &[]));
+    ok(svar(rot, "ja", &[]));
     ok(svar(rot, "langsiktig", &[]));
     ok(svar(rot, "oppgi", &[("belop", "67413")]));
     ok(svar(rot, "ingen", &[]));

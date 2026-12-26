@@ -171,7 +171,7 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let q = spoersmaal(&s);
     o.feil(json!({"cmd": "veiviser_svar", "aar": 2025, "svar": q["id"], "valg": "finnes-ikke"}));
 
-    let svar: [(&str, Value); 11] = [
+    let svar: [(&str, Value); 12] = [
         ("ingen", json!({})),
         ("tall", json!({"andre_driftskostnader": "100"})),
         ("stemmer", json!({})),
@@ -179,6 +179,7 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
         ("vedtatt", json!({"vedtaksdato": "2025-06-01", "slag": "ordinaert", "fjor_godkjent": "2025-06-01"})),
         ("nei", json!({})),
         ("nei", json!({})),
+        ("ja", json!({})),
         ("langsiktig", json!({})),
         ("oppgi", json!({"belop": "67413"})),
         ("ingen", json!({})),
@@ -317,7 +318,7 @@ fn assistentens_svar_noekler_og_nye_steder_for_kopiene_krever_eierens_bekreftels
     sandkasse(&rot);
     fs::write(rot.join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(rot.join("2025/bankeksport.csv"), BANK).unwrap();
-    let svar: [(&str, &[(&str, &str)]); 11] = [("ingen", &[]), ("tall", &[("andre_driftskostnader", "100")]), ("stemmer", &[]), ("laan_inn", &[]), ("vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("nei", &[]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "67413")]), ("ingen", &[]), ("ingen", &[])];
+    let svar: [(&str, &[(&str, &str)]); 12] = [("ingen", &[]), ("tall", &[("andre_driftskostnader", "100")]), ("stemmer", &[]), ("laan_inn", &[]), ("vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("nei", &[]), ("nei", &[]), ("ja", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "67413")]), ("ingen", &[]), ("ingen", &[])];
     for (valg, felt) in svar {
         let s = kjerne::veiviser_naa(&rot, 2025).unwrap().neste.unwrap();
         assert!(matches!(kjerne::veiviser_svar_fra_assistent(&rot, 2025, &s, valg, felt).unwrap(), Svarutfall::Lagret(_)));
@@ -326,12 +327,12 @@ fn assistentens_svar_noekler_og_nye_steder_for_kopiene_krever_eierens_bekreftels
     o.ok(json!({"cmd": "open", "path": rot}));
     let s = o.ok(json!({"cmd": "vis", "skjerm": "veiviser", "aar": 2025}));
     let steg = s["state"]["side"]["ferdige"]["steg"].as_array().unwrap().clone();
-    assert!(steg.iter().filter(|s| s["assistent"] == true).count() == 11 && steg.iter().filter(|s| s["assistent"] == true).all(|s| s["flagg"].as_str().unwrap().contains("Foreslått av assistenten")), "{steg:?}");
+    assert!(steg.iter().filter(|s| s["assistent"] == true).count() == 12 && steg.iter().filter(|s| s["assistent"] == true).all(|s| s["flagg"].as_str().unwrap().contains("Foreslått av assistenten")), "{steg:?}");
     assert_eq!(s["state"]["side"]["innhold"]["skriv"]["bekreft"], true);
     let d = o.ok(json!({"cmd": "veiviser_skriv", "aar": 2025}));
     let d = &d["result"]["dialog"];
     assert_eq!((d["skrives"].clone(), d["cmd"].clone(), d["args"]["aar"].clone()), (json!("bekreft"), json!("veiviser_skriv"), json!(2025)), "{d}");
-    assert!(d["tekst"].as_str().unwrap().contains("Assistenten har svart på 11"), "{d}");
+    assert!(d["tekst"].as_str().unwrap().contains("Assistenten har svart på 12"), "{d}");
     o.ok(json!({"cmd": "veiviser_skriv", "aar": 2025, "bekreftelse": "ja"}));
     assert!(!rot.join("2025/regnskap.md").exists(), "ikke skrevet uten bekreftelsen");
     // Assistenten endrer et svar mens dialogen står åpen: svarene er ikke de eieren så.

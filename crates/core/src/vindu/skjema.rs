@@ -209,6 +209,7 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
         // Leses fra fila, ikke fra feltene: `skjema::fyll_fra_fil`.
         hos_megler: 0,
         til_gode: 0,
+        salgssum: 0,
         utlaan: 0,
     };
     for (i, a) in aksjonaerer.iter().enumerate() {
@@ -292,6 +293,9 @@ pub fn balanse(s: &Skjema) -> (String, bool) {
     }
     if s.til_gode != 0 {
         tekst = format!("{tekst} {}", tr!("Eiendelene har med {belop} i utbytte til gode, slik det står i selskap.yaml.", belop = kr(s.til_gode)));
+    }
+    if s.salgssum != 0 {
+        tekst = format!("{tekst} {}", tr!("Eiendelene har med {belop} i salgssum til gode for solgte aksjer, slik det står i selskap.yaml.", belop = kr(s.salgssum)));
     }
     if s.utlaan != 0 {
         tekst = format!("{tekst} {}", tr!("Eiendelene har med {belop} i lån til andre selskaper, slik det står i selskap.yaml.", belop = kr(s.utlaan)));

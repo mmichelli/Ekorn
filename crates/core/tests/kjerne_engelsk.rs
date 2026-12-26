@@ -35,6 +35,7 @@ fn foert() -> tempfile::TempDir {
     svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
     svar(rot, "kostnad", &[]);
     svar(rot, "nei", &[]);
+    svar(rot, "ja", &[]);
     svar(rot, "langsiktig", &[]);
     svar(rot, "oppgi", &[("belop", "64913")]);
     svar(rot, "legg_til", &[("leverandoer", "Revisor AS"), ("fakturadato", "2025-12-15"), ("belop", "6250")]);

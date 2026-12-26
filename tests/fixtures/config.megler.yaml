@@ -38,7 +38,7 @@ resultatregnskap:
     gevinst_ved_realisasjon_av_aksjer: 988.40
     tap_ved_realisasjon_av_aksjer: 0
     reversering_av_nedskrivning: 0
-    nedskrivning_av_markedsbaserte_aksjer: 3017.40
+    nedskrivning_av_finansielle_eiendeler: 3017.40
   skattekostnad: 0
 
 balanse:
@@ -85,7 +85,7 @@ foregaaende_aar:
       gevinst_ved_realisasjon_av_aksjer: 0
       tap_ved_realisasjon_av_aksjer: 0
       reversering_av_nedskrivning: 0
-      nedskrivning_av_markedsbaserte_aksjer: 0
+      nedskrivning_av_finansielle_eiendeler: 0
     skattekostnad: 0
   balanse:
     eiendeler:

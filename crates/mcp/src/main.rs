@@ -576,7 +576,7 @@ mod tests {
         assert!(feil && ut.contains("Ingenting er endret"), "{ut}");
 
         // Hele veien: spørsmål, svar, avvist svar, angre, skriv, kontroll.
-        let svar = [("ingen", json!({})), ("tall", json!({"andre_driftskostnader": "100"})), ("stemmer", json!({})), ("laan_inn", json!({})), ("vedtatt", json!({"vedtaksdato": "2025-06-01", "slag": "ordinaert", "fjor_godkjent": "2025-06-01"})), ("nei", json!({})), ("nei", json!({})), ("langsiktig", json!({})), ("oppgi", json!({"belop": "67413"})), ("ingen", json!({})), ("ingen", json!({}))];
+        let svar = [("ingen", json!({})), ("tall", json!({"andre_driftskostnader": "100"})), ("stemmer", json!({})), ("laan_inn", json!({})), ("vedtatt", json!({"vedtaksdato": "2025-06-01", "slag": "ordinaert", "fjor_godkjent": "2025-06-01"})), ("nei", json!({})), ("nei", json!({})), ("ja", json!({})), ("langsiktig", json!({})), ("oppgi", json!({"belop": "67413"})), ("ingen", json!({})), ("ingen", json!({}))];
         let mut alt = String::new();
         for (n, (valg, felt)) in svar.iter().enumerate() {
             let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": 2025}));
@@ -607,9 +607,9 @@ mod tests {
         assert!(feil && ut.contains("gitt av assistenten"), "{ut}");
         assert!(!t.rot.join("2025/regnskap.md").exists());
         let j: Value = serde_json::from_str(&kall(&t, "neste_spoersmaal", json!({"aar": 2025})).1).unwrap();
-        assert_eq!(j["assistentens_forslag"].as_array().unwrap().len(), 11);
+        assert_eq!(j["assistentens_forslag"].as_array().unwrap().len(), 12);
         assert!(j["slik_svarer_du"].as_str().unwrap().contains("Du kan ikke bekrefte dem"), "{j}");
-        assert_eq!(kjerne::bekreft_svar(&t.rot, 2025, &kjerne::svaravtrykk(&t.rot, 2025).unwrap()).unwrap(), 11, "eieren bekrefter i appen");
+        assert_eq!(kjerne::bekreft_svar(&t.rot, 2025, &kjerne::svaravtrykk(&t.rot, 2025).unwrap()).unwrap(), 12, "eieren bekrefter i appen");
         let (feil, ut) = kall(&t, "skriv_regnskap", json!({"aar": 2025}));
         assert!(!feil, "{ut}");
         alt += &ut;

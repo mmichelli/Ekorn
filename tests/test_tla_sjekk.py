@@ -502,6 +502,87 @@ def test_utbytte_til_gode_som_ikke_stemmer_fanges() -> None:
         raise AssertionError("raden uten eierandel ble godtatt")
 
 
+SALGSSUM = {aar: ROT / "tests" / "fixtures" / "regnskap" / f"regnskap.salgssum.{aar}.md"
+            for aar in (2026, 2027)}
+
+
+def _salgssum(aar: int, endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året aksjene selges uten betaling (2026), eller året etter, når
+    salgssummen kommer inn (2027), slik veiviseren skriver dem."""
+    tekst = SALGSSUM[aar].read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        return t.sjekk(sti, SELSKAP, _jar())
+
+
+def test_salgssum_til_gode_leses() -> None:
+    r = t.les_regnskap(SALGSSUM[2026])
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == ["driftskostnad", "salg_paa_kreditt", "aarsslutt"], spor
+    assert (spor[1]["belop"], spor[1]["kost"], spor[1]["kategori"]) == (8000000, 5000000, "andre"), spor[1]
+    r = t.les_regnskap(SALGSSUM[2027])
+    assert [h["type"] for h in t.bygg_spor(r, None)] == [
+        "salgssum_innbetalt", "driftskostnad", "aarsslutt"]
+    aap, _ = t.aapningsbalanse(r, None)
+    assert (aap["bank"], aap["salgssum"], aap["fordring"], aap["andre"]) == (4910000, 8000000, 0, 0), aap
+    # En del betalt: resten står til gode, og begge tallene står i betegnelsen.
+    h = t.klassifiser(3000000, "Salg av eierpost (andre aksjer, kostpris 50000, til gode 50000)",
+                      "Oppgjør aksjer", None)
+    assert h == {"type": "salg_delvis_betalt", "belop": 3000000, "tilGode": 5000000,
+                 "kost": 5000000, "kategori": "andre"}, h
+    try:
+        t.klassifiser(3000000, "Salg av eierpost (andre aksjer, til gode 50000)", "Oppgjør", None)
+    except t.Feil as e:
+        assert "mangler kostpris eller det som står til gode" in str(e), e
+    else:
+        raise AssertionError("salget uten kostpris ble godtatt")
+
+
+def test_salgssum_til_gode_gir_gevinsten_i_salgsaaret() -> None:
+    ut = _salgssum(2026)
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["gevinst_ved_realisasjon_av_aksjer"], b["kortsiktige_fordringer"], b["andre_aksjer"]) == (
+        3000000, 8000000, 0), b
+    assert (b["bankinnskudd"], b["aarsresultat"]) == (4910000, 2910000), b
+    # Året etter kommer pengene inn, og det er ikke en gevinst en gang til.
+    ut = _salgssum(2027)
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["gevinst_ved_realisasjon_av_aksjer"], b["kortsiktige_fordringer"]) == (0, 0), b
+    assert (b["bankinnskudd"], b["aarsresultat"]) == (12820000, -90000), b
+    # Salgssummen står på sin egen konto i hovedboken.
+    assert ut["res"]["ib"][1575] == 8000000 and not ut["res"]["ub"].get(1575), ut["res"]
+
+
+def test_salgssum_som_ikke_stemmer_fanges() -> None:
+    # Mer inn enn selskapet har til gode: modellen nekter.
+    ut = _salgssum(2027, [("| 80 000 | Salgssum selskapet hadde til gode |",
+                           "| 85 000 | Salgssum selskapet hadde til gode |")])
+    assert any("salgssummen selskapet har til gode" in a for a in ut["avvik"]), ut["avvik"]
+    # Balansen og seksjonen «Fordringer» sier ikke det samme.
+    ut = _salgssum(2026, [("| **Salgssum til gode 31.12** | 80 000 |",
+                           "| **Salgssum til gode 31.12** | 70 000 |")])
+    assert any("Salgssum til gode 31.12" in a for a in ut["avvik"]), ut["avvik"]
+    # En annen salgssum enn den gevinsten er regnet av.
+    rad = "| Solgt og ikke betalt 31.12: Fjordheim Teknologi AS (andre aksjer, kostpris 50000) | 80 000 |"
+    assert _salgssum(2026, [(rad, rad.replace("| 80 000 |", "| 75 000 |"))])["avvik"]
+    # En kostpris større enn det som står på linjen: modellen nekter.
+    ut = _salgssum(2026, [(rad, rad.replace("kostpris 50000", "kostpris 60000"))])
+    assert any("Kostprisen" in a for a in ut["avvik"]), ut["avvik"]
+    # Uten kostprisen kan ikke salget føres.
+    try:
+        _salgssum(2026, [(rad, rad.replace(", kostpris 50000", ""))])
+    except t.Feil as e:
+        assert "kostprisen" in str(e), e
+    else:
+        raise AssertionError("raden uten kostpris ble godtatt")
+
+
 UTLAAN = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.utlaan.2027.md"
 
 
@@ -516,6 +597,111 @@ def _utlaan(endringer: list[tuple[str, str]] = ()) -> dict:
         sti = Path(tmp) / "regnskap.md"
         sti.write_text(tekst, encoding="utf-8")
         return t.sjekk(sti, SELSKAP, _jar())
+
+
+NEDSKRIVNING = {aar: ROT / "tests" / "fixtures" / "regnskap" / f"regnskap.nedskrivning.{aar}.md"
+                for aar in (2026, 2027)}
+NEDSKRIVNING["salg"] = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.nedskrivning.salg.2027.md"
+NEDSKREVET_RAD = "| Fjordheim Teknologi AS (andre aksjer) | 0 | 30 000 | 0 | 0 | 30 000 |"
+SOLGT_NEDSKREVET_RAD = "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 0 | 30 000 | 0 |"
+
+
+def _nedskrivning(aar: int | str, endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året aksjene i et annet selskap skrives ned (2026), året etter,
+    når en del av nedskrivningen føres tilbake (2027), eller året etter når aksjene i stedet
+    selges ("salg"), slik veiviseren skriver dem."""
+    tekst = NEDSKRIVNING[aar].read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        return t.sjekk(sti, SELSKAP, _jar())
+
+
+def test_nedskrivning_av_aksjer_leses() -> None:
+    r = t.les_regnskap(NEDSKRIVNING[2026])
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == ["driftskostnad", "nedskrivning_eierpost", "aarsslutt"], spor
+    assert (spor[1]["belop"], spor[1]["kategori"]) == (3000000, "andre"), spor[1]
+    aap, _ = t.aapningsbalanse(r, None)
+    assert (aap["andre"], aap["nedAndre"], aap["datter"], aap["nedDatter"]) == (5000000, 0, 4000000, 0), aap
+    # Året etter: linjen viser 20 000 kr, og kostprisen er den og nedskrivningen til sammen.
+    r = t.les_regnskap(NEDSKRIVNING[2027])
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == ["driftskostnad", "reversering_eierpost", "aarsslutt"], spor
+    assert (spor[1]["belop"], spor[1]["kategori"]) == (1500000, "andre"), spor[1]
+    aap, _ = t.aapningsbalanse(r, None)
+    assert (aap["andre"], aap["nedAndre"]) == (5000000, 3000000), aap
+
+
+def test_nedskrivning_av_aksjer_er_kostnad_uten_fradrag() -> None:
+    ut = _nedskrivning(2026)
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["nedskrivning_av_finansielle_eiendeler"], b["andre_aksjer"], b["aksjer_i_datterselskap"]) == (
+        3000000, 2000000, 4000000), b
+    assert (b["aarsresultat"], b["skattekostnad"]) == (-3090000, 0), b
+    # Nedskrivningen står mot kontoen for aksjene i hovedboken.
+    assert ut["res"]["ub"][1350] == 2000000 and ut["res"]["ib"][1350] == 5000000, ut["res"]
+    # Året etter føres halvparten tilbake, og det er ikke skattepliktig inntekt.
+    ut = _nedskrivning(2027)
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["reversering_av_nedskrivning"], b["andre_aksjer"]) == (1500000, 3500000), b
+    assert (b["aarsresultat"], b["skattekostnad"]) == (1410000, 0), b
+    assert ut["res"]["ib"][1350] == 2000000 and ut["res"]["ub"][1350] == 3500000, ut["res"]
+
+
+def test_nedskrivning_som_ikke_stemmer_fanges() -> None:
+    # Mer enn aksjene står til: modellen nekter.
+    ut = _nedskrivning(2026, [(NEDSKREVET_RAD, NEDSKREVET_RAD.replace("30 000", "60 000"))])
+    assert any("større enn det aksjene står til" in a for a in ut["avvik"]), ut["avvik"]
+    # Et annet beløp enn det resultatet og balansen bygger på.
+    assert _nedskrivning(2026, [(NEDSKREVET_RAD, NEDSKREVET_RAD.replace("30 000", "25 000"))])["avvik"]
+    # En rad som ikke går opp, som fører mer tilbake enn det som er skrevet ned, eller som
+    # mangler linjen aksjene står på.
+    rad = "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 15 000 | 0 | 15 000 |"
+    for aar, gammel, ny, bit in [
+            (2026, NEDSKREVET_RAD, "| Fjordheim Teknologi AS (andre aksjer) | 0 | 30 000 | 0 | 0 | 20 000 |", "går ikke opp"),
+            (2027, rad, "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 35 000 | 0 | -5 000 |", "går ikke opp"),
+            (2027, rad, "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 15 000 | 15 000 |", "fem beløp"),
+            (2027, rad, "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 0 | 15 000 | 15 000 |", "ikke noe salg"),
+            (2026, NEDSKREVET_RAD, "| Fjordheim Teknologi AS | 0 | 30 000 | 0 | 0 | 30 000 |", "mangler linjen")]:
+        try:
+            _nedskrivning(aar, [(gammel, ny)])
+        except t.Feil as e:
+            assert bit in str(e), e
+        else:
+            raise AssertionError(f"raden ble godtatt: {ny}")
+
+
+def test_salg_av_nedskrevne_aksjer_leses() -> None:
+    r = t.les_regnskap(NEDSKRIVNING["salg"])
+    spor = t.bygg_spor(r, None)
+    # Nedskrivningen på aksjene går ut rett før salget, på samme dag.
+    assert [h["type"] for h in spor] == ["driftskostnad", "reversering_eierpost", "salg", "aarsslutt"], spor
+    assert (spor[1]["belop"], spor[1]["kategori"], spor[1]["dato"]) == (3000000, "andre", spor[2]["dato"]), spor[1]
+    assert (spor[2]["belop"], spor[2]["kost"]) == (2500000, 5000000), spor[2]
+
+
+def test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg() -> None:
+    ut = _nedskrivning("salg")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Tapet mot kostprisen er 25 000 kr, og nedskrivningen på 30 000 kr er ført tilbake:
+    # til sammen 5 000 kr over det aksjene sto til. Ingen av delene virker på skatten.
+    assert (b["tap_ved_realisasjon_av_aksjer"], b["reversering_av_nedskrivning"], b["andre_aksjer"]) == (
+        2500000, 3000000, 0), b
+    assert (b["aarsresultat"], b["skattekostnad"]) == (410000, 0), b
+    assert ut["res"]["ib"][1350] == 2000000 and ut["res"].get("ub", {}).get(1350, 0) == 0, ut["res"]
+    # Ført tilbake 31.12 i stedet: da var aksjene fortsatt skrevet ned da de ble solgt.
+    feil = SOLGT_NEDSKREVET_RAD.replace("| 0 | 30 000 | 0 |", "| 30 000 | 0 | 0 |")
+    assert any("større enn det som står" in a for a in _nedskrivning("salg", [(SOLGT_NEDSKREVET_RAD, feil)])["avvik"])
+    # Nedskrivningen står igjen etter at aksjene er solgt.
+    feil = SOLGT_NEDSKREVET_RAD.replace("| 0 | 30 000 | 0 |", "| 0 | 0 | 30 000 |")
+    assert _nedskrivning("salg", [(SOLGT_NEDSKREVET_RAD, feil)])["avvik"]
 
 
 def test_utlaan_leses() -> None:
@@ -609,7 +795,7 @@ def test_megler_gaar_gjennom_tlc() -> None:
                 assert f"<AccountID>{konto}</AccountID>" in xml, konto
     b = ut["res"]["beregnet"]
     assert (b["markedsbaserte_aksjer"], b["innskudd_hos_megler"]) == (1500000, 2827200), b
-    assert b["nedskrivning_av_markedsbaserte_aksjer"] == 301740, b
+    assert b["nedskrivning_av_finansielle_eiendeler"] == 301740, b
     # Nedskrivningen er ikke med i skatten: underskuddet er gebyrene minus 3 % av utbyttet.
     assert b["underskudd_til_fremfoering_neste_aar"] == 38700, b
     # Et annet beløp i nedskrivningen, eller i kostprisen som går ut ved salget, gir andre tall.
@@ -628,7 +814,8 @@ def main() -> int:
     uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
                 test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
                 test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_megler_leses,
-                test_utbytte_til_gode_leses, test_utlaan_leses]
+                test_utbytte_til_gode_leses, test_utlaan_leses, test_salgssum_til_gode_leses,
+                test_nedskrivning_av_aksjer_leses, test_salg_av_nedskrevne_aksjer_leses]
     med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
                test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
@@ -643,7 +830,12 @@ def main() -> int:
                test_utbytte_til_gode_er_inntekt_i_vedtaksaaret,
                test_utbytte_til_gode_som_ikke_stemmer_fanges,
                test_utlaan_er_en_fordring_og_rentene_er_inntekt,
-               test_utlaan_som_ikke_stemmer_fanges]
+               test_utlaan_som_ikke_stemmer_fanges,
+               test_salgssum_til_gode_gir_gevinsten_i_salgsaaret,
+               test_salgssum_som_ikke_stemmer_fanges,
+               test_nedskrivning_av_aksjer_er_kostnad_uten_fradrag,
+               test_nedskrivning_som_ikke_stemmer_fanges,
+               test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

@@ -70,7 +70,7 @@ const SVAR_2026: Svarene = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "ingen", &[]),
     ("kontoer", "nei", &[]),
-    ("utenfor_ekorn", "utbytte_til_gode", &[("post0", "20000")]),
+    ("utenfor_ekorn", "utbytte_til_gode", &[("post0", "20000")]), ("verdifall", "ja", &[]),
     ("saldo", "oppgi", &[("belop", "49100")]),
     ("ubetalte", "ingen", &[]),
     ("utbytte", "ingen", &[]),
@@ -128,7 +128,7 @@ fn et_svar_uten_beloep_tas_ikke_imot() {
 const SVAR_2027: Svarene = &[
     ("fremfoert", "ingen", &[]),
     ("kontoer", "nei", &[]),
-    ("utenfor_ekorn", "nei", &[]),
+    ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
     ("saldo", "oppgi", &[("belop", "68800")]),
     ("ubetalte", "ingen", &[]),
     ("utbytte", "ingen", &[]),

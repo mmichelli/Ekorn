@@ -426,6 +426,30 @@ fn skjemaet_regner_med_utbytte_til_gode_i_fila() {
     assert_eq!(kjerne::aapning_uferdig(rot, 2025), None);
 }
 
+/// En salgssum selskapet hadde til gode 01.01 står i fila og har ikke et felt i skjemaet.
+/// Skjemaet regner den med i eiendelene, og lar den stå når det lagres.
+#[test]
+fn skjemaet_regner_med_salgssum_til_gode_i_fila() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    skjema::skriv(rot, &jonas()).unwrap();
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    fs::write(rot.join("selskap.yaml"), yaml.replace("\n  bankinnskudd:", "\n  salgssum_til_gode: 80000\n  bankinnskudd:")).unwrap();
+    let mut lest = skjema::les_fil(rot).expect("skjemaet leses fra fila");
+    assert_eq!(lest.salgssum, 8_000_000);
+    assert!(skjema::aapning_avvik(&lest).is_some(), "egenkapitalen mangler salgssummen");
+    lest.salgssum = 0;
+    lest.annen_egenkapital += 80_000;
+    skjema::fyll_fra_fil(rot, &mut lest);
+    assert_eq!(skjema::aapning_avvik(&lest), None);
+    let (tekst, opp) = ekorn_core::vindu::skjema::balanse(&lest);
+    assert!(opp && tekst.contains("80 000 kr i salgssum til gode"), "{tekst}");
+    skjema::skriv(rot, &lest).unwrap();
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    assert!(yaml.contains("salgssum_til_gode: 80000"), "{yaml}");
+    assert_eq!(kjerne::aapning_uferdig(rot, 2025), None);
+}
+
 /// Et lån selskapet hadde gitt et annet selskap 01.01 står i fila, med låntakeren, og har
 /// ikke felt i skjemaet. Skjemaet regner det med i eiendelene, og lar begge stå når det lagres.
 #[test]

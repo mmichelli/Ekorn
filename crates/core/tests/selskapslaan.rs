@@ -198,7 +198,7 @@ fn en_linje_som_navngir_laangiveren_avgjoeres_ikke_av_ekorn() {
 fn aaret_med_renter_betalt_og_renter_lagt_til_laanet() {
     let mut g = grunnlag();
     let mut alle = FOER_LINJA.to_vec();
-    alle.extend_from_slice(&[("linje", "selskapslaan_rente", &[][..]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("selskapslaan", "oppgi", &[("renter", "25000"), ("saldo", "1025000")]), ("saldo", "oppgi", &[("belop", "14700")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    alle.extend_from_slice(&[("linje", "selskapslaan_rente", &[][..]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("selskapslaan", "oppgi", &[("renter", "25000"), ("saldo", "1025000")]), ("saldo", "oppgi", &[("belop", "14700")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let vv = svar(&mut g, &alle);
     assert!(vv.neste.is_none() && vv.utenfor.is_none(), "{:?} {:?}", vv.neste.map(|s| s.id), vv.utenfor);
     let md = vv.regnskap_md.expect("regnskap.md");
@@ -218,7 +218,7 @@ fn aaret_med_renter_betalt_og_renter_lagt_til_laanet() {
 fn saldoen_fra_laangiveren_maa_stemme() {
     let mut g = grunnlag();
     let mut alle = FOER_LINJA.to_vec();
-    alle.extend_from_slice(&[("linje", "selskapslaan_rente", &[][..]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[])]);
+    alle.extend_from_slice(&[("linje", "selskapslaan_rente", &[][..]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[])]);
     svar(&mut g, &alle);
     let s = v::kjor(&g).unwrap().neste.unwrap();
     assert_eq!(s.id, "selskapslaan");
@@ -234,7 +234,7 @@ fn saldoen_fra_laangiveren_maa_stemme() {
 fn oppgjoer_mot_laanet_uten_bank_stopper_aaret() {
     let mut g = grunnlag();
     let mut alle = FOER_LINJA.to_vec();
-    alle.extend_from_slice(&[("linje", "selskapslaan_rente", &[][..]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("selskapslaan", "motregning", &[])]);
+    alle.extend_from_slice(&[("linje", "selskapslaan_rente", &[][..]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("selskapslaan", "motregning", &[])]);
     let vv = svar(&mut g, &alle);
     assert!(vv.neste.is_none() && vv.regnskap_md.is_none());
     assert!(vv.utenfor.as_deref().is_some_and(|u| u.contains("motregning")), "{:?}", vv.utenfor);

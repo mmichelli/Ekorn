@@ -39,6 +39,7 @@ fn til_saldo(rot: &std::path::Path) {
     lagret(svar(rot, "laan_inn", &[]));
     lagret(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]));
     lagret(svar(rot, "nei", &[]));
+    lagret(svar(rot, "ja", &[]));
     let vv = lagret(svar(rot, "langsiktig", &[]));
     assert_eq!(vv.neste.unwrap().id, "saldo");
 }
@@ -114,6 +115,7 @@ const ALLE: &[(&str, &[(&str, &str)])] = &[
     ("laan_inn", &[]),
     ("vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]),
     ("nei", &[]),
+    ("ja", &[]),
     ("langsiktig", &[]),
     ("oppgi", &[("belop", "67413")]),
     ("ingen", &[]),
@@ -148,7 +150,7 @@ fn kontrollen_oppdager_at_fjoraaret_er_endret() {
     fs::create_dir(t.path().join("2026")).unwrap();
     fs::write(t.path().join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n").unwrap();
     // Skatten for 2025 er 63 kr og betales ikke: den er under 100 kr og kreves ikke inn.
-    for (valg, felt) in [("under_100", &[][..]), ("nei", &[]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "67363")]), ("ingen", &[]), ("ingen", &[])] {
+    for (valg, felt) in [("under_100", &[][..]), ("nei", &[]), ("nei", &[]), ("ja", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "67363")]), ("ingen", &[]), ("ingen", &[])] {
         let s = kjerne::veiviser_naa(t.path(), 2026).unwrap().neste.unwrap();
         assert!(matches!(kjerne::veiviser_svar(t.path(), 2026, &s, valg, felt).unwrap(), Svarutfall::Lagret(_)));
     }
@@ -167,7 +169,7 @@ fn status_viser_hvor_langt_veiviseren_er_kommet() {
     assert!(kjerne::status(t.path(), 2025).neste.unwrap().contains("ekorn foer 2025"));
     lagret(svar(t.path(), "ingen", &[]));
     let n = kjerne::status(t.path(), 2025).neste.unwrap();
-    assert!(n.contains("1 av 15") && n.contains("Fjorårets resultat"), "{n}");
+    assert!(n.contains("1 av 16") && n.contains("Fjorårets resultat"), "{n}");
     lagret(svar(t.path(), "ingen", &[]));
     lagret(svar(t.path(), "laan_inn", &[]));
     lagret(svar(t.path(), "laan_til_eier", &[]));

@@ -73,6 +73,9 @@ aapningsbalanse:
   # utbytte_til_gode: 0              # Valgfri. Utbytte et selskap dere eier aksjer i, vedtok
                                      # før 01.01 og ikke hadde betalt da. Det er inntektsført
                                      # året det ble vedtatt, og er med i annen egenkapital over
+  # salgssum_til_gode: 0             # Valgfri. Salgssum for aksjer selskapet solgte før 01.01,
+                                     # som kjøperen ikke hadde betalt da. Gevinsten eller tapet
+                                     # er ført året aksjene ble solgt
 
 # Børsnoterte aksjer og andeler i aksjefond på konto hos megler ved årets start (valgfri). Ett innslag per kjøp som
 # fortsatt står der: kjøpsdatoen avgjør hvilke aksjer som selges først. Se docs/megler.md.

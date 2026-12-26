@@ -36,7 +36,7 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("finanskostnad", "8150", res.rentekostnader),
         post("finanskostnad", "8179", res.andre_finanskostnader),
         post("finanskostnad", "8174", res.tap_ved_realisasjon_av_aksjer),
-        post("finanskostnad", "8115", res.nedskrivning_av_markedsbaserte_aksjer),
+        post("finanskostnad", "8115", res.nedskrivning_av_finansielle_eiendeler),
         post("skattekostnad", "8300", res.skattekostnad),
         post("balanseverdiForAnleggsmiddel", "1313", b.aksjer_i_datterselskap),
         post("balanseverdiForAnleggsmiddel", "1320", b.laan_til_foretak_i_samme_konsern),
@@ -341,8 +341,8 @@ fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &Skattem
     }
     // Børsnoterte aksjer skrevet ned til markedsverdi: nedskrivningen gir ikke fradrag, og
     // reverseringen er ikke inntekt. Gevinst og tap er fritatt (§ 2-38), så forskjellen snur aldri.
-    if res.nedskrivning_av_markedsbaserte_aksjer > 0.0 {
-        tillegg.push(("regnskapsmessigNedskrivningPaaFinansielleInstrumenter", res.nedskrivning_av_markedsbaserte_aksjer));
+    if res.nedskrivning_av_finansielle_eiendeler > 0.0 {
+        tillegg.push(("regnskapsmessigNedskrivningPaaFinansielleInstrumenter", res.nedskrivning_av_finansielle_eiendeler));
     }
     if res.reversering_av_nedskrivning > 0.0 {
         fradrag.push(("reverseringAvRegnskapsmessigNedskrivningPaaFinansielleInstrumenter", res.reversering_av_nedskrivning));

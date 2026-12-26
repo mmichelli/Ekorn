@@ -2009,9 +2009,11 @@ pub fn sen_generalforsamling(aar: i32, moetedato: NaiveDate) -> Option<String> {
     (moetedato > frist).then(|| tr!("Merk: generalforsamlingen ble holdt {dato}, etter fristen {frist} (aksjeloven § 5-5). Protokollen er likevel skrevet med den faktiske datoen. Si fra til regnskapsføreren at den ordinære generalforsamlingen ble holdt for sent.", dato = moetedato.format("%d.%m.%Y"), frist = frist.format("%d.%m.%Y")))
 }
 
-/// Det balansen viser at aksjene kostet, i øre.
-fn kostpris_aksjer(balanse: &crate::regnskap::Rader) -> i64 {
-    ["aksjer i datterselskap", "investeringer i tilknyttet selskap", "andre aksjer"].iter().filter_map(|l| crate::regnskap::tall(balanse, 1, l)).sum()
+/// Det regnskapet viser at aksjene kostet, i øre: det de står til i balansen, og det de er
+/// skrevet ned med. Aksjer som er skrevet ned til null, eier selskapet fortsatt.
+fn kostpris_aksjer(r: &spor::Regnskap) -> i64 {
+    let bokfoert: i64 = ["aksjer i datterselskap", "investeringer i tilknyttet selskap", "andre aksjer"].iter().filter_map(|l| crate::regnskap::tall(&r.balanse, 1, l)).sum();
+    bokfoert + spor::nedskrivningsrader(r).map_or(0, |rader| rader.iter().map(|rad| rad.ut).sum())
 }
 
 /// Skriver `<år>/config.yaml`, tallgrunnlaget for innsendingen. Formuesverdien av aksjene
@@ -2021,7 +2023,7 @@ fn kostpris_aksjer(balanse: &crate::regnskap::Rader) -> i64 {
 /// `selskap.yaml`. Tom når balansen ikke har aksjer: da er formuesverdien 0.
 pub fn aksjeposter_31_12(md: &str, selskap_yaml: &str) -> Result<Vec<String>, String> {
     let r = spor::les_regnskap(md)?;
-    if kostpris_aksjer(&r.balanse) == 0 {
+    if kostpris_aksjer(&r) == 0 {
         return Ok(Vec::new());
     }
     let navn: Vec<String> = spor::Selskap::les(selskap_yaml)
@@ -2106,7 +2108,7 @@ fn skriv_config_med(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
         (false, None) => {}
     }
     // Aksjer er sjelden verdt under en tidel av kostprisen: da er det gjerne verdien av én aksje.
-    let kostpris = kostpris_aksjer(&r.balanse);
+    let kostpris = kostpris_aksjer(&r);
     if let Some(oppgitt) = formuesverdi.filter(|f| *f > 0 && f.saturating_mul(10) < kostpris) {
         linjer.push(tr!("Merk: du oppga {oppgitt} i formuesverdi, mens aksjene kostet {kostpris}. Er det verdien per aksje? Skattemeldingen skal ha verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Er tallet feil, oppgi det på nytt: ekorn config {aar}", oppgitt = crate::regnskap::kr(oppgitt), kostpris = crate::regnskap::kr(kostpris), aar));
     }

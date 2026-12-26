@@ -77,7 +77,7 @@ const SVAR: Svarene = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "ingen", &[]),
     ("kontoer", "nei", &[]),
-    ("utenfor_ekorn", "nei", &[]),
+    ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
     ("megler_papirer", "fond", &[(VOLVO, "aksje")]),
     ("megler_saldo", "oppgi", &[("belop", "25850")]),
     ("markedsverdi", "oppgi", &[(VOLVO, "26000")]),

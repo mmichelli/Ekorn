@@ -700,8 +700,8 @@ en: The payment is larger than the outstanding dividend payable.
 nb: Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører.
 en: The ownership share is invalid, or the year has dividends from shareholdings of 20 % or more both above and at or below 90 %. Ekorn does not book this: check it with your accountant.
 
-nb: Kostprisen som går ut er større enn det som står på balanselinjen.
-en: The cost price going out is larger than what is on the balance sheet line.
+nb: Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjene som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved salg» under «Nedskrivning av aksjer»).
+en: The cost price going out is larger than what is on the balance sheet line. If the shares sold are written down, the write-down on them goes out at the sale ("Gått ut ved salg" under "Nedskrivning av aksjer").
 
 nb: Betalingen er større enn betalbar skatt i balansen.
 en: The payment is larger than the tax payable in the balance sheet.
@@ -1617,3 +1617,42 @@ en: The repayment is larger than what the company has lent out on that line in t
 
 nb: «Lån til {slag} 31.12» er {oppgitt}, men «{linje}» i balansen er {i_balansen}.
 en: "Lån til {slag} 31.12" is {oppgitt}, but "{linje}" in the balance sheet is {i_balansen}.
+
+nb: Innbetalingen er større enn salgssummen selskapet har til gode.
+en: The payment is larger than the sale price the company is owed.
+
+nb: Salget «{beskrivelse}» mangler kostpris eller det som står til gode. Skriv dem i «Klassifisert som», for eksempel «Salg av eierpost (andre aksjer, kostpris 50000, til gode 20000)».
+en: The sale "{beskrivelse}" lacks the cost price or the amount owed. Write them in "Klassifisert som", for example "Salg av eierpost (andre aksjer, kostpris 50000, til gode 20000)".
+
+nb: «Salgssum til gode 01.01» under Fordringer er {salgssum}, men «Kortsiktige fordringer» i åpningsbalansen er {linje}.
+en: "Salgssum til gode 01.01" under Fordringer is {salgssum}, but "Kortsiktige fordringer" in the opening balance is {linje}.
+
+nb: «Utbytte til gode 31.12» ({utbytte}) og «Salgssum til gode 31.12» ({salgssum}) er {sum} til sammen, men «Kortsiktige fordringer» i balansen er {i_balansen}.
+en: "Utbytte til gode 31.12" ({utbytte}) and "Salgssum til gode 31.12" ({salgssum}) are {sum} together, but "Kortsiktige fordringer" in the balance sheet is {i_balansen}.
+
+nb: «{rad}» under Fordringer mangler kostprisen. Skriv den slik: (andre aksjer, kostpris 50000).
+en: "{rad}" under Fordringer lacks the cost price. Write it like this: (andre aksjer, kostpris 50000).
+
+nb: Nedskrivningen er større enn det aksjene står til på balanselinjen.
+en: The write-down is larger than what the shares stand at on the balance sheet line.
+
+nb: Det som føres tilbake, er større enn det aksjene på balanselinjen er skrevet ned med. Aksjene skrives ikke opp over kostpris (regnskapsloven § 5-3).
+en: What is reversed is larger than the write-down on the shares on the balance sheet line. Shares are not written up above cost price (regnskapsloven, the Accounting Act, § 5-3).
+
+nb: «{rad}» under «Nedskrivning av aksjer» mangler linjen aksjene står på. Skriv den slik: Navnet AS (andre aksjer).
+en: "{rad}" under "Nedskrivning av aksjer" lacks the line the shares stand on. Write it like this: Navnet AS (andre aksjer).
+
+nb: «{rad}» under «Nedskrivning av aksjer» skal ha fem beløp: nedskrevet 01.01, nedskrevet i året, ført tilbake i året, gått ut ved salg og nedskrevet 31.12.
+en: "{rad}" under "Nedskrivning av aksjer" must have five amounts: written down on 01.01, written down in the year, reversed in the year, gone out at a sale and written down on 31.12.
+
+nb: «{rad}» under «Nedskrivning av aksjer» går ikke opp: {inn} 01.01, pluss {ned} skrevet ned, minus {tilbake} ført tilbake og {salg} gått ut ved salg, er ikke {ved_slutt}.
+en: "{rad}" under "Nedskrivning av aksjer" does not add up: {inn} on 01.01, plus {ned} written down, minus {tilbake} reversed and {salg} gone out at a sale, is not {ved_slutt}.
+
+nb: «Nedskrivning av aksjer» har aksjer som var skrevet ned 01.01, men regnskap.md har ingen fjorårstall i balansen. Ekorn fører ikke aksjer som var skrevet ned før det første året.
+en: "Nedskrivning av aksjer" has shares that were written down on 01.01, but regnskap.md has no figures for the previous year in the balance sheet. Ekorn does not book shares that were written down before the first year.
+
+nb: «{selskap}» under «Nedskrivning av aksjer» har {belop} som er gått ut ved salg, men regnskapet har ikke noe salg av aksjer fra den linjen i året.
+en: "{selskap}" under "Nedskrivning av aksjer" has {belop} that has gone out at a sale, but the accounts have no sale of shares from that line in the year.
+
+nb: Aksjene i {selskap} er skrevet ned med {ned} 31.12 under «Nedskrivning av aksjer», men etter selskap.yaml er de solgt. Nedskrivningen på aksjer som er solgt, skal ut ved salget.
+en: The shares in {selskap} are written down by {ned} on 31.12 under "Nedskrivning av aksjer", but according to selskap.yaml they are sold. The write-down on shares that are sold goes out at the sale.

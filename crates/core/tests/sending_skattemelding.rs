@@ -91,6 +91,7 @@ fn aar_med(selskap: &str) -> tempfile::TempDir {
     svar_veiviser(rot, "laan_inn", &[]);
     svar_veiviser(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
     svar_veiviser(rot, "nei", &[]);
+    svar_veiviser(rot, "ja", &[]);
     svar_veiviser(rot, "langsiktig", &[]);
     svar_veiviser(rot, "oppgi", &[("belop", "67413")]);
     svar_veiviser(rot, "ingen", &[]);

@@ -674,8 +674,8 @@ en: The files in {aar}/innsending cannot be made from {aar}/config.yaml:
 nb: {aar}/innsending/{fil} er ikke det tallgrunnlaget i {aar}/config.yaml gir: fila er endret eller lagt til etter at Ekorn laget den. Lag filene på nytt: ekorn innsending {aar}
 en: {aar}/innsending/{fil} is not what the figures in {aar}/config.yaml give: the file was changed or added after Ekorn made the files. Make them again: ekorn innsending {aar}
 
-nb: Regnskapet har børsnoterte aksjer, og skattemelding.anvend_fritaksmetoden er satt til false. Ekorn lager bare skattemeldingen for børsnoterte aksjer som er omfattet av fritaksmetoden (skatteloven § 2-38). Avklar med regnskapsfører.
-en: The accounts have listed shares, and skattemelding.anvend_fritaksmetoden is set to false. Ekorn only produces the tax return for listed shares covered by the participation exemption (Tax Act § 2-38). Check with an accountant.
+nb: Regnskapet har børsnoterte aksjer, eller aksjer som er skrevet ned, og skattemelding.anvend_fritaksmetoden er satt til false. Ekorn lager bare skattemeldingen for slike aksjer når de er omfattet av fritaksmetoden (skatteloven § 2-38). Avklar med regnskapsfører.
+en: The accounts have listed shares, or shares that are written down, and skattemelding.anvend_fritaksmetoden is set to false. Ekorn only produces the tax return for such shares when they are covered by the participation exemption (Tax Act § 2-38). Check with an accountant.
 
 nb: skattemelding.markedsverdi_boersnoterte_aksjer mangler. Balansen har børsnoterte aksjer, og formuen bak aksjene i selskapet regnes med markedsverdien av dem 31.12. Lag tallgrunnlaget på nytt: ekorn config <år>
 en: skattemelding.markedsverdi_boersnoterte_aksjer is missing. The balance sheet has listed shares, and the wealth value behind the company's shares uses their market value on 31.12. Build the figures again: ekorn config <year>

@@ -27,7 +27,7 @@ fn foert() -> tempfile::TempDir {
     fs::create_dir(t.path().join("2025")).unwrap();
     fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(t.path().join("2025/bankeksport.csv"), BANK).unwrap();
-    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n67413\n1\n1\nj\n", true);
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n1\n67413\n1\n1\nj\n", true);
     assert_eq!(kode, 0, "{ut}");
     t
 }
@@ -48,7 +48,7 @@ fn svar_fra_en_pipe_er_forslag_til_eieren_har_bekreftet_dem() {
     fs::create_dir(t.path().join("2025")).unwrap();
     fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(t.path().join("2025/bankeksport.csv"), BANK).unwrap();
-    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n67413\n1\n1\nj\nbekreft\n", false);
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n1\n67413\n1\n1\nj\nbekreft\n", false);
     assert_ne!(kode, 0, "{ut}");
     assert!(ut.contains("standard inn er ikke en terminal"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());

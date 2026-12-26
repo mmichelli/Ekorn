@@ -53,7 +53,7 @@ fn svar_alle(rot: &Path) {
         ("fremfoert", "ingen", &[]),
         ("fjor", "ingen", &[]),
         ("kontoer", "nei", &[]),
-        ("utenfor_ekorn", "nei", &[]),
+        ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
         ("megler_papirer", "ja", &[]),
         ("megler_saldo", "oppgi", &[("belop", "28272")]),
         ("markedsverdi", "oppgi", &[("NO0010096985", "15000")]),

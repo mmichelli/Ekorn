@@ -48,11 +48,12 @@ fn et_aar_med_utbytte_til_gode_fra_bankfila_til_innsendingen() {
     }
     let (kode, ut) = kjor(rot, &["foer", "2025", "--bank", "b.csv", "--neste"]);
     assert_eq!(kode, 0, "{ut}");
-    let svar: [&[&str]; 7] = [
+    let svar: [&[&str]; 8] = [
         &["fremfoert", "ingen"],
         &["fjor", "ingen"],
         &["kontoer", "nei"],
         &["utenfor_ekorn", "utbytte_til_gode", "post0=20000"],
+        &["verdifall", "ja"],
         &["saldo", "oppgi", "belop=49100"],
         &["ubetalte", "ingen"],
         &["utbytte", "ingen"],

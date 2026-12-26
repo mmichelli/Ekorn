@@ -46,7 +46,7 @@ const SVAR: Svarene = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "ingen", &[]),
     ("kontoer", "nei", &[]),
-    ("utenfor_ekorn", "nei", &[]),
+    ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
     ("megler_papirer", "fond", &[(FOND, "fond"), (EQNR, "aksje")]),
     ("megler_saldo", "oppgi", &[("belop", "27100")]),
     ("markedsverdi", "oppgi", &[(FOND, "19000"), (EQNR, "3500")]),
@@ -165,7 +165,7 @@ fn neste_aar_starter_fra_andelene_og_selger_dem() {
     let mut g = grunnlag(2027, SELSKAP, "dato,beskrivelse,belop\n2027-03-31,Gebyr nettbank,-300\n", megler, Some(&md_2026));
     let svar: Svarene = &[
         ("kontoer", "nei", &[]),
-        ("utenfor_ekorn", "nei", &[]),
+        ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
         ("megler_papirer", "fond", &[(FOND, "fond"), (EQNR, "aksje")]),
         ("megler_saldo", "oppgi", &[("belop", "48100")]),
         ("markedsverdi", "oppgi", &[(EQNR, "3500")]),
@@ -197,7 +197,7 @@ fn innsendingen_for_et_aar_med_andeler_i_aksjefond() {
     let mut g = grunnlag(2026, SELSKAP, BANK, MEGLER, None);
     let md = ferdig(&kjor(&mut g, SVAR)).to_string();
     let config = d::config(&md, SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(0), ..Default::default() }).unwrap();
-    for linje in ["      markedsbaserte_aksjer: 22000\n", "    nedskrivning_av_markedsbaserte_aksjer: 1000\n", "    utbytte_fra_andre_aksjer: 100\n", "  markedsverdi_boersnoterte_aksjer: 22500\n"] {
+    for linje in ["      markedsbaserte_aksjer: 22000\n", "    nedskrivning_av_finansielle_eiendeler: 1000\n", "    utbytte_fra_andre_aksjer: 100\n", "  markedsverdi_boersnoterte_aksjer: 22500\n"] {
         assert!(config.contains(linje), "mangler {linje:?} i\n{config}");
     }
     let b = sm::bygg_etter(Skjema::Aar2026, &config, 123_456, None, false).unwrap_or_else(|e| panic!("{e:?}"));
@@ -221,7 +221,7 @@ fn andeler_kjoept_rett_fra_bankkontoen() {
         ("fremfoert", "ingen", &[]),
         ("fjor", "ingen", &[]),
         ("kontoer", "nei", &[]),
-        ("utenfor_ekorn", "nei", &[]),
+        ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
         ("megler_papirer", "fond", &[(FOND, "fond")]),
         ("megler_saldo", "oppgi", &[("belop", "0")]),
         ("markedsverdi", "oppgi", &[(FOND, "21000")]),
