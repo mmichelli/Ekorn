@@ -2627,3 +2627,15 @@ en: The decision, the claim or the receipt
 
 nb: En ubetalt regning ser ut til å være til det offentlige ({hvem}), og er ført som en kostnad med fradrag: det er alle regninger som er ubetalt 31.12. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag, og en slik regning som er ubetalt 31.12 fører ikke Ekorn. Avklar med regnskapsfører hva regningen var, og om skattemeldingen må rettes.
 en: An unpaid bill looks like it is to a public body ({hvem}), and is recorded as an expense with a tax deduction, as every bill unpaid on 31.12 is. Additional tax, late-filing fees and coercive fines normally give no deduction, and Ekorn does not record such a bill when it is unpaid on 31.12. Check with your accountant what the bill was, and whether the tax return must be corrected.
+
+nb: Teksten sier lån og navngir {selskap}, som selskapet eier aksjer i. Et lån mellom de to er verken kjøp av aksjer eller utbytte. Ekorn fører det når {selskap} står i selskap.yaml: under laantakere når selskapet har lånt {selskap} penger, under laangivere når {selskap} har lånt selskapet penger. Legg det inn og kjør veiviseren på nytt. Uten det er «Noe annet» det riktige svaret, og året stopper.
+en: The text says loan and names {selskap}, which the company owns shares in. A loan between the two is neither a purchase of shares nor a dividend. Ekorn records it when {selskap} is listed in selskap.yaml: under laantakere when the company has lent {selskap} money, under laangivere when {selskap} has lent the company money. Add it and run the wizard again. Without that, "Something else" is the right answer, and the year stops.
+
+nb: et lån mellom selskapet og et selskap det eier aksjer i
+en: a loan between the company and a company it owns shares in
+
+nb: Teksten tyder på en senere betaling for aksjer selskapet har solgt før. Sto beløpet som til gode da salget ble ført, velg salgssum selskapet hadde til gode. Ble det først avtalt eller kjent etter at salget var ført (earn-out, tilleggsvederlag), er det mer salgssum for et salg som alt er ført, og det fører ikke Ekorn: velg «Noe annet», så stopper året, og en regnskapsfører må føre det.
+en: The text suggests a later payment for shares the company sold earlier. If the amount stood as owed to the company when the sale was recorded, choose sale price the company was owed. If it was first agreed or known after the sale was recorded (an earn-out or additional consideration), it is more sale price for a sale that is already recorded, and Ekorn does not record that: choose "Something else", the year stops, and an accountant must record it.
+
+nb: en senere betaling for aksjer som er solgt før
+en: a later payment for shares that were sold earlier

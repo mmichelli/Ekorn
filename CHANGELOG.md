@@ -449,6 +449,13 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Lønn og honorar til en annen enn eieren kan stoppe året.** Sier teksten lønn, styrehonorar
   eller feriepenger, har linja valget «Lønn eller honorar til en person», som stopper året, og et
   svar som kostnad blir merket. Før fantes valget bare når teksten navnga eieren.
+- **Et lån til eller fra et selskap dere eier aksjer i, tydes ikke lenger som aksjekjøp eller
+  utbytte.** Sier teksten i banken lån og navngir en eierpost som verken står som låntaker eller
+  långiver i `selskap.yaml`, sier veiviseren hvor selskapet skal legges inn for at Ekorn skal
+  føre lånet, og et svar som kostnad, kjøp eller utbytte blir merket.
+- **En senere betaling for aksjer som alt er solgt** (earn-out, tilleggsvederlag, etteroppgjør)
+  får sin egen forklaring: sto beløpet til gode, er det salgssum selskapet hadde til gode. Ble
+  det først kjent senere, fører ikke Ekorn det, og «Noe annet» stopper året.
 
 ### Skattemeldingen
 

@@ -778,6 +778,8 @@ const ORD_LOENN: [&str; 6] = ["lønn", "loenn", "styrehonorar", "styregodtgjøre
 /// Fond og konto hos en megler: utenfor det Ekorn fører, men lett å svare «kjøp av aksjer» på.
 const ORD_FOND: [&str; 5] = ["fond", "nordnet", "megler", "investeringskonto", "verdipapirkonto"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
+/// Ord for en betaling som kommer etter at et salg av aksjer er ført.
+const ORD_ETTEROPPGJOER: [&str; 6] = ["earn-out", "earnout", "earn out", "tilleggsvederlag", "etteroppgjør", "etteroppgjor"];
 
 /// Et valg. Tekst og forklaring er allerede på språket som brukes (`tr!`).
 fn valg(id: &str, tekst: &str, forklaring: &str) -> Valg {
@@ -1513,6 +1515,12 @@ impl Regler<'_> {
         let mut auto_utbytte: Option<(String, String)> = None;
         let mut tyder: Option<(String, String)> = None;
         let mut mer: Option<String> = None;
+        // Teksten sier lån og navngir en eierpost som verken står som låntaker eller långiver.
+        let ukjent_laan = har(&tekst, &["lån", "laan"]) && !tekst.contains("utbytte") && !har(&tekst, &ORD_KJOP) && !self.laantakere_for(&tekst).1 && self.laangiver_i(&tekst).is_none();
+        let laan_med_eierpost = poster.first().filter(|_| ukjent_laan).map(|i| {
+            let selskap = self.selskap.eierposter[*i].selskap.clone();
+            tr!("Teksten sier lån og navngir {selskap}, som selskapet eier aksjer i. Et lån mellom de to er verken kjøp av aksjer eller utbytte. Ekorn fører det når {selskap} står i selskap.yaml: under laantakere når selskapet har lånt {selskap} penger, under laangivere når {selskap} har lånt selskapet penger. Legg det inn og kjør veiviseren på nytt. Uten det er «Noe annet» det riktige svaret, og året stopper.", selskap)
+        });
         let til_eier = |alle: &mut Vec<Valg>, lov: &mut Vec<String>, hjelp: &mut Vec<String>| {
             hjelp.push(tr!("Et utbytte vedtatt i år er enten ordinært utbytte for fjoråret, vedtatt på generalforsamlingen som godkjente fjorårets årsregnskap, eller et tilleggsutbytte vedtatt senere på grunnlag av det samme regnskapet. Protokollen fra møtet sier hva det var."));
             if b.avsatt > 0 {
@@ -1608,6 +1616,14 @@ impl Regler<'_> {
                 tyder = Some(("annet_inn".into(), tr!("betaling for arbeid, leie eller et styreverv")));
             } else if har(&tekst, &ORD_FOND) {
                 hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Andeler i norske aksjefond og aksjer hos en megler fører Ekorn fra en fil med kjøpene og salgene (ekorn foer <år> --megler <fil>). For andre fond er gevinsten bare skattefri for aksjeandelen (skatteloven § 10-20): velg «Noe annet», så stopper året, og en regnskapsfører må føre det."));
+            } else if har(&tekst, &ORD_ETTEROPPGJOER) {
+                hjelp.push(tr!("Teksten tyder på en senere betaling for aksjer selskapet har solgt før. Sto beløpet som til gode da salget ble ført, velg salgssum selskapet hadde til gode. Ble det først avtalt eller kjent etter at salget var ført (earn-out, tilleggsvederlag), er det mer salgssum for et salg som alt er ført, og det fører ikke Ekorn: velg «Noe annet», så stopper året, og en regnskapsfører må føre det."));
+                if b.salgssum == 0 {
+                    tyder = Some(("annet_inn".into(), tr!("en senere betaling for aksjer som er solgt før")));
+                }
+            } else if let Some(laan) = &laan_med_eierpost {
+                hjelp.push(laan.clone());
+                tyder = Some(("annet_inn".into(), tr!("et lån mellom selskapet og et selskap det eier aksjer i")));
             } else if har(&tekst, &ORD_SALG) {
                 hjelp.push(tr!("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen."));
             } else if let Some(i) = poster.iter().find(|i| self.solgt_foer(**i, &l.dato)) {
@@ -1724,6 +1740,9 @@ impl Regler<'_> {
                     }
                 } else if har(&tekst, &ORD_FOND) {
                     hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt."));
+                } else if let Some(laan) = &laan_med_eierpost {
+                    hjelp.push(laan.clone());
+                    tyder = Some(("annet_ut".into(), tr!("et lån mellom selskapet og et selskap det eier aksjer i")));
                 } else if har(&tekst, &ORD_KJOP) || !poster.is_empty() {
                     hjelp.push(tr!("Teksten tyder på kjøp av aksjer. Husk å legge eierposten inn i selskap.yaml."));
                 } else if gebyr && !stor && !har(&tekst, &ORD_OFFENTLIG) && !(b.lev > 0 && belop == b.lev) {
