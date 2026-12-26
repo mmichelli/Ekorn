@@ -403,6 +403,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Ekorn avgjør ikke om en betaling gir fradrag. Tyder teksten på en betaling til det offentlige,
   sier veiviseren hva de to svarene betyr, og et svar som vanlig kostnad blir fortsatt merket.
   Renter på skatt er fortsatt utenfor det Ekorn fører.
+- Sier teksten gave, bot eller forelegg, peker veiviseren på det samme svaret, og et svar som
+  vanlig kostnad blir merket.
 - `config.yaml` har en ny valgfri linje under `skattemelding`, `kostnader_uten_fradrag`.
   `ekorn config` skriver den bare når året har en slik kostnad.
 - Bilaget er vedtaket, kravet eller kvitteringen.

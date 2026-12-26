@@ -2639,3 +2639,9 @@ en: The text suggests a later payment for shares the company sold earlier. If th
 
 nb: en senere betaling for aksjer som er solgt før
 en: a later payment for shares that were sold earlier
+
+nb: Teksten tyder på en gave eller en bot. Det er en kostnad i regnskapet, men gir normalt ikke fradrag i skatten: fradrag gis for kostnader som er pådratt for å skaffe skattepliktig inntekt (skatteloven § 6-1). Velg kostnaden som ikke gir fradrag. Er du i tvil, spør regnskapsfører.
+en: The text suggests a gift or a fine. That is an expense in the accounts, but normally gives no tax deduction: a deduction is given for expenses incurred to earn taxable income (the Tax Act, section 6-1). Choose the expense that gives no deduction. If in doubt, ask your accountant.
+
+nb: en gave eller en bot, som normalt ikke gir fradrag
+en: a gift or a fine, which normally gives no deduction

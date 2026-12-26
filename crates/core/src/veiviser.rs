@@ -757,6 +757,11 @@ fn har(tekst: &str, ord: &[&str]) -> bool {
     ord.iter().any(|o| tekst.contains(o))
 }
 
+/// Som `har`, men bare hele ord: «gave» finnes ikke i «årsoppgave».
+fn har_ord(tekst: &str, ord: &[&str]) -> bool {
+    tekst.split(|c: char| !c.is_alphanumeric()).any(|t| ord.contains(&t))
+}
+
 const ORD_GEBYR: [&str; 9] = ["gebyr", "kontohold", "årsavgift", "aarsavgift", "årspris", "månedspris", "kortavgift", "omkostning", "nettbank"];
 const ORD_TERMIN: [&str; 4] = ["termin", "avdrag", "nedbetalingslån", "innfri"];
 const ORD_KAPITAL: [&str; 7] = ["kapitalforhøyelse", "kapitalforhoyelse", "aksjeinnskudd", "emisjon", "tilskudd", "kapitalinnskudd", "innbetalt kapital"];
@@ -778,6 +783,8 @@ const ORD_LOENN: [&str; 6] = ["lønn", "loenn", "styrehonorar", "styregodtgjøre
 /// Fond og konto hos en megler: utenfor det Ekorn fører, men lett å svare «kjøp av aksjer» på.
 const ORD_FOND: [&str; 5] = ["fond", "nordnet", "megler", "investeringskonto", "verdipapirkonto"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
+/// Hele ord for gaver og bøter: kostnader som normalt ikke gir fradrag.
+const ORD_GAVE_BOT: [&str; 8] = ["gave", "gaver", "gavekort", "bot", "bøter", "boter", "forelegg", "overtredelsesgebyr"];
 /// Ord for en betaling som kommer etter at et salg av aksjer er ført.
 const ORD_ETTEROPPGJOER: [&str; 6] = ["earn-out", "earnout", "earn out", "tilleggsvederlag", "etteroppgjør", "etteroppgjor"];
 
@@ -1740,6 +1747,10 @@ impl Regler<'_> {
                     }
                 } else if har(&tekst, &ORD_FOND) {
                     hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt."));
+                } else if har_ord(&tekst, &ORD_GAVE_BOT) {
+                    hjelp.push(tr!("Teksten tyder på en gave eller en bot. Det er en kostnad i regnskapet, men gir normalt ikke fradrag i skatten: fradrag gis for kostnader som er pådratt for å skaffe skattepliktig inntekt (skatteloven § 6-1). Velg kostnaden som ikke gir fradrag. Er du i tvil, spør regnskapsfører."));
+                    lov.push("sktl 6-1".into());
+                    tyder = Some(("kostnad_uten_fradrag".into(), tr!("en gave eller en bot, som normalt ikke gir fradrag")));
                 } else if let Some(laan) = &laan_med_eierpost {
                     hjelp.push(laan.clone());
                     tyder = Some(("annet_ut".into(), tr!("et lån mellom selskapet og et selskap det eier aksjer i")));
