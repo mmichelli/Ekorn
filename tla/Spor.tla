@@ -62,6 +62,8 @@ Beregnet ==
      <<"annen_egenkapital", bal.annenEK>>,
      <<"laan_fra_aksjonaer", bal.laan>>,
      <<"andre_langsiktige_laan", bal.andreLaan>>,
+     <<"gjeld_til_kredittinstitusjoner", bal.banklaan>>,
+     <<"paaloepte_renter", bal.paalopt>>,
      <<"leverandoergjeld", bal.lev>>,
      <<"betalbar_skatt", bal.skatt>>,
      <<"avsatt_utbytte", bal.avsatt>>,

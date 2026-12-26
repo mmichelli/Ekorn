@@ -205,6 +205,42 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   av et lån, og feltet for samlede fordringer på foretak i samme konsern i notene til årsregnskapet
   (regnskapsloven § 7-36). Beløpene står på egne linjer i balansen.
 
+### Lån i banken
+
+- **Ny regel i bokføringsmodellen: et nedbetalingslån i banken er gjeld til kredittinstitusjoner.**
+  Tidligere stoppet året. Utbetalingen av lånet øker gjelden (konto 2220). En betaling på lånet er
+  avdrag, renter og gebyrer i ett beløp, og bankeksporten viser ikke fordelingen: betalingene føres
+  for seg i løpet av året og fordeles én gang ved årets slutt, fra årsoppgaven fra banken. Rentene
+  og gebyrene banken har belastet lånet er rentekostnader, og resten av det som er betalt, er
+  avdrag. Renter som er påløpt og ikke forfalt 31.12, er en kostnad i året (regnskapsloven § 4-1 og
+  skatteloven § 14-2) og står som påløpte renter (konto 2950). Regelen står i tabellen, i
+  `tla/Ekorn.tla` (`BanklaanOpptatt`, `BanklaanBetalt`, `RenterBanklaan` og `RenterPaaloept`, med
+  egenskapene `BanklaanFordeltVedAarsslutt`, `BanklaanBareRenterIResultat` og
+  `PaaloepteRenterErRentekostnad`) og i `modell.rs`, og er modellsjekket (`tla/MCBanklaan.cfg`).
+- Veiviseren spør hva penger inn fra banken var, og tilbyr «betaling på lånet i banken» når
+  selskapet har lån. Ved årets slutt spør den etter tre tall fra årsoppgaven: rentene og gebyrene,
+  de påløpte rentene og restgjelden 31.12. Restgjelden skal stemme med det Ekorn kommer fram til.
+  Årsoppgaven og låneavtalen med nedbetalingsplanen er påkrevde bilag. Et år der betalingene ikke er
+  fordelt, kan ikke avsluttes.
+- Veiviseren spør også etter tallene til noten om gjelden (regnskapsloven § 7-40): det som forfaller
+  mer enn fem år etter 31.12, det som er sikret med pant, og hva de pantsatte eiendelene står til i
+  balansen. De følger med til årsregnskapet, sammen med en egen linje for gjeld til
+  kredittinstitusjoner.
+- `selskap.yaml` har to nye valgfrie felt under `aapningsbalanse`, `gjeld_til_kredittinstitusjoner`
+  og `paaloepte_renter`, for lån selskapet hadde 01.01, og selskapsskjemaet har felt for dem.
+  `regnskap.md` har en ny seksjon, «Lån i banken», og en note om gjelden. `config.yaml` har en ny
+  linje under langsiktig gjeld, en under kortsiktig gjeld, og seksjonen `gjeldsnote`. De står der
+  bare når selskapet har lån i banken.
+- Lånet og de påløpte rentene følger med til skattemeldingen (kodene 2220 og 2950 i
+  næringsspesifikasjonen, og gjelden i formuen bak aksjene) og til SAF-T. Rentene gir fradrag
+  (skatteloven § 6-40), og grensen på 5 millioner kroner i netto rentekostnader gjelder som før.
+- **Året stopper** når hele lånet skal betales tilbake innen ett år, når det er en kassekreditt
+  eller et byggelån, når lånet er innfridd, økt eller flyttet til en annen bank uten at pengene gikk
+  over kontoen, og når lånet er i en annen valuta, har en rentebytteavtale, eller noen har stilt
+  garanti mot betaling. En konto i minus 31.12 stopper året som før.
+- Hele lånet står som langsiktig gjeld, også det som forfaller det neste året (regnskapsloven
+  § 5-13 tredje ledd lar det stå slik), og flere lån i banker står samlet på én linje.
+
 ### Salgssum selskapet har til gode
 
 - **Ny regel i bokføringsmodellen: aksjer som er solgt uten at hele salgssummen er betalt 31.12,

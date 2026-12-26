@@ -38,7 +38,7 @@ MCHendelser ==
 \* selskapet også lånt 1 av et annet selskap, så nedbetalingen kan treffe taket.
 MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
               nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, aksjekapital |-> 30,
-              overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> MCAndreLaan, lev |-> 0, skatt |-> 0,
+              overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> MCAndreLaan, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
               avsatt |-> 0, fremfoert |-> 0]
 
 \* Utbytte til eierne har en egen sjekk (MCUtbytte.cfg): alle måtene et utbytte kan
@@ -53,7 +53,7 @@ MCUtbytteHendelser ==
 
 MCUtbytteAapning == [bank |-> 62, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, aksjekapital |-> 30,
-                     overkurs |-> 10, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, lev |-> 0, skatt |-> 0,
+                     overkurs |-> 10, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
                      avsatt |-> 10, fremfoert |-> 0]
 
 \* Børsnoterte aksjer har en egen sjekk (MCMarked.cfg). Selskapet har 10 hos megleren og
@@ -72,7 +72,7 @@ MCMarkedHendelser ==
 MCMarkedAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 14, markedNed |-> 4, megler |-> 10, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                     aksjekapital |-> 30,
-                    overkurs |-> 0, annenEK |-> 10, laan |-> 0, andreLaan |-> 0, lev |-> 0,
+                    overkurs |-> 0, annenEK |-> 10, laan |-> 0, andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0,
                     skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 \* Utbytte selskapet har til gode har en egen sjekk (MCFordring.cfg). Selskapet har en
@@ -89,7 +89,7 @@ MCFordringHendelser ==
 MCFordringAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
                       nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                       aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                      andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+                      andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 \* Lån til andre selskaper har en egen sjekk (MCUtlaan.cfg). Selskapet har lånt 10 til
 \* et datterselskap fra før. Da kan lånet betales ned i to deler, nedbetalingen når taket
@@ -107,7 +107,7 @@ MCUtlaanAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-> 0,
                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
                     utlaanDatter |-> 10, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                     aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                    andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+                    andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 \* Salgssum selskapet har til gode har en egen sjekk (MCSalgssum.cfg). Selskapet eier
 \* andre aksjer til kostpris 10, og har en salgssum på 10 til gode fra før. Da kan den
@@ -125,7 +125,7 @@ MCSalgssumAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
                       nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 10,
                       utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                       aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                      andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+                      andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 \* Aksjer i andre selskaper som skrives ned og føres tilbake. To linjer har aksjer,
 \* den ene er skrevet ned fra før, og et salg prøver å ta ut mer kostpris enn det
@@ -144,7 +144,7 @@ MCNedskrivningAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-
                           marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
                           utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                           aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                          andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+                          andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 \* Kapitalforhøyelse (MCKapital.cfg): aksjeinnskudd med og uten overkurs, og med en overkurs
 \* som er for stor. Selskapet har overkurs, annen egenkapital og et lån fra aksjonær fra før,
@@ -160,7 +160,7 @@ MCKapitalAapning == [bank |-> 60, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
                      marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                      aksjekapital |-> 30, overkurs |-> 10, annenEK |-> 10, laan |-> 10,
-                     andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+                     andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 \* Tilbakebetaling av innbetalt overkurs (MCOverkurs.cfg): hele overkursen og en del av den,
 \* før og etter en kapitalforhøyelse, ved siden av et utbytte, og etter et tap som gir et
@@ -176,7 +176,28 @@ MCOverkursAapning == [bank |-> 54, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
                       marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
                       utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                       aksjekapital |-> 30, overkurs |-> 14, annenEK |-> 10, laan |-> 0,
-                      andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+                      andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+
+\* Lån i banken (MCBanklaan.cfg). Selskapet skylder banken 10 fra før, med 1 i påløpte
+\* renter. Betalingene står for seg til årsoppgaven fordeler dem: rentene kan være mindre
+\* enn, like store som og større enn det som er betalt, lånet kan innfris helt, et nytt
+\* lån kan tas opp, og et år kan ikke avsluttes med betalinger som ikke er fordelt eller
+\* med påløpte renter uten lån. Renteinntekten gir skattepliktig inntekt å måle mot.
+MCBanklaanHendelser ==
+         [type : {"banklaan_opptatt"}, belop : {10}]
+    \cup [type : {"banklaan_betalt"}, belop : {4, 10}]
+    \cup [type : {"renter_banklaan"}, belop : {0, 4, 10}]
+    \cup [type : {"renter_paaloept"}, belop : {0, 4}]
+    \cup [type : {"renteinntekt"}, belop : {10}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCBanklaanAapning == [bank |-> 51, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
+                      marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
+                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                      aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
+                      andreLaan |-> 0, banklaan |-> 10, paalopt |-> 1, lev |-> 0, skatt |-> 0,
+                      avsatt |-> 0, fremfoert |-> 0]
 
 MCInit == Init /\ steg = 0
 

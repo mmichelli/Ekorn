@@ -58,6 +58,9 @@ aapningsbalanse:
   andre_langsiktige_laan: 0          # Lån fra et annet selskap ved årets start (med renter
                                      # som er lagt til lånet). Långiveren føres i
                                      # laangivere lenger ned. 0 = ingen slike lån
+  # gjeld_til_kredittinstitusjoner: 0  # Valgfri. Restgjeld på nedbetalingslån i banken 01.01
+  # paaloepte_renter: 0                # Valgfri. Renter på lånet i banken som var påløpt og
+                                     # ikke forfalt 01.01 (står i årsoppgaven fra banken)
   # laan_til_foretak_i_samme_konsern: 0  # Valgfri. Lån selskapet hadde gitt et datterselskap
   # laan_til_tilknyttet_selskap: 0       # 01.01, et tilknyttet selskap, eller et annet selskap
   # andre_langsiktige_fordringer: 0      # (med renter som er lagt til lånet). Låntakeren føres

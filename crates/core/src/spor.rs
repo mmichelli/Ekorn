@@ -75,8 +75,11 @@ fn hvorfor(h: &Hendelse) -> String {
         Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
         Hendelse::NedbetalingSelskapslaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra selskap."),
+        Hendelse::BanklaanBetalt { .. } => tr!("Selskapet har ikke noe lån i banken å betale på."),
+        Hendelse::RenterBanklaan { .. } => tr!("Det som er betalt på lånet i banken utover rentene og gebyrene, er avdrag, og avdragene blir større enn lånet. Kontroller tallene mot årsoppgaven fra banken."),
+        Hendelse::RenterPaaloept { .. } => tr!("De påløpte rentene kan ikke føres slik: uten lån i banken er ingenting påløpt, og rentekostnaden for året blir ikke negativ. Kontroller tallet mot årsoppgaven fra banken."),
         Hendelse::UtlaanNedbetalt { .. } => tr!("Nedbetalingen er større enn det selskapet har lånt ut på den linjen i balansen."),
-        Hendelse::Aarsslutt { .. } => tr!("Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41). Avklar med regnskapsfører."),
+        Hendelse::Aarsslutt { .. } => tr!("Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41), eller det som er betalt på lånet i banken, er ikke fordelt på avdrag og renter («Lån i banken»). Avklar med regnskapsfører."),
         Hendelse::KildeskattMarked { .. } => tr!("Kildeskatten er større enn årets utbytte fra aksjene hos megleren, eller større enn det som står på kontoen der. Utbyttet skal stå med hele beløpet, før kildeskatten."),
         Hendelse::FraMegler { .. } | Hendelse::KjopMarked { .. } | Hendelse::KostnadMegler { .. } => tr!("Beløpet er større enn det som står på kontoen hos megleren. Kreditt hos megler fører ikke Ekorn."),
         Hendelse::SalgMarked { .. } => tr!("Kostprisen eller nedskrivningen som går ut, er større enn det børsnoterte aksjer står til i balansen."),
@@ -480,7 +483,7 @@ fn uleselig_tall(y: &Yaml, belop: bool) -> Option<String> {
 }
 
 /// Feltene i `aapningsbalanse`.
-const AAPNINGSFELT: [&str; 14] = ["bankinnskudd", "innskudd_hos_megler", "utbytte_til_gode", "salgssum_til_gode", "laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "andre_langsiktige_fordringer", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"];
+const AAPNINGSFELT: [&str; 16] = ["bankinnskudd", "innskudd_hos_megler", "utbytte_til_gode", "salgssum_til_gode", "laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "andre_langsiktige_fordringer", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "gjeld_til_kredittinstitusjoner", "paaloepte_renter", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"];
 
 /// Tallene i selskap.yaml som ikke kan leses, med navnet på feltet.
 fn tallfeil(rot: &Yaml) -> Vec<String> {
@@ -583,7 +586,7 @@ impl Selskap {
             kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
             aksjer: rot["aksjonaerer"].as_vec().map(|v| v.iter().filter(|e| !tekst(&e["navn"]).is_empty()).map(|e| e["antall_aksjer"].as_i64().unwrap_or(0)).collect()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
-            aapning: Aapning { bank: kr(&a["bankinnskudd"]), megler: kr(&a["innskudd_hos_megler"]), fordring: kr(&a["utbytte_til_gode"]), salgssum: kr(&a["salgssum_til_gode"]), utlaan_datter: kr(&a["laan_til_foretak_i_samme_konsern"]), utlaan_tilknyttet: kr(&a["laan_til_tilknyttet_selskap"]), utlaan_andre: kr(&a["andre_langsiktige_fordringer"]), marked: portefolje.kost(), marked_ned: portefolje.nedskrevet(), datter, tilknyttet, andre, ned_datter, ned_tilknyttet, ned_andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0, ..Default::default() },
+            aapning: Aapning { bank: kr(&a["bankinnskudd"]), megler: kr(&a["innskudd_hos_megler"]), fordring: kr(&a["utbytte_til_gode"]), salgssum: kr(&a["salgssum_til_gode"]), utlaan_datter: kr(&a["laan_til_foretak_i_samme_konsern"]), utlaan_tilknyttet: kr(&a["laan_til_tilknyttet_selskap"]), utlaan_andre: kr(&a["andre_langsiktige_fordringer"]), marked: portefolje.kost(), marked_ned: portefolje.nedskrevet(), datter, tilknyttet, andre, ned_datter, ned_tilknyttet, ned_andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), banklaan: kr(&a["gjeld_til_kredittinstitusjoner"]), paalopt: kr(&a["paaloepte_renter"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0, ..Default::default() },
             ukjente_aapningsfelt: a.as_hash().map(|h| h.keys().map(tekst).filter(|k| !AAPNINGSFELT.contains(&k.as_str())).collect()).unwrap_or_default(),
             eierposter,
             laangivere: rot["laangivere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
@@ -621,6 +624,9 @@ pub struct Regnskap {
     pub ubetalte: Rader,
     /// «Lån fra selskap»: renter lagt til lånet står her, ikke i banken.
     pub selskapslaan: Rader,
+    /// «Lån i banken»: rentene og gebyrene banken har belastet, og de påløpte rentene, står
+    /// her, ikke i banken.
+    pub banklaan: Rader,
     /// «Fordringer»: utbytte eierposter har vedtatt og ikke betalt, salgssum for solgte aksjer
     /// som ikke er betalt, og det som er betalt inn.
     pub fordringer: Rader,
@@ -771,6 +777,14 @@ pub fn har_nedskrivning(r: &Regnskap) -> bool {
     har_tall(&r.resultat, &["nedskrivning av finansielle eiendeler", "reversering av nedskrivning"])
 }
 
+/// Tallene til noten om gjelden (regnskapsloven § 7-40 andre ledd), fra «Lån i banken»: det som
+/// forfaller mer enn fem år etter regnskapsårets slutt, det som er sikret med pant, og den
+/// balanseførte verdien av de pantsatte eiendelene. `None` uten lån i banken 31.12.
+pub fn gjeldsnote(r: &Regnskap) -> Option<[i64; 3]> {
+    tall(&r.banklaan, 1, "lån i banken 31.12").filter(|restgjeld| *restgjeld != 0)?;
+    Some(["forfaller mer enn fem år etter 31.12", "sikret med pant i selskapets eiendeler", "balanseført verdi av pantsatte eiendeler"].map(|rad| tall(&r.banklaan, 1, rad).unwrap_or(0)))
+}
+
 /// Markedsverdien 31.12 av de børsnoterte aksjene, summert over «Beholdning 31.12».
 pub fn markedsverdi_boers(r: &Regnskap) -> Result<i64, String> {
     let mut sum = 0;
@@ -825,7 +839,7 @@ pub fn les_regnskap(tekst: &str) -> Result<Regnskap, String> {
     if resultat.is_empty() || balanse.is_empty() {
         return Err(tr!("regnskap.md mangler tabellene for resultatregnskap eller balanse."));
     }
-    Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), selskapslaan: finn_seksjon(&tab, "lån fra selskap"), fordringer: finn_seksjon(&tab, "fordringer"), utlaan: finn_seksjon(&tab, "lån til selskap"), nedskrivninger: finn_seksjon(&tab, "nedskrivning av aksjer"), logg: finn_seksjon(&tab, "transaksjonslogg"), boers: finn_seksjon(&tab, "børsnoterte aksjer"), beholdning: finn_seksjon(&tab, "beholdning 31.12"), partier: finn_seksjon(&tab, "partier 31.12") })
+    Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), selskapslaan: finn_seksjon(&tab, "lån fra selskap"), banklaan: finn_seksjon(&tab, "lån i banken"), fordringer: finn_seksjon(&tab, "fordringer"), utlaan: finn_seksjon(&tab, "lån til selskap"), nedskrivninger: finn_seksjon(&tab, "nedskrivning av aksjer"), logg: finn_seksjon(&tab, "transaksjonslogg"), boers: finn_seksjon(&tab, "børsnoterte aksjer"), beholdning: finn_seksjon(&tab, "beholdning 31.12"), partier: finn_seksjon(&tab, "partier 31.12") })
 }
 
 /// Åpningsbalansen 01.01: fjorårskolonnen i regnskap.md hvis den har tall, ellers selskap.yaml.
@@ -850,7 +864,7 @@ pub fn aapningsbalanse(r: &Regnskap, selskap: Option<&Selskap>) -> Result<(Aapni
             for rad in nedskrivningsrader(r)? {
                 *ned.nedskrevet(rad.kategori) += rad.inn;
             }
-            Aapning { ned_datter: ned.ned_datter, ned_tilknyttet: ned.ned_tilknyttet, ned_andre: ned.ned_andre, bank, megler: f("innskudd hos megler"), fordring: f("kortsiktige fordringer") - salgssum, salgssum, utlaan_datter: f("lån til foretak i samme konsern"), utlaan_tilknyttet: f("lån til tilknyttet selskap"), utlaan_andre: f("andre langsiktige fordringer"), marked: tall(&r.boers, 1, "kostpris 01.01").unwrap_or(0), marked_ned: tall(&r.boers, 1, "nedskrevet 01.01").unwrap_or(0), datter: f("aksjer i datterselskap") + ned.ned_datter, tilknyttet: f(TILKNYTTET_RAD) + ned.ned_tilknyttet, andre: f("andre aksjer") + ned.ned_andre, aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), andre_laan: f("andre langsiktige lån"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0, ..Default::default() }
+            Aapning { ned_datter: ned.ned_datter, ned_tilknyttet: ned.ned_tilknyttet, ned_andre: ned.ned_andre, bank, megler: f("innskudd hos megler"), fordring: f("kortsiktige fordringer") - salgssum, salgssum, utlaan_datter: f("lån til foretak i samme konsern"), utlaan_tilknyttet: f("lån til tilknyttet selskap"), utlaan_andre: f("andre langsiktige fordringer"), marked: tall(&r.boers, 1, "kostpris 01.01").unwrap_or(0), marked_ned: tall(&r.boers, 1, "nedskrevet 01.01").unwrap_or(0), datter: f("aksjer i datterselskap") + ned.ned_datter, tilknyttet: f(TILKNYTTET_RAD) + ned.ned_tilknyttet, andre: f("andre aksjer") + ned.ned_andre, aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), andre_laan: f("andre langsiktige lån"), banklaan: f("gjeld til kredittinstitusjoner"), paalopt: f("påløpte renter"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0, ..Default::default() }
         }
         _ => {
             let Some(s) = selskap else { return Err(tr!("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml finnes ikke. Åpningsbalansen kan ikke fastslås.")) };
@@ -960,6 +974,11 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     }
     if k.contains("renter på lån fra selskap") {
         return krev(false, RenterSelskapslaan { belop: b });
+    }
+    // Lånet i banken: penger inn er et nytt lån, og penger ut er en betaling på lånet, med
+    // avdrag, renter og gebyrer i samme beløp. Fordelingen står under «Lån i banken».
+    if k.contains("lån i banken") {
+        return Ok(if inn { BanklaanOpptatt { belop: b } } else { BanklaanBetalt { belop: b } });
     }
     if k.contains("lån fra selskap") {
         return Ok(if inn { LaanFraSelskap { belop: b } } else { NedbetalingSelskapslaan { belop: b } });
@@ -1113,6 +1132,15 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
     if let Some(belop) = renter_lagt_til(r).filter(|b| *b != 0) {
         spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Renter for {aar} lagt til lånet fra selskap"), bilag: format!("Renteoppgaven fra långiveren for {aar}"), hendelse: Hendelse::RenterLagtTilLaan { belop } });
     }
+    // Rentene og gebyrene banken har belastet lånet, og de påløpte rentene 31.12, er ikke
+    // banklinjer. De står under «Lån i banken», og årsoppgaven fra banken er bilaget.
+    let betalt_paa_laanet = spor.iter().any(|p| matches!(p.hendelse, Hendelse::BanklaanBetalt { .. }));
+    if let Some(belop) = tall(&r.banklaan, 1, RENTER_BANKLAAN_RAD).filter(|b| *b != 0 || betalt_paa_laanet) {
+        spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Renter og gebyrer på lånet i banken for {aar}"), bilag: format!("Årsoppgaven fra banken for {aar}"), hendelse: Hendelse::RenterBanklaan { belop } });
+    }
+    if let Some(belop) = tall(&r.banklaan, 1, PAALOEPT_RAD).filter(|b| *b != tall(&r.banklaan, 1, "påløpte renter 01.01").unwrap_or(0)) {
+        spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Påløpte renter på lånet i banken 31.12.{aar}"), bilag: format!("Årsoppgaven fra banken for {aar}"), hendelse: Hendelse::RenterPaaloept { belop } });
+    }
     // Renter som er lagt til et lån selskapet har gitt, er ikke en banklinje. De står under
     // «Lån til selskap», én rad per forhold til låntakeren.
     for (slag, kategori, _) in UTLAANSSLAG {
@@ -1221,6 +1249,11 @@ pub fn kildeskatt(r: &Regnskap) -> Option<i64> {
 /// låntakeren.
 pub(crate) const RENTER_LAGT_TIL_UTLAAN_RAD: &str = "renter lagt til lånet til";
 
+/// Raden under «Lån i banken» for rentene og gebyrene banken har belastet lånet i året.
+pub(crate) const RENTER_BANKLAAN_RAD: &str = "renter og gebyrer belastet lånet";
+/// Raden under «Lån i banken» for rentene som er påløpt og ikke forfalt 31.12.
+pub(crate) const PAALOEPT_RAD: &str = "påløpte renter 31.12";
+
 /// Raden under «Lån fra selskap» for renter lagt til lånet i året.
 pub(crate) const RENTER_LAGT_TIL_RAD: &str = "renter lagt til lånet";
 
@@ -1278,6 +1311,8 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
         ("Utestående avsatt utbytte 01.01", tall(&r.utbytte, 1, "utestående avsatt utbytte 01.01"), aap.avsatt),
         ("Leverandørgjeld 01.01", tall(&r.ubetalte, 1, "leverandørgjeld 01.01"), aap.lev),
         ("Lån fra selskap 01.01", tall(&r.selskapslaan, 1, "lån fra selskap 01.01"), aap.andre_laan),
+        ("Lån i banken 01.01", tall(&r.banklaan, 1, "lån i banken 01.01"), aap.banklaan),
+        ("Påløpte renter 01.01", tall(&r.banklaan, 1, "påløpte renter 01.01"), aap.paalopt),
         ("Utbytte til gode 01.01", tall(&r.fordringer, 1, "utbytte til gode 01.01"), aap.fordring),
         ("Salgssum til gode 01.01", tall(&r.fordringer, 1, "salgssum til gode 01.01"), aap.salgssum),
         ("Markedsbaserte aksjer 01.01", tall(&r.balanse, 2, "markedsbaserte aksjer"), aap.marked - aap.marked_ned),
@@ -1285,6 +1320,22 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
     ] {
         if let Some(o) = oppgitt.filter(|o| *o != aapning) {
             avvik.push(tr!("«{linje}» er {oppgitt}, men åpningsbalansen har {aapning}.", linje = navn, oppgitt = kr(o), aapning = kr(aapning)));
+        }
+    }
+    // Lånet i banken: det som står under «Lån i banken», er det samme som i balansen, og
+    // tallene til noten om gjelden er aldri større enn restgjelden.
+    for (rad, linje) in [("lån i banken 31.12", "gjeld til kredittinstitusjoner"), ("påløpte renter 31.12", "påløpte renter")] {
+        if let Some(o) = tall(&r.banklaan, 1, rad) {
+            let i_balansen = tall(&r.balanse, 1, linje).unwrap_or(0);
+            if o != i_balansen {
+                avvik.push(tr!("«{rad}» under Lån i banken er {oppgitt}, men «{linje}» i balansen er {i_balansen}.", rad = stor_forbokstav(rad), oppgitt = kr(o), linje = stor_forbokstav(linje), i_balansen = kr(i_balansen)));
+            }
+        }
+    }
+    let restgjeld = tall(&r.balanse, 1, "gjeld til kredittinstitusjoner").unwrap_or(0);
+    for rad in ["forfaller mer enn fem år etter 31.12", "sikret med pant i selskapets eiendeler"] {
+        if let Some(o) = tall(&r.banklaan, 1, rad).filter(|o| *o < 0 || *o > restgjeld) {
+            avvik.push(tr!("«{rad}» under Lån i banken er {oppgitt}, men restgjelden i balansen er {restgjeld}.", rad = stor_forbokstav(rad), oppgitt = kr(o), restgjeld = kr(restgjeld)));
         }
     }
     // Lån til andre selskaper: det som står under «Lån til selskap», er det samme som i
@@ -1482,7 +1533,7 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     }
     if let Some(siste) = tilstander.last().filter(|t| t.bal.bank < 0) {
         skatt_i_oere = false;
-        avvik.push(tr!("Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og et lån i banken er utenfor det Ekorn kan føre.", saldo = kr(siste.bal.bank)));
+        avvik.push(tr!("Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det Ekorn kan føre.", saldo = kr(siste.bal.bank)));
     }
     let laan_kortsiktig = regnskap_md.contains("| Lån fra aksjonær (kortsiktig) |");
     Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader, laan_kortsiktig, skatt_i_oere })

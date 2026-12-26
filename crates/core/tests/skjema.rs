@@ -532,3 +532,33 @@ fn skjemaet_skriver_ikke_over_en_kapitalforhoyelse_i_fila() {
     assert_eq!(selskap.aksjekapital_ved("2026-05-12"), 2 * foer.aksjekapital);
     assert_eq!(selskap.aksjer_ved("2026-12-31")[0], 2 * foer.aksjer[0]);
 }
+
+/// Et lån i banken fra før det første året i Ekorn står i åpningsbalansen, sammen med
+/// rentene som var påløpt 01.01. Uten lån kan ingenting være påløpt.
+#[test]
+fn laan_i_banken_i_skjemaet_lagres_og_leses_tilbake() {
+    use ekorn_core::vindu::skjema as vs;
+    let t = tempfile::tempdir().unwrap();
+    let mut s = Skjema { bankinnskudd: 35_000, gjeld_til_kredittinstitusjoner: 1_000_000, paaloepte_renter: 5_000, ..jonas() };
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 1_000_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
+    assert_eq!(skjema::feil(&s), []);
+    assert_eq!(skjema::aapning_sider(&s), (103_500_000, 103_500_000));
+    skjema::skriv(t.path(), &s).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let selskap = Selskap::les(&yaml).unwrap();
+    assert_eq!((selskap.aapning.banklaan, selskap.aapning.paalopt), (100_000_000, 500_000));
+    let lest = skjema::les_fil(t.path()).unwrap();
+    assert_eq!((lest.gjeld_til_kredittinstitusjoner, lest.paaloepte_renter), (1_000_000, 5_000));
+    let verdier = vs::feltverdier(&lest);
+    assert!(verdier.contains(&("gjeld_til_kredittinstitusjoner", "1000000".into())) && verdier.contains(&("paaloepte_renter", "5000".into())), "{verdier:?}");
+
+    // Uten lån i banken skrives ingen av feltene, og påløpte renter alene er en feil.
+    let uten = tempfile::tempdir().unwrap();
+    skjema::skriv(uten.path(), &jonas()).unwrap();
+    let yaml = fs::read_to_string(uten.path().join("selskap.yaml")).unwrap();
+    assert!(!yaml.lines().any(|l| l.trim_start().starts_with("gjeld_til_kredittinstitusjoner:") || l.trim_start().starts_with("paaloepte_renter:")), "{yaml}");
+    let ids: Vec<String> = skjema::feil(&Skjema { paaloepte_renter: 5_000, ..jonas() }).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(ids, ["paaloepte_renter"]);
+    let ids: Vec<String> = skjema::feil(&Skjema { gjeld_til_kredittinstitusjoner: -1, ..jonas() }).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(ids, ["gjeld_til_kredittinstitusjoner"]);
+}

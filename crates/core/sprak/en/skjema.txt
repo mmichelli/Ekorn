@@ -360,8 +360,8 @@ en: The annual accounts in the Register of Company Accounts aren't in kroner, so
 nb: Aksjonærer
 en: Shareholders
 
-nb: Gjelden var {g}: kortsiktig {kort} og langsiktig {lang}. Årsregnskapet sier ikke hvor mye som er lån fra aksjonærene, lån fra et annet selskap, avsatt utbytte, betalbar skatt eller ubetalte regninger. Fordel den på feltene etter notene i årsregnskapet, eller spør regnskapsføreren.
-en: The debt was {g}: {kort} short-term and {lang} long-term. The annual accounts don't say how much of it is loans from the shareholders, a loan from another company, dividend payable, tax payable or unpaid bills. Split it across the fields using the notes to the annual accounts, or ask the accountant.
+nb: Gjelden var {g}: kortsiktig {kort} og langsiktig {lang}. Årsregnskapet sier ikke hvor mye som er lån fra aksjonærene, lån fra et annet selskap, lån i banken, avsatt utbytte, betalbar skatt eller ubetalte regninger. Fordel den på feltene etter notene i årsregnskapet, eller spør regnskapsføreren.
+en: The debt was {g}: {kort} short-term and {lang} long-term. The annual accounts don't say how much of it is loans from the shareholders, a loan from another company, a bank loan, dividend payable, tax payable or unpaid bills. Split it across the fields using the notes to the annual accounts, or ask the accountant.
 
 nb: Lån fra et annet selskap, med renter lagt til
 en: Loan from another company, with interest added
@@ -404,3 +404,12 @@ en: The shares in {selskap} cannot be written down by more than they cost.
 
 nb: Aksjene i {selskap} har et kjøpsår, så de er ikke med i åpningsbalansen. La «Skrevet ned» stå tomt: en nedskrivning etter kjøpet kommer når du svarer på spørsmålet om verdien ved slutten av året.
 en: The shares in {selskap} have a year of purchase, so they are not part of the opening balance. Leave "Written down" blank: a write-down after the purchase comes when you answer the question about the value at the end of the year.
+
+nb: Lån i banken (gjeld til kredittinstitusjoner)
+en: Bank loan (debt to credit institutions)
+
+nb: Påløpte renter er renter på lånet i banken som ikke var forfalt 31.12. Uten lån i banken er feltet tomt, og beløpet er aldri mindre enn 0.
+en: Accrued interest is interest on the bank loan that was not yet due on 31.12. With no bank loan the field is blank, and the amount is never less than 0.
+
+nb: Påløpte, ikke forfalte renter på lånet i banken
+en: Interest accrued and not yet due on the bank loan

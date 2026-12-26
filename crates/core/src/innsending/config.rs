@@ -140,10 +140,14 @@ pub struct Balanse {
     pub annen_egenkapital: f64,
     pub laan_fra_aksjonaer: f64,
     pub andre_langsiktige_laan: f64,
+    /// Lån i banken.
+    pub gjeld_til_kredittinstitusjoner: f64,
     pub leverandoergjeld: f64,
     pub betalbar_skatt: f64,
     pub skyldige_offentlige_avgifter: f64,
     pub avsatt_utbytte: f64,
+    /// Renter på lånet i banken som er påløpt og ikke forfalt.
+    pub paaloepte_renter: f64,
     pub annen_kortsiktig_gjeld: f64,
 }
 
@@ -169,10 +173,12 @@ impl Balanse {
             annen_egenkapital: k(self.annen_egenkapital),
             laan_fra_aksjonaer: k(self.laan_fra_aksjonaer),
             andre_langsiktige_laan: k(self.andre_langsiktige_laan),
+            gjeld_til_kredittinstitusjoner: k(self.gjeld_til_kredittinstitusjoner),
             leverandoergjeld: k(self.leverandoergjeld),
             betalbar_skatt: k(self.betalbar_skatt),
             skyldige_offentlige_avgifter: k(self.skyldige_offentlige_avgifter),
             avsatt_utbytte: k(self.avsatt_utbytte),
+            paaloepte_renter: k(self.paaloepte_renter),
             annen_kortsiktig_gjeld: k(self.annen_kortsiktig_gjeld),
         };
         if self.er_i_balanse() {
@@ -202,10 +208,10 @@ impl Balanse {
         self.aksjekapital + self.overkursfond + self.annen_egenkapital
     }
     pub fn sum_langsiktig_gjeld(&self) -> f64 {
-        self.laan_fra_aksjonaer + self.andre_langsiktige_laan
+        self.laan_fra_aksjonaer + self.andre_langsiktige_laan + self.gjeld_til_kredittinstitusjoner
     }
     pub fn sum_kortsiktig_gjeld(&self) -> f64 {
-        self.leverandoergjeld + self.betalbar_skatt + self.skyldige_offentlige_avgifter + self.avsatt_utbytte + self.annen_kortsiktig_gjeld
+        self.leverandoergjeld + self.betalbar_skatt + self.skyldige_offentlige_avgifter + self.avsatt_utbytte + self.paaloepte_renter + self.annen_kortsiktig_gjeld
     }
     pub fn sum_egenkapital_og_gjeld(&self) -> f64 {
         self.sum_egenkapital() + self.sum_langsiktig_gjeld() + self.sum_kortsiktig_gjeld()
@@ -241,6 +247,19 @@ pub struct Aarsregnskap {
     pub innskutt_ved_kapitalforhoyelse: f64,
     /// Innbetalt overkurs som ble betalt tilbake til aksjonærene i året.
     pub overkurs_tilbakebetalt: f64,
+    /// Noten om lånet i banken, når selskapet har et.
+    pub gjeldsnote: Option<Gjeldsnote>,
+}
+
+/// Det noten om gjelden skal si om lånet i banken (regnskapsloven § 7-40 andre ledd), i kroner.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Gjeldsnote {
+    /// Det av lånet som forfaller mer enn fem år etter regnskapsårets slutt.
+    pub forfaller_etter_fem_aar: f64,
+    /// Det av lånet som er sikret med pant i selskapets eiendeler.
+    pub sikret_med_pant: f64,
+    /// Det de pantsatte eiendelene står til i balansen.
+    pub pantsatte_eiendeler: f64,
 }
 
 impl Aarsregnskap {
@@ -616,10 +635,12 @@ fn les_balanse(b: &Yaml, felt: &str) -> Result<Balanse, KonfigFeil> {
         annen_egenkapital: t(ek, "annen_egenkapital")?,
         laan_fra_aksjonaer: t(lg, "laan_fra_aksjonaer")?,
         andre_langsiktige_laan: t(lg, "andre_langsiktige_laan")?,
+        gjeld_til_kredittinstitusjoner: t(lg, "gjeld_til_kredittinstitusjoner")?,
         leverandoergjeld: t(kg, "leverandoergjeld")?,
         betalbar_skatt: t(kg, "betalbar_skatt")?,
         skyldige_offentlige_avgifter: t(kg, "skyldige_offentlige_avgifter")?,
         avsatt_utbytte: t(kg, "avsatt_utbytte")?,
+        paaloepte_renter: t(kg, "paaloepte_renter")?,
         annen_kortsiktig_gjeld: t(kg, "annen_kortsiktig_gjeld")?,
     })
 }
@@ -672,6 +693,7 @@ fn aarsregnskap_fra(rot: &Yaml) -> Result<Aarsregnskap, KonfigFeil> {
         antall_ansatte: heltall(hent(noter, "antall_ansatte"), "noter.antall_ansatte")?,
         innskutt_ved_kapitalforhoyelse: les_kapitalforhoyelse(rot)?.map_or(0.0, |k| k.aksjekapital + k.overkurs),
         overkurs_tilbakebetalt: les_overkurs_tilbakebetalt(rot)?.map_or(0.0, |t| t.belop),
+        gjeldsnote: les_gjeldsnote(rot)?,
     };
     if NaiveDate::from_ymd_opt(r.regnskapsaar, 1, 1).is_none() || !(1000..=9999).contains(&r.periode_slutt().year()) {
         return feil(tr!("Regnskapsår må være et tall (fikk «{verdi}»).", verdi = r.regnskapsaar), "regnskapsaar");
@@ -760,6 +782,19 @@ pub fn les_aksjonaerregisteroppgave(yaml: &str) -> Result<Aksjonaerregisteroppga
     let kapitalforhoyelse = les_kapitalforhoyelse(&rot)?;
     let overkurs_tilbakebetalt = les_overkurs_tilbakebetalt(&rot)?;
     Ok(Aksjonaerregisteroppgave { selskap, regnskapsaar, aksjonaerer, utdelinger, kapitalforhoyelse, overkurs_tilbakebetalt })
+}
+
+/// Noten om lånet i banken i `gjeldsnote`, når configen har en.
+fn les_gjeldsnote(rot: &Yaml) -> Result<Option<Gjeldsnote>, KonfigFeil> {
+    let n = hent(rot, "gjeldsnote");
+    if er_tom(n) {
+        return Ok(None);
+    }
+    if n.as_hash().is_none() {
+        return feil(ikke_seksjon("gjeldsnote"), "gjeldsnote");
+    }
+    let t = |nokkel: &str| tall(hent(n, nokkel), &format!("gjeldsnote.{nokkel}"));
+    Ok(Some(Gjeldsnote { forfaller_etter_fem_aar: t("forfaller_etter_fem_aar")?, sikret_med_pant: t("sikret_med_pant")?, pantsatte_eiendeler: t("pantsatte_eiendeler")? }))
 }
 
 /// Tilbakebetalingen i `overkurs_tilbakebetalt`, når configen har en.

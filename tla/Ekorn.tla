@@ -69,8 +69,12 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*        konsern (datterselskap)
 \*   1390 Andre langsiktige fordringer  8030 Renteinntekt fra foretak i samme
 \*        (lån til andre selskaper)          konsern
-Kontoer == {1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1810, 1920, 1930, 2000, 2020, 2050, 2250,
-            2290, 2400, 2500, 2800, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178,
+\*   2220 Gjeld til kredittinstitusjoner (lån i banken)
+\*   2950 Påløpte renter (på lånet i banken, ikke forfalt)
+\*   1580 Betalt til banken på lånet, ikke fordelt på avdrag og renter (alltid 0
+\*        når året er avsluttet)
+Kontoer == {1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250,
+            2290, 2400, 2500, 2800, 2950, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178,
             8300, 8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
@@ -140,9 +144,11 @@ Utlaan == bal.utlaanDatter + bal.utlaanTilknyttet + bal.utlaanAndre
 \* linjene i balansen viser kostprisen minus nedskrivningen.
 Nedskrevet == bal.nedDatter + bal.nedTilknyttet + bal.nedAndre
 
+\* bal.terminer er det som er betalt til banken på lånet og ikke fordelt på avdrag
+\* og renter ennå. Det står som en eiendel til årsoppgaven fra banken fordeler det.
 Eiendeler ==
     bal.bank + bal.megler + bal.fordring + bal.salgssum + bal.datter + bal.tilknyttet + bal.andre - Nedskrevet + Utlaan
-    + Marked
+    + Marked + bal.terminer
 
 \* Løpende resultat før skatt og før ubetalte regninger per 31.12.
 ResultatHittil ==
@@ -155,7 +161,7 @@ Egenkapital ==
     bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil + res.ikkeKrevd
     - res.kildeskatt - res.vedtatt
 
-Gjeld == bal.laan + bal.andreLaan + bal.lev + bal.skatt + bal.avsatt
+Gjeld == bal.laan + bal.andreLaan + bal.banklaan + bal.paalopt + bal.lev + bal.skatt + bal.avsatt
 
 \* Skatteberegningen ved årsavslutning. u = ubetalte regninger per 31.12.
 Driftskost(u) == res.drift + u
@@ -296,6 +302,14 @@ Bilag(h) ==
             <<(8150 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "renter_lagt_til_laan" ->
             <<(8150 :> h.belop) @@ (2290 :> -h.belop)>>
+      [] h.type = "banklaan_opptatt" ->
+            <<(1920 :> h.belop) @@ (2220 :> -h.belop)>>
+      [] h.type = "banklaan_betalt" ->
+            <<(1580 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "renter_banklaan" ->
+            <<(8150 :> h.belop) @@ (2220 :> bal.terminer - h.belop) @@ (1580 :> -bal.terminer)>>
+      [] h.type = "renter_paaloept" ->
+            <<(8150 :> h.belop - bal.paalopt) @@ (2950 :> bal.paalopt - h.belop)>>
       [] h.type = "laan_gitt" ->
             <<(Utlaanskonto(h) :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "utlaan_nedbetalt" ->
@@ -357,7 +371,9 @@ Init ==
               utlaanAndre |-> Aapning.utlaanAndre,
               aksjekapital |-> Aapning.aksjekapital, overkurs |-> Aapning.overkurs,
               annenEK |-> Aapning.annenEK, laan |-> Aapning.laan,
-              andreLaan |-> Aapning.andreLaan, lev |-> Aapning.lev,
+              andreLaan |-> Aapning.andreLaan,
+              banklaan |-> Aapning.banklaan, terminer |-> 0, paalopt |-> Aapning.paalopt,
+              lev |-> Aapning.lev,
               skatt |-> Aapning.skatt, avsatt |-> Aapning.avsatt]
     /\ res = NullRes
     /\ fremfoert = Aapning.fremfoert
@@ -382,6 +398,8 @@ Init ==
                    [] k = 2050 -> -Aapning.annenEK
                    [] k = 2250 -> -Aapning.laan
                    [] k = 2290 -> -Aapning.andreLaan
+                   [] k = 2220 -> -Aapning.banklaan
+                   [] k = 2950 -> -Aapning.paalopt
                    [] k = 2400 -> -Aapning.lev
                    [] k = 2500 -> -Aapning.skatt
                    [] k = 2800 -> -Aapning.avsatt
@@ -671,6 +689,51 @@ RenterLagtTilLaan(h) ==
     /\ res' = [res EXCEPT !.rente = @ + h.belop]
     /\ Uendret
 
+\* Lån i banken (gjeld til kredittinstitusjoner). Et nytt lån er penger inn og
+\* gjeld: det rører verken resultat eller egenkapital.
+BanklaanOpptatt(h) ==
+    /\ h.type = "banklaan_opptatt"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, !.banklaan = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* En betaling til banken på lånet (et terminbeløp) er avdrag, renter og gebyrer i
+\* ett beløp. Fordelingen står i årsoppgaven fra banken, så betalingen står for seg
+\* til den er ført. Uten lån er det ingenting å betale på.
+BanklaanBetalt(h) ==
+    /\ h.type = "banklaan_betalt"
+    /\ h.belop > 0
+    /\ bal.banklaan > 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.terminer = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Årsoppgaven fra banken: h.belop er rentene og gebyrene banken har belastet lånet
+\* i året. De er rentekostnad (skatteloven § 6-40). Det som er betalt utover dem, er
+\* avdrag, og er det betalt mindre, vokser lånet. Ingen banktransaksjon. Lånet blir
+\* aldri negativt.
+RenterBanklaan(h) ==
+    /\ h.type = "renter_banklaan"
+    /\ h.belop >= 0
+    /\ (h.belop > 0 \/ bal.terminer > 0)
+    /\ bal.banklaan + h.belop >= bal.terminer
+    /\ bal' = [bal EXCEPT !.banklaan = @ + h.belop - bal.terminer, !.terminer = 0]
+    /\ res' = [res EXCEPT !.rente = @ + h.belop]
+    /\ Uendret
+
+\* Renter som er påløpt og ikke forfalt 31.12: h.belop er det påløpte nå. Rentene
+\* hører til året de gjelder (regnskapsloven § 4-1, skatteloven § 14-2), så det som
+\* var påløpt ved inngangen til året, går ut, og det som er påløpt nå, kommer inn.
+\* Uten lån er ingenting påløpt, og årets rentekostnad blir aldri negativ.
+RenterPaaloept(h) ==
+    /\ h.type = "renter_paaloept"
+    /\ h.belop >= 0
+    /\ h.belop # bal.paalopt
+    /\ (h.belop = 0 \/ bal.banklaan > 0)
+    /\ res.rente + h.belop >= bal.paalopt
+    /\ bal' = [bal EXCEPT !.paalopt = h.belop]
+    /\ res' = [res EXCEPT !.rente = @ + h.belop - bal.paalopt]
+    /\ Uendret
+
 \* Lån selskapet gir til et annet selskap. h.kategori er forholdet til
 \* låntakeren (Kategorier). Lånet er ikke en kostnad: pengene blir en fordring.
 LaanGitt(h) ==
@@ -852,6 +915,10 @@ Aarsslutt(h) ==
     /\ h.ubetalt >= 0
     /\ h.avsetning >= 0
     /\ res.rente - res.fin - res.renteKonsern <= RenteTerskel * Krone
+    \* Det som er betalt på lånet i banken, er fordelt på avdrag og renter, og uten
+    \* lån står ingen påløpte renter igjen.
+    /\ bal.terminer = 0
+    /\ (bal.banklaan = 0 => bal.paalopt = 0)
     /\ LET u       == h.ubetalt
            skatt   == Skattekostnad(u)
            nyEK    == bal.annenEK + Aarsresultat(u) - h.avsetning - res.vedtatt
@@ -917,6 +984,10 @@ Modell(h) ==
     \/ NedbetalingSelskapslaan(h)
     \/ RenterSelskapslaan(h)
     \/ RenterLagtTilLaan(h)
+    \/ BanklaanOpptatt(h)
+    \/ BanklaanBetalt(h)
+    \/ RenterBanklaan(h)
+    \/ RenterPaaloept(h)
     \/ LaanGitt(h)
     \/ UtlaanNedbetalt(h)
     \/ RenterUtlaan(h)
@@ -979,6 +1050,9 @@ HovedbokStemmer ==
     /\ -saldo[2050] = bal.annenEK - res.vedtatt
     /\ -saldo[2250] = bal.laan
     /\ -saldo[2290] = bal.andreLaan
+    /\ -saldo[2220] = bal.banklaan
+    /\ -saldo[2950] = bal.paalopt
+    /\ saldo[1580] = bal.terminer
     /\ -saldo[2400] = bal.lev
     /\ -saldo[2500] = bal.skatt
     /\ -saldo[2800] = bal.avsatt
@@ -1005,9 +1079,15 @@ AvsluttetAarErDisponert ==
         /\ ub[8920] = fjor.avsetning
         /\ ub[7790] = fjor.drift
 
+\* Et avsluttet år har ingen betalinger på lånet i banken som ikke er fordelt på
+\* avdrag og renter, og ingen påløpte renter uten lån.
+BanklaanFordeltVedAarsslutt ==
+    aarNr > 0 => (ub[1580] = 0 /\ (ub[2220] # 0 \/ ub[2950] = 0))
+
 \* Ingen gjeldspost, eierpost eller fremført underskudd blir negativ.
 IngenNegativePoster ==
     /\ bal.laan >= 0 /\ bal.andreLaan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
+    /\ bal.banklaan >= 0 /\ bal.terminer >= 0 /\ bal.paalopt >= 0
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ bal.megler >= 0
     /\ bal.fordring >= 0
@@ -1077,6 +1157,25 @@ SelskapslaanBareRenterIResultat ==
          \/ Egenkapital' = Egenkapital /\ res' = res
          \/ /\ bal'.bank = bal.bank
             /\ res' = [res EXCEPT !.rente = @ + (bal'.andreLaan - bal.andreLaan)]]_vars
+
+\* Lån i banken: et nytt lån og en betaling på lånet rører verken resultat eller
+\* egenkapital, for pengene flyttes mellom banken, lånet og det som er betalt og
+\* ikke fordelt. Fordelingen går ikke gjennom banken, tømmer det som er betalt, og
+\* fører som rentekostnad nøyaktig det som ikke gikk til å redusere lånet.
+BanklaanBareRenterIResultat ==
+    [][(bal'.banklaan # bal.banklaan \/ bal'.terminer # bal.terminer) =>
+         \/ /\ Egenkapital' = Egenkapital /\ res' = res
+            /\ bal'.bank + bal'.terminer - bal'.banklaan = bal.bank + bal.terminer - bal.banklaan
+         \/ /\ bal'.bank = bal.bank
+            /\ bal'.terminer = 0
+            /\ res' = [res EXCEPT !.rente = @ + (bal'.banklaan - bal.banklaan) + bal.terminer]]_vars
+
+\* Påløpte renter går ikke gjennom banken, og endringen i dem er årets rentekostnad,
+\* krone for krone.
+PaaloepteRenterErRentekostnad ==
+    [][bal'.paalopt # bal.paalopt =>
+         /\ bal'.bank = bal.bank
+         /\ res' = [res EXCEPT !.rente = @ + (bal'.paalopt - bal.paalopt)]]_vars
 
 \* Lån til andre selskaper: utbetalingen er ikke en kostnad og nedbetalingen ikke
 \* en inntekt, for pengene flyttes mellom banken og fordringen. Det eneste som

@@ -52,11 +52,13 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("egenkapital", "2020", b.overkursfond),
         post("egenkapital", if b.annen_egenkapital >= 0.0 { "2050" } else { "2080" }, b.annen_egenkapital.abs()),
         post("langsiktigGjeld", "2250", b.laan_fra_aksjonaer),
+        post("langsiktigGjeld", "2220", b.gjeld_til_kredittinstitusjoner),
         post("langsiktigGjeld", "2290", b.andre_langsiktige_laan),
         post("kortsiktigGjeld", "2400", b.leverandoergjeld),
         post("kortsiktigGjeld", "2500", b.betalbar_skatt),
         post("kortsiktigGjeld", "2600", b.skyldige_offentlige_avgifter),
         post("kortsiktigGjeld", "2800", b.avsatt_utbytte),
+        post("kortsiktigGjeld", "2950", b.paaloepte_renter),
         post("kortsiktigGjeld", "2990", b.annen_kortsiktig_gjeld),
     ];
     poster.into_iter().filter(|p| p.beloep != 0.0).collect()

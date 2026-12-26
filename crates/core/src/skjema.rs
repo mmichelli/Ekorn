@@ -44,6 +44,10 @@ pub struct Skjema {
     /// Selskapet som har lånt selskapet pengene. Skjemaet har én långiver.
     pub laangiver: String,
     pub laangiver_org_nummer: String,
+    /// Lån i banken (gjeld til kredittinstitusjoner), og rentene på det som var påløpt og
+    /// ikke forfalt.
+    pub gjeld_til_kredittinstitusjoner: i64,
+    pub paaloepte_renter: i64,
     pub avsatt_utbytte: i64,
     pub betalbar_skatt: i64,
     pub leverandoergjeld: i64,
@@ -147,6 +151,8 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
         andre_langsiktige_laan: tall(&aap["andre_langsiktige_laan"]),
         laangiver: t(&dok["laangivere"][0]["selskap"]),
         laangiver_org_nummer: t(&dok["laangivere"][0]["org_nummer"]),
+        gjeld_til_kredittinstitusjoner: tall(&aap["gjeld_til_kredittinstitusjoner"]),
+        paaloepte_renter: tall(&aap["paaloepte_renter"]),
         avsatt_utbytte: tall(&aap["avsatt_utbytte"]),
         betalbar_skatt: tall(&aap["betalbar_skatt"]),
         leverandoergjeld: tall(&aap["leverandoergjeld"]),
@@ -326,6 +332,12 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
     if s.andre_langsiktige_laan < 0 {
         legg("andre_langsiktige_laan", tr!("Lånet kan ikke være mindre enn 0."));
     }
+    if s.gjeld_til_kredittinstitusjoner < 0 {
+        legg("gjeld_til_kredittinstitusjoner", tr!("Lånet kan ikke være mindre enn 0."));
+    }
+    if s.paaloepte_renter < 0 || (s.paaloepte_renter > 0 && s.gjeld_til_kredittinstitusjoner <= 0) {
+        legg("paaloepte_renter", tr!("Påløpte renter er renter på lånet i banken som ikke var forfalt 31.12. Uten lån i banken er feltet tomt, og beløpet er aldri mindre enn 0."));
+    }
     for p in &s.eierposter {
         if p.selskap.trim().is_empty() {
             legg("eierpost.selskap", tr!("Skriv navnet på selskapet aksjene er i."));
@@ -357,7 +369,7 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
 /// lån til andre selskaper i fila.
 pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
     let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris - p.nedskrevet).sum::<i64>();
-    let ek_gjeld = s.aksjekapital + s.overkursfond + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
+    let ek_gjeld = s.aksjekapital + s.overkursfond + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.gjeld_til_kredittinstitusjoner + s.paaloepte_renter + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
     (eiendeler * 100 + s.hos_megler + s.til_gode + s.salgssum + s.utlaan, ek_gjeld * 100)
 }
 
@@ -463,6 +475,9 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     for (k, v) in [("bankinnskudd", s.bankinnskudd), ("annen_egenkapital", s.annen_egenkapital), ("laan_fra_aksjonaer", s.laan_fra_aksjonaer), ("andre_langsiktige_laan", s.andre_langsiktige_laan), ("avsatt_utbytte", s.avsatt_utbytte), ("betalbar_skatt", s.betalbar_skatt), ("leverandoergjeld", s.leverandoergjeld)] {
         sett(&mut linjer, "aapningsbalanse", k, &v.to_string(), None);
     }
+    // Lånet i banken står i fila bare når selskapet har et.
+    sett_eller_legg(&mut linjer, "aapningsbalanse", "gjeld_til_kredittinstitusjoner", "leverandoergjeld", (s.gjeld_til_kredittinstitusjoner != 0).then_some(s.gjeld_til_kredittinstitusjoner));
+    sett_eller_legg(&mut linjer, "aapningsbalanse", "paaloepte_renter", "leverandoergjeld", (s.paaloepte_renter != 0).then_some(s.paaloepte_renter));
     // Långiveren: lista byttes ut, forklaringene (kommentarene) beholdes.
     if let Some(start) = linjer.iter().position(|l| l == "laangivere:" || l.starts_with("laangivere: [")) {
         let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || (!l.starts_with(' ') && !l.starts_with('#'))).map_or(linjer.len(), |(i, _)| i);

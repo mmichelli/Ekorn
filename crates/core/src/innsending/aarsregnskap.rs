@@ -295,14 +295,15 @@ fn egenkapital_og_gjeld_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String 
         sum("sumEgenkapital", b.sum_egenkapital(), "250", "7142", f.sum_egenkapital()),
         sum("sumGjeld", gjeld(b), "1119", "7184", gjeld(f)),
         sum("sumLangsiktigGjeld", b.sum_langsiktig_gjeld(), "86", "7156", f.sum_langsiktig_gjeld()),
-        l.linje("oevrigLangsiktigGjeld", b.laan_fra_aksjonaer, "Lån fra aksjonær", "29036", "242", "7155", f.laan_fra_aksjonaer),
+        foran(enkel("gjeldKredittinstitusjoner", b.gjeld_til_kredittinstitusjoner, "7150", "7151", f.gjeld_til_kredittinstitusjoner), l.linje("oevrigLangsiktigGjeld", b.laan_fra_aksjonaer, "Lån fra aksjonær", "29036", "242", "7155", f.laan_fra_aksjonaer), 12),
         l.linje("oevrigLangsiktigGjeld", b.andre_langsiktige_laan, "Andre langsiktige lån", "29036", "242", "7155", f.andre_langsiktige_laan),
         sum("sumAnnenLangsiktigGjeld", b.sum_langsiktig_gjeld(), "25019", "25020", f.sum_langsiktig_gjeld()),
         enkel("leverandoergjeld", b.leverandoergjeld, "220", "7162", f.leverandoergjeld),
         l.linje("betalbarSkatt", b.betalbar_skatt, "Betalbar skatt", "29038", "2483", "10293", f.betalbar_skatt),
         l.linje("skyldigeOffentligeAvgifter", b.skyldige_offentlige_avgifter, "Skyldige offentlige avgifter", "29039", "225", "7170", f.skyldige_offentlige_avgifter),
         enkel("utbytte", b.avsatt_utbytte, "235", "7171", f.avsatt_utbytte),
-        l.linje("annenKortsiktigGjeld", b.annen_kortsiktig_gjeld, "Annen kortsiktig gjeld", "29040", "236", "7182", f.annen_kortsiktig_gjeld),
+        // Skjemaet har ingen egen linje for påløpte renter: de er annen kortsiktig gjeld.
+        foran(l.linje("annenKortsiktigGjeld", b.paaloepte_renter, "Påløpte renter", "29040", "236", "7182", f.paaloepte_renter), l.linje("annenKortsiktigGjeld", b.annen_kortsiktig_gjeld, "Annen kortsiktig gjeld", "29040", "236", "7182", f.annen_kortsiktig_gjeld), 10),
         sum("sumKortsiktigGjeld", b.sum_kortsiktig_gjeld(), "85", "7183", f.sum_kortsiktig_gjeld()),
     ];
     // «opptjentEgenkaiptal» er elementnavnet i Brønnøysunds skjema, med skrivefeilen.
@@ -347,6 +348,15 @@ fn egenkapital_og_gjeld_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String 
     )
 }
 
+/// En linje bare noen selskaper har, satt foran den neste linja i skjemaet. Uten den er fila
+/// den samme som før.
+fn foran(linje: String, neste: String, innrykk: usize) -> String {
+    if linje.is_empty() {
+        return neste;
+    }
+    format!("{linje}\n{:innrykk$}{neste}", "")
+}
+
 pub fn underskjema(r: &Aarsregnskap, rad_id: &mut dyn FnMut() -> String) -> String {
     let mut l = Linjer { rad_id };
     let resultat = resultat_xml(&mut l, &r.resultat, &r.fjor_resultat);
@@ -376,13 +386,30 @@ pub fn underskjema(r: &Aarsregnskap, rad_id: &mut dyn FnMut() -> String) -> Stri
     <noter>
       <noteAarsverkTjenestePensjon>
         <antallAarsverk orid="37467">{aarsverk}</antallAarsverk>
-      </noteAarsverkTjenestePensjon>{fordringer}
+      </noteAarsverkTjenestePensjon>{fordringer}{gjeld}
     </noter>
   </Skjemainnhold-RR0002U>
 </melding>"#,
         aarsverk = r.antall_ansatte,
-        fordringer = note_fordringer(&r.balanse)
+        fordringer = note_fordringer(&r.balanse),
+        gjeld = note_gjeld(r)
     )
+}
+
+/// Noten om lånet i banken (rskl. § 7-40 andre ledd): det som forfaller mer enn fem år etter
+/// regnskapsårets slutt, det som er sikret med pant, og hva de pantsatte eiendelene står til i
+/// balansen. Bare det som har et beløp, er med, og uten noe av det er noten tom.
+fn note_gjeld(r: &Aarsregnskap) -> String {
+    let Some(n) = r.gjeldsnote else { return String::new() };
+    let felt: String = [("noteGjeldForfallerEtterFemAar", "40005", n.forfaller_etter_fem_aar), ("noteGjeldMedSikkerhetIRegnskapsplEiendeler", "40006", n.sikret_med_pant), ("noteGjeldBalansefoertVerdiPantsatteEiendeler", "40008", n.pantsatte_eiendeler)]
+        .into_iter()
+        .filter(|(_, _, belop)| heltall(*belop) != 0)
+        .map(|(tag, orid, belop)| format!("\n        <{tag} orid=\"{orid}\">{}</{tag}>", heltall(belop)))
+        .collect();
+    if felt.is_empty() {
+        return String::new();
+    }
+    format!("\n      <noteGjeld>{felt}\n      </noteGjeld>")
 }
 
 /// Noten om hvor stor del av fordringene som forfaller senere enn ett år etter regnskapsårets
@@ -526,6 +553,30 @@ pub fn valider(r: &Aarsregnskap) -> Vec<String> {
     feil.extend(valider_periode(r));
     feil.extend(valider_tinginnskudd(r));
     feil.extend(valider_megler(r));
+    feil.extend(valider_banklaan(r));
+    feil
+}
+
+/// Lånet i banken og de påløpte rentene er aldri negative, og noten om gjelden sier ikke mer
+/// enn lånet er på. Pant og pantsatte eiendeler hører sammen: det ene uten det andre er en feil.
+pub fn valider_banklaan(r: &Aarsregnskap) -> Vec<String> {
+    let mut feil = Vec::new();
+    for (hvor, b) in [("", &r.balanse), ("foregaaende_aar.", &r.fjor_balanse)] {
+        let poster = [("balanse.egenkapital_og_gjeld.langsiktig_gjeld.gjeld_til_kredittinstitusjoner", b.gjeld_til_kredittinstitusjoner), ("balanse.egenkapital_og_gjeld.kortsiktig_gjeld.paaloepte_renter", b.paaloepte_renter)];
+        for (felt, verdi) in poster.into_iter().filter(|(_, v)| *v < 0.0) {
+            feil.push(tr!("{felt} er negativ ({belop} NOK). Det kan posten ikke være. Lag tallgrunnlaget på nytt: ekorn config <år>", felt = format!("{hvor}{felt}"), belop = nok(verdi, false)));
+        }
+    }
+    let laan = r.balanse.gjeld_til_kredittinstitusjoner;
+    let Some(n) = r.gjeldsnote else { return feil };
+    for (felt, verdi) in [("gjeldsnote.forfaller_etter_fem_aar", n.forfaller_etter_fem_aar), ("gjeldsnote.sikret_med_pant", n.sikret_med_pant)] {
+        if verdi < 0.0 || verdi > laan {
+            feil.push(tr!("{felt} er {belop} NOK, men lånet i banken er {laan} NOK. Noten kan ikke si mer enn lånet er på. Lag tallgrunnlaget på nytt: ekorn config <år>", felt, belop = nok(verdi, false), laan = nok(laan, false)));
+        }
+    }
+    if n.pantsatte_eiendeler < 0.0 || (n.sikret_med_pant > 0.0) != (n.pantsatte_eiendeler > 0.0) {
+        feil.push(tr!("gjeldsnote.pantsatte_eiendeler er {eiendeler} NOK og gjeldsnote.sikret_med_pant er {pant} NOK. Er lånet sikret med pant, skal noten si hva de pantsatte eiendelene står til i balansen, og uten pant er begge 0.", eiendeler = nok(n.pantsatte_eiendeler, false), pant = nok(n.sikret_med_pant, false)));
+    }
     feil
 }
 

@@ -26,7 +26,11 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Penger inn fra låntakeren, bekreftet som nedbetaling, opp til utestående lån | Reduserer fordringen, ikke en inntekt |
 | Renter på lån selskapet har gitt, betalt inn på kontoen | Finansinntekt: renteinntekt fra foretak i samme konsern fra et datterselskap, ellers andre finansinntekter |
 | Renter selskapet har lagt til lånet det har gitt (ikke en banktransaksjon) | Finansinntekt, med fordringen som motpost |
-| Renter på lån i banken, til eier eller til Skatteetaten | Flagges: et lån i banken er utenfor modellen; ellers hvilket lån, og om renten er fradragsberettiget |
+| Penger inn fra banken, som eieren bekrefter er utbetalingen av et nedbetalingslån | Gjeld til kredittinstitusjoner (langsiktig gjeld). Låneavtalen med nedbetalingsplanen er påkrevd bilag. Et lån som skal betales tilbake i sin helhet innen ett år, en kassekreditt og et byggelån er utenfor modellen |
+| Penger ut til banken, bekreftet som betaling på lånet i banken (terminbeløp, ekstra avdrag eller innfrielse) | Avdrag, renter og gebyrer i ett beløp. Føres på en mellomregningskonto og fordeles ved årets slutt (raden under). Bare når selskapet har lån i banken |
+| Renter og gebyrer banken har belastet lånet i året, fra årsoppgaven (ikke en banktransaksjon) | Rentekostnader. Resten av det som er betalt på lånet, er avdrag og reduserer gjeld til kredittinstitusjoner. Er det belastet mer enn det er betalt, øker lånet. Restgjelden 31.12 skal stemme med årsoppgaven, som er påkrevd bilag. Uten fordelingen kan året ikke avsluttes |
+| Renter som er påløpt og ikke forfalt 31.12 på lånet i banken, fra årsoppgaven (ikke en banktransaksjon) | Rentekostnader i året de er påløpt (rskl. § 4-1, sktl. § 14-2), med påløpte renter (kortsiktig gjeld) som motpost. Det som sto påløpt 01.01, går ut samtidig |
+| Renter til eier eller til Skatteetaten | Flagges: hvilket lån, og om renten er fradragsberettiget. Renter på lånet i banken er en del av betalingen på lånet |
 | Alle andre utbetalinger | Driftskostnad (typisk bankgebyrer) |
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer |
 | Kjøp av andeler i et fond, eller penger flyttet til en konto hos en megler (for eksempel Nordnet) | Flagg og stopp, til fila med bevegelsene hos megleren eller forvalteren er lagt ved (raden under). Pengene hos megleren er en konto til. For andre fond enn norske aksjefond gjelder fritaksmetoden bare aksjeandelen (skatteloven § 10-20), og de er utenfor modellen |
@@ -197,6 +201,25 @@ Har selskapet lånt penger av et annet selskap, for eksempel til å kjøpe aksje
 Ofte betales ikke rentene, men legges til lånet. Da står de ikke i bankeksporten. Ved årets slutt spør Ekorn hvor mye renter som er lagt til, og hva saldoen er 31.12 ifølge oppgaven fra långiveren. Rentene føres som rentekostnader med lånet som motpost, og saldoen skal stemme med det Ekorn kommer fram til. Oppgaven og låneavtalen er påkrevde bilag.
 
 Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn. Et lån som skal betales tilbake innen ett år, eller kan kreves tilbake når som helst, er kortsiktig gjeld og utenfor modellen. Det samme er et oppgjør uten bank: selger selskapet aksjer til långiveren og gjøres salget opp mot lånet, står verken salget eller nedbetalingen i bankeksporten, og Ekorn stopper året.
+
+## Lån i banken
+
+Har selskapet et nedbetalingslån i en bank, står lånet som gjeld til kredittinstitusjoner. Utbetalingen av lånet er en banklinje, og Ekorn spør hva den var. Var lånet tatt opp før det første året i Ekorn, står restgjelden under `aapningsbalanse` i `selskap.yaml`, som `gjeld_til_kredittinstitusjoner`, og rentene som var påløpt og ikke forfalt 01.01, som `paaloepte_renter`.
+
+Et terminbeløp er avdrag, renter og gebyrer i ett beløp, og bankeksporten viser ikke fordelingen. Ekorn fører derfor betalingene for seg i løpet av året, og fordeler dem én gang ved årets slutt. Da spør veiviseren etter tre tall fra årsoppgaven fra banken: rentene og gebyrene banken har belastet lånet i året, rentene som er påløpt og ikke forfalt 31.12, og restgjelden 31.12. Rentene og gebyrene er rentekostnader, og resten av det som er betalt, er avdrag. Har banken belastet mer enn det er betalt, for eksempel et etableringsgebyr som er trukket fra utbetalingen eller renter i en avdragsfri periode, øker lånet. Restgjelden skal stemme med det Ekorn kommer fram til. Årsoppgaven og låneavtalen med nedbetalingsplanen er påkrevde bilag. Har selskapet flere lån i banker, legges tallene sammen.
+
+Renter som er påløpt og ikke forfalt 31.12, er renter for året som betales i neste termin. De er en kostnad i året de er påløpt (regnskapsloven § 4-1 og skatteloven § 14-2), og står som påløpte renter under kortsiktig gjeld. Rentene gir fradrag (skatteloven § 6-40). Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn.
+
+Veiviseren spør også etter det noten om gjelden skal ha (regnskapsloven § 7-40): hvor mye av restgjelden som forfaller mer enn fem år etter 31.12, hvor mye som er sikret med pant i selskapets eiendeler, og hva de pantsatte eiendelene står til i balansen. `regnskap.md` viser bevegelsen og tallene under «Lån i banken», og de følger med til årsregnskapet.
+
+Dette stopper Ekorn:
+
+- **Hele lånet skal betales tilbake innen ett år,** eller det er en kassekreditt eller et byggelån. Det er kortsiktig gjeld, og Ekorn fører bare nedbetalingslån.
+- **Lånet er innfridd, økt eller flyttet til en annen bank uten at pengene gikk over selskapets konto.** Da står ikke oppgjøret i bankeksporten.
+- **Lånet er i en annen valuta, har en rentebytteavtale, eller noen har stilt garanti mot betaling.**
+- **Kontoen står i minus 31.12.** Det er gjeld til banken uten nedbetalingsplan.
+
+Hele lånet står som langsiktig gjeld, også den delen som forfaller det neste året. Loven sier at første års avdrag på langsiktig gjeld kan klassifiseres som kortsiktig (regnskapsloven § 5-13 tredje ledd), ikke at det skal det.
 
 ## Lån til selskap
 

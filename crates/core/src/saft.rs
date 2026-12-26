@@ -6,7 +6,7 @@ use crate::spor::{Selskap, Sjekk};
 
 /// (konto, navn, GroupingCategory, GroupingCode). Kodene er fra Skatteetatens
 /// kodeliste for næringsspesifikasjonen (`skjema/saf-t/`).
-pub const KONTOPLAN: [(u16, &str, &str, &str); 32] = [
+pub const KONTOPLAN: [(u16, &str, &str, &str); 35] = [
     (1300, "Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
     (1320, "Lån til foretak i samme konsern", "balanseverdiForAnleggsmiddel", "1320"),
     (1330, "Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
@@ -15,17 +15,20 @@ pub const KONTOPLAN: [(u16, &str, &str, &str); 32] = [
     (1390, "Andre langsiktige fordringer", "balanseverdiForAnleggsmiddel", "1390"),
     (1570, "Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
     (1575, "Salgssum til gode", "balanseverdiForOmloepsmiddel", "1570"),
+    (1580, "Betalt på lån i banken, ikke fordelt på avdrag og renter", "balanseverdiForOmloepsmiddel", "1570"),
     (1810, "Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     (1920, "Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
     (1930, "Innskudd hos megler", "balanseverdiForOmloepsmiddel", "1920"),
     (2000, "Aksjekapital", "egenkapital", "2000"),
     (2020, "Overkurs", "egenkapital", "2020"),
     (2050, "Annen egenkapital", "egenkapital", "2050"),
+    (2220, "Gjeld til kredittinstitusjoner", "langsiktigGjeld", "2220"),
     (2250, "Lån fra aksjonær", "langsiktigGjeld", "2250"),
     (2290, "Andre langsiktige lån", "langsiktigGjeld", "2290"),
     (2400, "Leverandørgjeld", "kortsiktigGjeld", "2400"),
     (2500, "Betalbar skatt", "kortsiktigGjeld", "2500"),
     (2800, "Avsatt utbytte", "kortsiktigGjeld", "2800"),
+    (2950, "Påløpte renter", "kortsiktigGjeld", "2950"),
     (7790, "Andre driftskostnader", "annenDriftskostnad", "7700"),
     (8000, "Utbytte fra datterselskap og tilknyttet selskap", "finansinntekt", "8090"),
     (8030, "Renteinntekt fra foretak i samme konsern", "finansinntekt", "8030"),
