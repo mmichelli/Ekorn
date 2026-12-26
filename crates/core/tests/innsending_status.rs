@@ -194,6 +194,17 @@ fn en_formuesverdi_langt_under_kostprisen_gir_et_spoersmaal() {
     assert!(!spoer(0));
 }
 
+/// 0 er et gyldig svar, men sjelden riktig når selskapet eier aksjer: Ekorn sier fra.
+#[test]
+fn formuesverdi_0_med_aksjer_gir_en_merknad() {
+    let t = foert_aar();
+    let rot = t.path();
+    let merk = |ore: i64| kjerne::skriv_config(rot, 2025, Some(ore), None).unwrap().linjer.iter().any(|l| l.contains("du oppga 0 kr i formuesverdi"));
+    assert!(merk(0));
+    assert!(!merk(1_250));
+    assert!(!merk(500_000_000));
+}
+
 #[test]
 fn vinduet_godtar_vet_ikke_for_formuesverdien() {
     let t = foert_aar();

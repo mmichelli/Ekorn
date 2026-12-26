@@ -455,6 +455,9 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Utbyttet i egenkapitalavstemmingen står med hele beløpet.** Har regnskapet øre, kan postene
   rundet hver for seg avvike en krone eller to fra endringen i egenkapitalen. Den kronen ble før tatt
   fra linja for avsatt utbytte. Nå står den for seg, som annen endring i egenkapitalen.
+- Oppgir du 0 kr i formuesverdi mens selskapet eier aksjer, sier `ekorn config` fra: 0 stemmer
+  bare når aksjeoppgaven viser 0 kr per aksje. Før ble bare en verdi under en tidel av kostprisen
+  spurt om.
 
 ### Formatet
 

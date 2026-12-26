@@ -1797,3 +1797,6 @@ en: "Utsatt skattefordel 31.12" under Utsatt skattefordel is {oppgitt}, but "Uts
 
 nb: {felt} er {del}, men må være mellom 0 og {linje} ({hele}): beløpet er en del av den linja.
 en: {felt} is {del}, but must be between 0 and {linje} ({hele}): the amount is a part of that line.
+
+nb: Merk: du oppga 0 kr i formuesverdi, mens aksjene kostet {kostpris}. Det stemmer bare når aksjeoppgaven (RF-1088) fra Skatteetaten viser 0 kr per aksje, for eksempel fordi selskapet har mer gjeld enn eiendeler. Vet du ikke verdien ennå, la den stå åpen i stedet for å skrive 0. Er tallet feil, oppgi det på nytt: ekorn config {aar}
+en: Note: you entered a tax value of 0 kr, but the shares cost {kostpris}. That is right only when the shareholder statement (RF-1088) from the Norwegian Tax Administration shows 0 kr per share, for example because the company owes more than it owns. If you do not know the value yet, leave it open instead of entering 0. If the figure is wrong, enter it again: ekorn config {aar}
