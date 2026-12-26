@@ -232,7 +232,7 @@ fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
         ]),
         l.linje("investeringAksjerAndeler", b.andre_aksjer, "Andre aksjer", "29024", "7100", "7101", f.andre_aksjer),
         l.linje("annenFordring", b.langsiktige_fordringer, "Andre langsiktige fordringer", "29025", "203", "27585", f.langsiktige_fordringer),
-        sum("sumFinansielleAnleggsmidler", b.sum_anleggsmidler(), "5267", "8014", f.sum_anleggsmidler()),
+        sum("sumFinansielleAnleggsmidler", b.sum_finansielle_anleggsmidler(), "5267", "8014", f.sum_finansielle_anleggsmidler()),
         sum("sumOmloepsmidler", b.sum_omloepsmidler(), "194", "7126", f.sum_omloepsmidler()),
         l.linje("andreFordringer", b.kortsiktige_fordringer, "Kortsiktige fordringer", "29028", "282", "7112", f.kortsiktige_fordringer),
         sum("sumFordringer", b.kortsiktige_fordringer, "80", "8015", f.kortsiktige_fordringer),
@@ -249,13 +249,23 @@ fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
         true => String::new(),
         false => format!("<investering>\n            {aksjer}\n            {}\n          </investering>\n          ", sum("sumInvesteringer", b.markedsbaserte_aksjer, "6601", "8018", f.markedsbaserte_aksjer)),
     };
+    // Utsatt skattefordel er en immateriell eiendel, foran de finansielle anleggsmidlene.
+    // Gruppen er bare med når selskapet har eller hadde en.
+    let skattefordel = enkel("utsattSkattefordel", b.utsatt_skattefordel, "202", "7076", f.utsatt_skattefordel);
+    let immaterielle = match skattefordel.is_empty() {
+        true => String::new(),
+        false => format!(
+            "<immaterielleEiendelerVarigeDriftsmidler>\n          <immaterielleEiendeler>\n            {skattefordel}\n            {}\n          </immaterielleEiendeler>\n        </immaterielleEiendelerVarigeDriftsmidler>\n        ",
+            sum("sumImmaterielleEiendeler", b.utsatt_skattefordel, "2400", "8006", f.utsatt_skattefordel)
+        ),
+    };
     format!(
         "
     <balanseAnleggsmidlerOmloepsmidler>
       {}
       <balanseAnleggsmidler>
         {}
-        <balanseFinansielleAnleggsmidler>
+        {immaterielle}<balanseFinansielleAnleggsmidler>
           {}
           {}{}
           {}

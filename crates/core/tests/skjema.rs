@@ -303,7 +303,7 @@ fn overkurs_i_skjemaet_lagres_og_leses_tilbake() {
     use ekorn_core::vindu::skjema as vs;
     let balanse = vs::grupper().into_iter().find(|g| g.id == "balanse").unwrap();
     let ider: Vec<&str> = balanse.felt.iter().map(|f| f.id).collect();
-    assert_eq!(ider[..4], ["bankinnskudd", "overkursfond", "innbetalt_overkurs", "annen_egenkapital"]);
+    assert_eq!(ider[..5], ["bankinnskudd", "utsatt_skattefordel", "overkursfond", "innbetalt_overkurs", "annen_egenkapital"]);
     let t = tempfile::tempdir().unwrap();
     let s = Skjema { bankinnskudd: 100_000, overkursfond: 60_000, innbetalt_overkurs: 65_000, annen_egenkapital: 10_000, ..jonas() };
     assert_eq!(skjema::feil(&s), []);
@@ -561,4 +561,31 @@ fn laan_i_banken_i_skjemaet_lagres_og_leses_tilbake() {
     assert_eq!(ids, ["paaloepte_renter"]);
     let ids: Vec<String> = skjema::feil(&Skjema { gjeld_til_kredittinstitusjoner: -1, ..jonas() }).into_iter().map(|(id, _)| id).collect();
     assert_eq!(ids, ["gjeld_til_kredittinstitusjoner"]);
+}
+
+/// Utsatt skattefordel fra før det første året i Ekorn står i åpningsbalansen, blant
+/// eiendelene. Uten en skrives ikke linja.
+#[test]
+fn utsatt_skattefordel_i_skjemaet_lagres_og_leses_tilbake() {
+    use ekorn_core::vindu::skjema as vs;
+    let t = tempfile::tempdir().unwrap();
+    let s = Skjema { utsatt_skattefordel: 44_000, annen_egenkapital: 44_000, ..jonas() };
+    assert_eq!(skjema::feil(&s), []);
+    let (eiendeler, ek_gjeld) = skjema::aapning_sider(&s);
+    assert_eq!(eiendeler, ek_gjeld);
+    assert_eq!(eiendeler - skjema::aapning_sider(&jonas()).0, 4_400_000);
+    skjema::skriv(t.path(), &s).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert_eq!(Selskap::les(&yaml).unwrap().aapning.skattefordel, 4_400_000);
+    let lest = skjema::les_fil(t.path()).unwrap();
+    assert_eq!(lest.utsatt_skattefordel, 44_000);
+    assert!(vs::feltverdier(&lest).contains(&("utsatt_skattefordel", "44000".into())));
+
+    let uten = tempfile::tempdir().unwrap();
+    skjema::skriv(uten.path(), &jonas()).unwrap();
+    let yaml = fs::read_to_string(uten.path().join("selskap.yaml")).unwrap();
+    assert!(!yaml.lines().any(|l| l.trim_start().starts_with("utsatt_skattefordel:")), "{yaml}");
+    // Utsatt skatt (gjeld) kan ikke skrives som en negativ skattefordel.
+    let ids: Vec<String> = skjema::feil(&Skjema { utsatt_skattefordel: -1, ..jonas() }).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(ids, ["utsatt_skattefordel"]);
 }

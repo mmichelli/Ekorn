@@ -61,6 +61,9 @@ pub struct Resultatregnskap {
     /// Børsnoterte aksjer skrevet ned til markedsverdi 31.12 (regnskapsloven § 5-2).
     pub nedskrivning_av_finansielle_eiendeler: f64,
     pub skattekostnad: f64,
+    /// Den delen av skattekostnaden som er endring i utsatt skattefordel: nedgang er kostnad
+    /// (positiv), økning trekker skattekostnaden ned (negativ). Resten er betalbar skatt.
+    pub endring_utsatt_skattefordel: f64,
 }
 
 impl Resultatregnskap {
@@ -85,6 +88,7 @@ impl Resultatregnskap {
             tap_ved_realisasjon_av_aksjer: k(self.tap_ved_realisasjon_av_aksjer),
             nedskrivning_av_finansielle_eiendeler: k(self.nedskrivning_av_finansielle_eiendeler),
             skattekostnad: k(self.skattekostnad),
+            endring_utsatt_skattefordel: k(self.endring_utsatt_skattefordel),
         }
     }
 
@@ -120,6 +124,8 @@ impl Resultatregnskap {
 
 #[derive(Debug, Clone, Default)]
 pub struct Balanse {
+    /// Utsatt skattefordel av underskudd til fremføring (immateriell eiendel, rskl. § 6-2).
+    pub utsatt_skattefordel: f64,
     pub aksjer_i_datterselskap: f64,
     pub investeringer_i_tilknyttet_selskap: f64,
     pub andre_aksjer: f64,
@@ -158,6 +164,7 @@ impl Balanse {
     pub fn i_hele_kroner(&self) -> Balanse {
         let k = |v: f64| v.round_ties_even();
         let mut rundet = Balanse {
+            utsatt_skattefordel: k(self.utsatt_skattefordel),
             aksjer_i_datterselskap: k(self.aksjer_i_datterselskap),
             investeringer_i_tilknyttet_selskap: k(self.investeringer_i_tilknyttet_selskap),
             andre_aksjer: k(self.andre_aksjer),
@@ -188,6 +195,10 @@ impl Balanse {
     }
 
     pub fn sum_anleggsmidler(&self) -> f64 {
+        self.utsatt_skattefordel + self.sum_finansielle_anleggsmidler()
+    }
+    /// Aksjene i andre selskaper og lånene selskapet har gitt.
+    pub fn sum_finansielle_anleggsmidler(&self) -> f64 {
         self.aksjer_i_datterselskap + self.investeringer_i_tilknyttet_selskap + self.andre_aksjer + self.sum_langsiktige_fordringer()
     }
     /// Lånene selskapet har gitt: til datterselskap, tilknyttet selskap og andre selskaper.
@@ -609,6 +620,7 @@ fn les_resultat(r: &Yaml, felt: &str) -> Result<Resultatregnskap, KonfigFeil> {
         tap_ved_realisasjon_av_aksjer: t("finansposter", "tap_ved_realisasjon_av_aksjer")?,
         nedskrivning_av_finansielle_eiendeler: t("finansposter", "nedskrivning_av_finansielle_eiendeler")?,
         skattekostnad: tall(hent(r, "skattekostnad"), &format!("{felt}.skattekostnad"))?,
+        endring_utsatt_skattefordel: tall(hent(r, "endring_utsatt_skattefordel"), &format!("{felt}.endring_utsatt_skattefordel"))?,
     })
 }
 
@@ -620,6 +632,7 @@ fn les_balanse(b: &Yaml, felt: &str) -> Result<Balanse, KonfigFeil> {
     let (am, om) = ("eiendeler.anleggsmidler", "eiendeler.omloepmidler");
     let (ek, lg, kg) = ("egenkapital_og_gjeld.egenkapital", "egenkapital_og_gjeld.langsiktig_gjeld", "egenkapital_og_gjeld.kortsiktig_gjeld");
     Ok(Balanse {
+        utsatt_skattefordel: t(am, "utsatt_skattefordel")?,
         aksjer_i_datterselskap: t(am, "aksjer_i_datterselskap")?,
         investeringer_i_tilknyttet_selskap: t(am, "investeringer_i_tilknyttet_selskap")?,
         andre_aksjer: t(am, "andre_aksjer")?,

@@ -1399,8 +1399,8 @@ en: Ekorn does not recognise {felt} under aapningsbalanse in selskap.yaml, and h
 nb: Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år. Utbytte av overkurs fører ikke Ekorn.
 en: The dividend is not covered by retained equity in the last approved balance sheet (aksjeloven § 8-1), counting what has already been decided this year. Ekorn does not handle dividends paid out of share premium.
 
-nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41), eller det som er betalt på lånet i banken, er ikke fordelt på avdrag og renter («Lån i banken»). Avklar med regnskapsfører.
-en: The year cannot be closed: the distribution (dividend provided for, or decided during the year) is not covered (aksjeloven § 8-1; Ekorn does not handle dividends paid out of share premium), or net interest costs are above 5 million kroner, where the interest deduction may be limited (skatteloven § 6-41), or what was paid on the bank loan has not been split into instalments and interest ("Lån i banken"). Check with your accountant.
+nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41), eller det som er betalt på lånet i banken, er ikke fordelt på avdrag og renter («Lån i banken»), eller utsatt skattefordel er større enn 22 % av underskuddet til fremføring neste år («Utsatt skattefordel»). Avklar med regnskapsfører.
+en: The year cannot be closed: the distribution (dividend provided for, or decided during the year) is not covered (aksjeloven § 8-1; Ekorn does not handle dividends paid out of share premium), or net interest costs are above 5 million kroner, where the interest deduction may be limited (skatteloven § 6-41), or what was paid on the bank loan has not been split into instalments and interest ("Lån i banken"), or the deferred tax asset is larger than 22% of the loss carried forward to next year ("Utsatt skattefordel"). Check with your accountant.
 
 nb: Beløpet er større enn det som står på kontoen hos megleren. Kreditt hos megler fører ikke Ekorn.
 en: The amount is larger than the balance on the broker account. Ekorn does not handle credit with a broker.
@@ -1776,3 +1776,21 @@ en: "{rad}" under "Lån i banken" is {oppgitt}, but the remaining balance in the
 
 nb: «{rad}» under Lån i banken er {oppgitt}, men «{linje}» i balansen er {i_balansen}.
 en: "{rad}" under "Lån i banken" is {oppgitt}, but "{linje}" in the balance sheet is {i_balansen}.
+
+nb: Av skattekostnaden er {utsatt} nedgang i utsatt skattefordel, som ikke skal betales.
+en: Of the tax expense, {utsatt} is a decrease in the deferred tax asset, which is not to be paid.
+
+nb: Skattekostnaden er trukket ned med {utsatt} i økt utsatt skattefordel, som ikke er penger tilbake.
+en: The tax expense is reduced by {utsatt} for an increase in the deferred tax asset, which is not money back.
+
+nb: Utsatt skattefordel 01.01 er {fordel}, men 22 % av underskuddet til fremføring ({underskudd}) er {tak}. Ekorn fører bare utsatt skattefordel av underskudd til fremføring. Kommer den av andre forskjeller mellom regnskapet og skatten, er det utenfor det Ekorn kan føre.
+en: The deferred tax asset at 1 January is {fordel}, but 22% of the loss carried forward ({underskudd}) is {tak}. Ekorn only handles a deferred tax asset that comes from the loss carried forward. If it comes from other differences between the accounts and the tax return, that is outside what Ekorn can do.
+
+nb: Utsatt skattefordel 31.12 kan ikke være negativ. Utsatt skatt (gjeld) er utenfor det Ekorn kan føre.
+en: The deferred tax asset at 31 December can't be negative. Deferred tax (a liability) is outside what Ekorn can do.
+
+nb: «Beregnet skatt» ({beregnet}) pluss kildeskatt ({kildeskatt}) og endringen i utsatt skattefordel ({utsatt}), minus skatt som ikke kreves inn ({ikke_krevd}), skal være «Skattekostnad» ({kostnad}).
+en: "Beregnet skatt" ({beregnet}) plus the withholding tax ({kildeskatt}) and the change in the deferred tax asset ({utsatt}), minus the tax that won't be collected ({ikke_krevd}), should equal "Skattekostnad" ({kostnad}).
+
+nb: «Utsatt skattefordel 31.12» under Utsatt skattefordel er {oppgitt}, men «Utsatt skattefordel» i balansen er {i_balansen}.
+en: "Utsatt skattefordel 31.12" under Utsatt skattefordel is {oppgitt}, but "Utsatt skattefordel" in the balance sheet is {i_balansen}.

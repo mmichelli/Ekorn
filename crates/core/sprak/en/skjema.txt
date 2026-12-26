@@ -252,8 +252,8 @@ en: Save the company
 nb: Aksjekapitalen er satt til innskutt egenkapital, {inn}. Har selskapet overkursfond, er aksjekapitalen mindre: se Enhetsregisteret.
 en: The share capital is set to the paid-in equity, {inn}. If the company has a share premium reserve, the share capital is less: check the Brønnøysund Register Centre.
 
-nb: Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene. Sto aksjene til mindre enn de kostet, er de skrevet ned: skriv beløpet under «Skrevet ned».
-en: The shares under "Shares the company owns" come to {p}, but the fixed assets in the annual accounts were {a}. Check the costs and the years of purchase. If the shares stood at less than they cost, they have been written down: enter the amount under "Written down".
+nb: Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene. Sto aksjene til mindre enn de kostet, er de skrevet ned: skriv beløpet under «Skrevet ned». Står det utsatt skattefordel i balansen, hører den også til anleggsmidlene: skriv den i feltet for det.
+en: The shares under "Shares the company owns" come to {p}, but the fixed assets in the annual accounts were {a}. Check the costs and the years of purchase. If the shares stood at less than they cost, they have been written down: enter the amount under "Written down". If the balance sheet has a deferred tax asset, it is part of the fixed assets too: enter it in its own field.
 
 nb: Aksjonær {nr}
 en: Shareholder {nr}
@@ -413,3 +413,9 @@ en: Accrued interest is interest on the bank loan that was not yet due on 31.12.
 
 nb: Påløpte, ikke forfalte renter på lånet i banken
 en: Interest accrued and not yet due on the bank loan
+
+nb: Utsatt skattefordel (tomt hvis ingen)
+en: Deferred tax asset (empty if none)
+
+nb: Utsatt skattefordel kan ikke være mindre enn 0. Står det utsatt skatt under gjelden i balansen, er det utenfor det Ekorn kan føre.
+en: The deferred tax asset can't be less than 0. If the balance sheet has deferred tax under liabilities, that is outside what Ekorn can do.

@@ -37,7 +37,7 @@ MCHendelser ==
 \* Nystiftet selskap: aksjekapitalen står i banken. I sjekken av lån fra selskap har
 \* selskapet også lånt 1 av et annet selskap, så nedbetalingen kan treffe taket.
 MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-              nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, aksjekapital |-> 30,
+              nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0, aksjekapital |-> 30,
               overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> MCAndreLaan, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
               avsatt |-> 0, fremfoert |-> 0]
 
@@ -52,7 +52,7 @@ MCUtbytteHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 1, 10}]
 
 MCUtbytteAapning == [bank |-> 62, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, aksjekapital |-> 30,
+                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0, aksjekapital |-> 30,
                      overkurs |-> 10, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
                      avsatt |-> 10, fremfoert |-> 0]
 
@@ -70,7 +70,7 @@ MCMarkedHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
 MCMarkedAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                    nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 14, markedNed |-> 4, megler |-> 10, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                    nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 14, markedNed |-> 4, megler |-> 10, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
                     aksjekapital |-> 30,
                     overkurs |-> 0, annenEK |-> 10, laan |-> 0, andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0,
                     skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
@@ -87,7 +87,7 @@ MCFordringHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
 MCFordringAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
-                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
                       aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
                       andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
@@ -105,7 +105,7 @@ MCUtlaanHendelser ==
 
 MCUtlaanAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-> 0,
                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                    utlaanDatter |-> 10, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                    utlaanDatter |-> 10, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
                     aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
                     andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
@@ -123,7 +123,7 @@ MCSalgssumHendelser ==
 
 MCSalgssumAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
                       nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 10,
-                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
                       aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
                       andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
@@ -142,7 +142,7 @@ MCNedskrivningHendelser ==
 MCNedskrivningAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-> 14,
                           nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 4,
                           marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                          utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                          utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
                           aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
                           andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
@@ -158,7 +158,7 @@ MCKapitalHendelser ==
 MCKapitalAapning == [bank |-> 60, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
                      marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                     utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                     utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
                      aksjekapital |-> 30, overkurs |-> 10, annenEK |-> 10, laan |-> 10,
                      andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
@@ -174,7 +174,7 @@ MCOverkursHendelser ==
 MCOverkursAapning == [bank |-> 54, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
                       nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
                       marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
                       aksjekapital |-> 30, overkurs |-> 14, annenEK |-> 10, laan |-> 0,
                       andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
@@ -194,10 +194,30 @@ MCBanklaanHendelser ==
 MCBanklaanAapning == [bank |-> 51, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
                       nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
                       marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
                       aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
                       andreLaan |-> 0, banklaan |-> 10, paalopt |-> 1, lev |-> 0, skatt |-> 0,
                       avsatt |-> 0, fremfoert |-> 0]
+
+\* Utsatt skattefordel (MCSkattefordel.cfg). Selskapet har 100 i underskudd til
+\* fremføring og 22 i utsatt skattefordel. En kostnad øker underskuddet, og en
+\* renteinntekt bruker av det eller alt og mer til, så betalbar skatt oppstår.
+\* Skattefordelen kan settes ned, opp, til null og for høyt: et år kan ikke
+\* avsluttes med mer enn 22 % av underskuddet etter året.
+MCSkattefordelHendelser ==
+         [type : {"utsatt_skattefordel"}, belop : {0, 11, 22, 33}]
+    \cup [type : {"driftskostnad"}, belop : {50}]
+    \cup [type : {"renteinntekt"}, belop : {50, 150}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCSkattefordelAapning == [bank |-> 90, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+                          nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
+                          marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
+                          utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                          skattefordel |-> 22,
+                          aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 82, laan |-> 0,
+                          andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
+                          avsatt |-> 0, fremfoert |-> 100]
 
 MCInit == Init /\ steg = 0
 

@@ -53,6 +53,8 @@ aksjonaerer:
 # and the figures here are not used.
 aapningsbalanse:
   bankinnskudd: 45000                # bank deposit: the balance on 01.01
+  # utsatt_skattefordel: 0             # optional. Deferred tax asset in the balance sheet on
+                                     # 01.01, from the loss carried forward (at most 22% of it)
   overkursfond: 0                    # share premium: what the shareholders have paid in on top
                                      # of the share capital. 0 = none. If it is above 0,
                                      # innbetalt_overkurs must also be under selskap above:

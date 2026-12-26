@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 /// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
 pub const KRONE: i64 = 100;
 
-pub const KONTOER: [u16; 35] = [1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8920, 8960];
+pub const KONTOER: [u16; 37] = [1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8320, 8920, 8960];
 
 /// Netto rentekostnader over dette er utenfor modellen: da kan rentefradraget avskjæres
 /// (skatteloven § 6-41 fjerde ledd, terskelbeløpet for selskap som ikke er i konsern).
@@ -48,6 +48,8 @@ pub struct Aapning {
     pub utlaan_tilknyttet: i64,
     /// Lån til andre selskaper (konto 1390, andre langsiktige fordringer).
     pub utlaan_andre: i64,
+    /// Utsatt skattefordel av underskudd til fremføring (konto 1070).
+    pub skattefordel: i64,
     pub aksjekapital: i64,
     pub overkurs: i64,
     pub annen_ek: i64,
@@ -67,7 +69,7 @@ pub struct Aapning {
 impl Aapning {
     /// Sum eiendeler 01.01. Aksjer står til kostpris minus nedskrivningen.
     pub fn eiendeler(&self) -> i64 {
-        self.bank + self.megler + self.fordring + self.salgssum + self.marked - self.marked_ned + self.datter + self.tilknyttet + self.andre - self.ned_datter - self.ned_tilknyttet - self.ned_andre + self.utlaan_datter + self.utlaan_tilknyttet + self.utlaan_andre
+        self.bank + self.megler + self.fordring + self.salgssum + self.marked - self.marked_ned + self.datter + self.tilknyttet + self.andre - self.ned_datter - self.ned_tilknyttet - self.ned_andre + self.utlaan_datter + self.utlaan_tilknyttet + self.utlaan_andre + self.skattefordel
     }
 
     /// Sum egenkapital og gjeld 01.01.
@@ -104,6 +106,9 @@ pub struct Balanse {
     pub utlaan_datter: i64,
     pub utlaan_tilknyttet: i64,
     pub utlaan_andre: i64,
+    /// Utsatt skattefordel av underskudd til fremføring (konto 1070): 22 % av den delen av
+    /// underskuddet selskapet regner med å få brukt. Aldri mer enn 22 % av underskuddet.
+    pub skattefordel: i64,
     pub aksjekapital: i64,
     pub overkurs: i64,
     /// Inngående verdi fram til årsavslutningen.
@@ -149,6 +154,9 @@ pub struct Lopende {
     pub reversert: i64,
     /// Kildeskatt trukket i utlandet på utbytte. Skattekostnad, uten fradrag i norsk skatt.
     pub kildeskatt: i64,
+    /// Endringen i utsatt skattefordel i året (konto 8320): en nedgang er skattekostnad,
+    /// en økning er negativ skattekostnad.
+    pub utsatt: i64,
     /// Det aksjekapitalen er forhøyet med i året.
     pub forhoyet: i64,
     /// Innbetalt overkurs som er betalt tilbake til aksjonærene i året.
@@ -171,10 +179,13 @@ pub struct Fjor {
     pub skl_utbytte: i64,
     pub skl_inntekt: i64,
     pub anvendt: i64,
-    /// Årets skatt og kildeskatten, minus fjorårets skatt som ikke kreves inn. Kan være negativ.
+    /// Årets skatt, kildeskatten og endringen i utsatt skattefordel, minus fjorårets skatt som
+    /// ikke kreves inn. Kan være negativ.
     pub skattekostnad: i64,
     pub skatt_ikke_krevd: i64,
     pub kildeskatt: i64,
+    /// Endringen i utsatt skattefordel: positiv når fordelen er redusert.
+    pub utsatt: i64,
     pub aarsresultat: i64,
     pub vedtatt: i64,
     pub vedtatt_ubetalt: i64,
@@ -370,6 +381,10 @@ pub enum Hendelse {
     /// 100 kr (skattebetalingsforskriften § 10-4-1). Ingen banktransaksjon: skatteoppgjøret
     /// er bilaget.
     SkattIkkeKrevd { belop: i64 },
+    /// Utsatt skattefordel av underskudd til fremføring. `belop` er det fordelen skal stå med
+    /// 31.12. Endringen er skattekostnad: en nedgang er en kostnad, en økning en inntekt.
+    /// Ingen banktransaksjon, og skattepliktig inntekt endres ikke.
+    UtsattSkattefordel { belop: i64 },
     LeverandorBetalt { belop: i64 },
     /// Penger inn fra et annet selskap som lån.
     LaanFraSelskap { belop: i64 },
@@ -466,6 +481,7 @@ impl Hendelse {
             Self::SalgssumInnbetalt { .. } => "salgssum_innbetalt",
             Self::SkattBetalt { .. } => "skatt_betalt",
             Self::SkattIkkeKrevd { .. } => "skatt_ikke_krevd",
+            Self::UtsattSkattefordel { .. } => "utsatt_skattefordel",
             Self::LeverandorBetalt { .. } => "leverandor_betalt",
             Self::LaanFraSelskap { .. } => "laan_fra_selskap",
             Self::NedbetalingSelskapslaan { .. } => "nedbetaling_selskapslaan",
@@ -532,17 +548,23 @@ impl Hendelse {
             | Self::KildeskattMarked { belop }
             | Self::RenteMegler { belop }
             | Self::KostnadMegler { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::UtsattSkattefordel { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::UtsattSkattefordel { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
             _ => None,
         }
     }
+}
+
+/// 22 % av underskuddet til fremføring, rundet ned til hele kroner: det meste utsatt
+/// skattefordel kan stå med.
+pub fn skattefordel_av(underskudd: i64) -> i64 {
+    rund_ned(22 * underskudd, 100)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -596,11 +618,11 @@ pub(crate) struct SkattIOere {
 impl Tilstand {
     pub fn ny(a: &Aapning) -> Self {
         let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
-        for (konto, v) in [(1920, a.bank), (1300, a.datter - a.ned_datter), (1330, a.tilknyttet - a.ned_tilknyttet), (1350, a.andre - a.ned_andre), (1570, a.fordring), (1575, a.salgssum), (1320, a.utlaan_datter), (1340, a.utlaan_tilknyttet), (1390, a.utlaan_andre), (1810, a.marked - a.marked_ned), (1930, a.megler), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2220, -a.banklaan), (2950, -a.paalopt), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
+        for (konto, v) in [(1070, a.skattefordel), (1920, a.bank), (1300, a.datter - a.ned_datter), (1330, a.tilknyttet - a.ned_tilknyttet), (1350, a.andre - a.ned_andre), (1570, a.fordring), (1575, a.salgssum), (1320, a.utlaan_datter), (1340, a.utlaan_tilknyttet), (1390, a.utlaan_andre), (1810, a.marked - a.marked_ned), (1930, a.megler), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2220, -a.banklaan), (2950, -a.paalopt), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
             saldo.insert(konto, v);
         }
         Self {
-            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, ned_datter: a.ned_datter, ned_tilknyttet: a.ned_tilknyttet, ned_andre: a.ned_andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, salgssum: a.salgssum, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, banklaan: a.banklaan, terminer: 0, paalopt: a.paalopt, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
+            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, ned_datter: a.ned_datter, ned_tilknyttet: a.ned_tilknyttet, ned_andre: a.ned_andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, salgssum: a.salgssum, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, skattefordel: a.skattefordel, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, banklaan: a.banklaan, terminer: 0, paalopt: a.paalopt, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
             res: Lopende::default(),
             fremfoert: a.fremfoert,
             fri_ek_sist: a.annen_ek,
@@ -613,7 +635,7 @@ impl Tilstand {
     }
 
     pub fn eiendeler(&self) -> i64 {
-        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.salgssum + self.bal.datter + self.bal.tilknyttet + self.bal.andre - self.bal.ned_datter - self.bal.ned_tilknyttet - self.bal.ned_andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned + self.bal.terminer
+        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.salgssum + self.bal.datter + self.bal.tilknyttet + self.bal.andre - self.bal.ned_datter - self.bal.ned_tilknyttet - self.bal.ned_andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned + self.bal.terminer + self.bal.skattefordel
     }
 
     /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
@@ -623,9 +645,10 @@ impl Tilstand {
     }
 
     /// Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er betalt.
-    /// Skatt som ikke kreves inn, øker den, og kildeskatt reduserer den.
+    /// Skatt som ikke kreves inn, øker den, og kildeskatt og en nedgang i utsatt skattefordel
+    /// reduserer den.
     pub fn egenkapital(&self) -> i64 {
-        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() + self.res.ikke_krevd - self.res.kildeskatt - self.res.vedtatt
+        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() + self.res.ikke_krevd - self.res.kildeskatt - self.res.utsatt - self.res.vedtatt
     }
 
     pub fn gjeld(&self) -> i64 {
@@ -669,11 +692,17 @@ impl Tilstand {
         rund_ned(22 * if s > 0 { s - self.anvendt(u) } else { 0 }, 100)
     }
 
-    /// Skattekostnaden i resultatregnskapet: årets skatt og kildeskatt trukket i utlandet,
-    /// minus fjorårets skatt som ikke kreves inn. Permanente forskjeller: skattepliktig
-    /// inntekt endres ikke.
+    /// Skattekostnaden i resultatregnskapet: årets skatt, kildeskatt trukket i utlandet og
+    /// endringen i utsatt skattefordel, minus fjorårets skatt som ikke kreves inn. Permanente
+    /// forskjeller: skattepliktig inntekt endres ikke.
     pub(crate) fn sum_skattekostnad(&self, u: i64) -> i64 {
-        self.skattekostnad(u) + self.res.kildeskatt - self.res.ikke_krevd
+        self.skattekostnad(u) + self.res.kildeskatt - self.res.ikke_krevd + self.res.utsatt
+    }
+
+    /// Underskuddet til fremføring etter året, uten øre.
+    pub(crate) fn underskudd_neste(&self, u: i64) -> i64 {
+        let s = self.skl_inntekt(u);
+        self.fremfoert_kroner() - if s < 0 { s } else { self.anvendt(u) }
     }
 
     pub(crate) fn aarsresultat(&self, u: i64) -> i64 {
@@ -711,6 +740,7 @@ impl Tilstand {
             SalgssumInnbetalt { belop } => vec![vec![(1920, belop), (1575, -belop)]],
             SkattBetalt { belop } => vec![vec![(2500, belop), (1920, -belop)]],
             SkattIkkeKrevd { belop } => vec![vec![(2500, belop), (8300, -belop)]],
+            UtsattSkattefordel { belop } => vec![vec![(8320, self.bal.skattefordel - belop), (1070, belop - self.bal.skattefordel)]],
             LeverandorBetalt { belop } => vec![vec![(2400, belop), (1920, -belop)]],
             LaanFraSelskap { belop } => vec![vec![(1920, belop), (2290, -belop)]],
             NedbetalingSelskapslaan { belop } => vec![vec![(2290, belop), (1920, -belop)]],
@@ -933,6 +963,16 @@ impl Tilstand {
                 bal.skatt -= belop;
                 res.ikke_krevd += belop;
             }
+            // Endringen i utsatt skattefordel er skattekostnad (regnskapsloven § 6-1): hele
+            // nedgangen er en kostnad, hele økningen en inntekt. Om beløpet har dekning i
+            // underskuddet, avgjøres når året avsluttes og underskuddet er kjent.
+            UtsattSkattefordel { belop } => {
+                if belop < 0 || belop == bal.skattefordel {
+                    return None;
+                }
+                res.utsatt += bal.skattefordel - belop;
+                bal.skattefordel = belop;
+            }
             LeverandorBetalt { belop } => {
                 if belop > bal.lev {
                     return None;
@@ -1130,6 +1170,11 @@ impl Tilstand {
                 if self.res.rente - self.res.fin - self.res.rente_konsern > RENTETERSKEL {
                     return None;
                 }
+                // Utsatt skattefordel er aldri større enn 22 % av underskuddet til fremføring
+                // etter året: modellen har ingen andre forskjeller den kan komme av.
+                if self.bal.skattefordel * 100 > 22 * self.underskudd_neste(u) {
+                    return None;
+                }
                 let skatt = self.skattekostnad(u);
                 let ny_ek = self.bal.annen_ek + self.aarsresultat(u) - avsetning - self.res.vedtatt;
                 // Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1). En avsetning dekkes
@@ -1157,6 +1202,7 @@ impl Tilstand {
                     skattekostnad: self.sum_skattekostnad(u),
                     skatt_ikke_krevd: self.res.ikke_krevd,
                     kildeskatt: self.res.kildeskatt,
+                    utsatt: self.res.utsatt,
                     aarsresultat: self.aarsresultat(u),
                     vedtatt: self.res.vedtatt,
                     vedtatt_ubetalt: self.res.vedtatt_ubetalt,
@@ -1164,7 +1210,7 @@ impl Tilstand {
                     tilbakebetalt: self.res.tilbakebetalt,
                     avsetning,
                 };
-                t.fremfoert = self.fremfoert_kroner() - if s < 0 { s } else { self.anvendt(u) };
+                t.fremfoert = self.underskudd_neste(u);
                 t.fri_ek_sist = ny_ek;
                 t.bal.annen_ek = ny_ek;
                 t.bal.lev += u;
@@ -1201,6 +1247,7 @@ impl Tilstand {
         let (b, r, f, s) = (&self.bal, &self.res, &self.fjor, &self.saldo);
         let sum = |m: &Saldo, fra: u16| m.iter().filter(|(k, _)| **k >= fra).map(|(_, v)| v).sum::<i64>();
         let hovedbok = s[&1920] == b.bank
+            && s[&1070] == b.skattefordel
             && s[&1300] == b.datter - b.ned_datter
             && s[&1330] == b.tilknyttet - b.ned_tilknyttet
             && s[&1350] == b.andre - b.ned_andre
@@ -1233,23 +1280,25 @@ impl Tilstand {
             && -s[&8079] == r.reversert
             && s[&8115] == r.nedskrevet
             && s[&8300] == r.kildeskatt - r.ikke_krevd
+            && s[&8320] == r.utsatt
             && s[&8920] == 0
             && s[&8960] == 0;
-        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] == f.skattekostnad && self.ub[&8920] == f.avsetning && self.ub[&7790] == f.drift);
+        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] + self.ub[&8320] == f.skattekostnad && self.ub[&8320] == f.utsatt && self.ub[&8920] == f.avsetning && self.ub[&7790] == f.drift);
         [
             ("Proevebalanse", sum(s, 0) == 0),
             ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
             ("HovedbokStemmer", hovedbok),
-            ("IngenNegativePoster", b.laan >= 0 && b.andre_laan >= 0 && b.banklaan >= 0 && b.terminer >= 0 && b.paalopt >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && b.salgssum >= 0 && b.utlaan_datter >= 0 && b.utlaan_tilknyttet >= 0 && b.utlaan_andre >= 0 && self.fremfoert >= 0),
+            ("IngenNegativePoster", b.skattefordel >= 0 && b.laan >= 0 && b.andre_laan >= 0 && b.banklaan >= 0 && b.terminer >= 0 && b.paalopt >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && b.salgssum >= 0 && b.utlaan_datter >= 0 && b.utlaan_tilknyttet >= 0 && b.utlaan_andre >= 0 && self.fremfoert >= 0),
             ("MarkedTilLavesteVerdi", b.marked_ned >= 0 && b.marked_ned <= b.marked),
             ("EierposterHoeystTilKostpris", b.ned_datter >= 0 && b.ned_datter <= b.datter && b.ned_tilknyttet >= 0 && b.ned_tilknyttet <= b.tilknyttet && b.ned_andre >= 0 && b.ned_andre <= b.andre),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
             ("UtdelingHarDekning", (f.avsetning <= 0 || self.fri_ek_sist >= 0) && ((f.vedtatt <= 0 && f.tilbakebetalt <= 0) || b.overkurs + self.fri_ek_sist >= 0)),
-            ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt <= 0 || self.fremfoert == 0),
-            ("SkattKreverInntekt", f.skattekostnad - f.kildeskatt <= 0 || f.skl_inntekt > f.anvendt),
+            ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt - f.utsatt <= 0 || self.fremfoert == 0),
+            ("SkattKreverInntekt", f.skattekostnad - f.kildeskatt - f.utsatt <= 0 || f.skl_inntekt > f.anvendt),
             ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),
             ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.skatt_ib && self.skatt_ib < 100 * KRONE)),
             ("AvsluttetAarErDisponert", disponert),
+            ("SkattefordelDekketAvUnderskudd", self.aar_nr == 0 || self.ub[&1070] * 100 <= 22 * self.fremfoert),
             ("BanklaanFordeltVedAarsslutt", self.aar_nr == 0 || (self.ub[&1580] == 0 && (self.ub[&2220] != 0 || self.ub[&2950] == 0))),
         ]
         .into_iter()
@@ -1261,6 +1310,7 @@ impl Tilstand {
     pub fn beregnet(&self) -> Vec<(&'static str, i64)> {
         let (b, f) = (&self.bal, &self.fjor);
         vec![
+            ("utsatt_skattefordel", b.skattefordel),
             ("bankinnskudd", b.bank),
             ("aksjer_i_datterselskap", b.datter - b.ned_datter),
             ("investeringer_i_tilknyttet_selskap", b.tilknyttet - b.ned_tilknyttet),
@@ -1296,6 +1346,7 @@ impl Tilstand {
             ("skattekostnad", f.skattekostnad),
             ("skatt_ikke_krevd", f.skatt_ikke_krevd),
             ("kildeskatt", f.kildeskatt),
+            ("endring_utsatt_skatt", f.utsatt),
             ("aarsresultat", f.aarsresultat),
             ("skattepliktig_utbytte", f.skl_utbytte),
             ("skattepliktig_inntekt_foer_fradrag", f.skl_inntekt),

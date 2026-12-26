@@ -241,6 +241,31 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Hele lånet står som langsiktig gjeld, også det som forfaller det neste året (regnskapsloven
   § 5-13 tredje ledd lar det stå slik), og flere lån i banker står samlet på én linje.
 
+### Utsatt skattefordel
+
+- **Ny regel i bokføringsmodellen: utsatt skattefordel av underskudd til fremføring kan stå i
+  balansen.** Tidligere gikk ikke åpningsbalansen opp for et selskap der en regnskapsfører hadde
+  balanseført den. Ved årets slutt velger eieren om den skal følge underskuddet (22 % av
+  underskuddet til fremføring neste år, rundet ned til hele kroner), stå som den er, eller føres ut
+  av balansen. Endringen er skattekostnad, som kan bli negativ (regnskapsloven § 4-2), og rører
+  verken skattepliktig inntekt, betalbar skatt eller underskuddet. Skattefordelen er aldri større
+  enn 22 % av underskuddet til fremføring neste år. Regelen står i tabellen, i `tla/Ekorn.tla`
+  (`UtsattSkattefordel`, med egenskapene `SkattefordelDekketAvUnderskudd` og
+  `UtsattSkattErSkattekostnad`) og i `modell.rs`, og er modellsjekket (`tla/MCSkattefordel.cfg`).
+- Ekorn balansefører ikke en skattefordel selskapet ikke hadde fra før. Utsatt skatt (gjeld) og
+  utsatt skattefordel av andre forskjeller enn underskudd til fremføring stopper året.
+- Veiviseren forklarer at skattefordelen er en eiendel bare så lenge selskapet venter skattepliktig
+  overskudd å bruke underskuddet mot, og sier ved utbyttet hvor mye av egenkapitalen den er.
+- `selskap.yaml` har et nytt valgfritt felt under `aapningsbalanse`, `utsatt_skattefordel`, og
+  selskapsskjemaet har felt for det. `regnskap.md` har en ny linje øverst blant eiendelene, en ny
+  seksjon, «Utsatt skattefordel», en rad under «Skattemessig» og en note. `config.yaml` har
+  `utsatt_skattefordel` under anleggsmidlene og `endring_utsatt_skattefordel` under resultatet. De
+  står der bare når selskapet har eller hadde utsatt skattefordel.
+- Skattefordelen følger med til skattemeldingen (kode 1070, og endringen på 8321 eller 8322 ved
+  siden av betalbar skatt på 8300), til årsregnskapet (utsatt skattefordel under immaterielle
+  eiendeler) og til SAF-T (kontoene 1070 og 8320).
+- En lås har én linje til i utgående balanse, `utsatt_skattefordel`.
+
 ### Salgssum selskapet har til gode
 
 - **Ny regel i bokføringsmodellen: aksjer som er solgt uten at hele salgssummen er betalt 31.12,
