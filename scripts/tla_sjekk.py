@@ -52,6 +52,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     1350: ("Andre aksjer", "balanseverdiForAnleggsmiddel", "1350"),
     1390: ("Andre langsiktige fordringer", "balanseverdiForAnleggsmiddel", "1390"),
     1570: ("Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
+    1575: ("Salgssum til gode", "balanseverdiForOmloepsmiddel", "1570"),
     1810: ("Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     1920: ("Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
     1930: ("Innskudd hos megler", "balanseverdiForOmloepsmiddel", "1920"),
@@ -93,7 +94,8 @@ BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "u
                  "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
                  "rente_megler", "kostnad_megler", "fordring_innbetalt", "laan_gitt",
-                 "utlaan_nedbetalt", "renter_utlaan"}
+                 "utlaan_nedbetalt", "renter_utlaan", "salg_delvis_betalt",
+                 "salgssum_innbetalt"}
 # Lån selskapet har gitt et annet selskap: forholdet til låntakeren slik det står i
 # betegnelsene og under «Lån til selskap», kategorien i modellen, linjen i balansen og
 # feltet i åpningsbalansen.
@@ -121,6 +123,9 @@ HVORFOR = {
     "utlaan_nedbetalt": "Nedbetalingen er større enn det selskapet har lånt ut på den linjen "
                         "i balansen.",
     "salg": "Kostprisen som går ut er større enn det som står på balanselinjen.",
+    "salg_paa_kreditt": "Kostprisen som går ut er større enn det som står på balanselinjen.",
+    "salg_delvis_betalt": "Kostprisen som går ut er større enn det som står på balanselinjen.",
+    "salgssum_innbetalt": "Innbetalingen er større enn salgssummen selskapet har til gode.",
     "skatt_betalt": "Betalingen er større enn betalbar skatt i balansen.",
     "skatt_ikke_krevd": "Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke "
                         "inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som "
@@ -344,11 +349,19 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "marked": tall(r["boers"], 1, "kostpris 01.01") or 0,
             "markedNed": tall(r["boers"], 1, "nedskrevet 01.01") or 0,
             "megler": fjor["innskudd_hos_megler"] or 0,
+            # Utbytte til gode og salgssum til gode står på samme linje i balansen.
+            # Delingen står under «Fordringer».
+            "salgssum": tall(r["fordringer"], 1, "salgssum til gode 01.01") or 0,
             "fordring": fjor["kortsiktige_fordringer"] or 0,
             "utlaanDatter": fjor["laan_til_foretak_i_samme_konsern"] or 0,
             "utlaanTilknyttet": fjor["laan_til_tilknyttet_selskap"] or 0,
             "utlaanAndre": fjor["andre_langsiktige_fordringer"] or 0,
         }
+        if aap["salgssum"] < 0 or aap["salgssum"] > aap["fordring"]:
+            raise Feil(f"«Salgssum til gode 01.01» under Fordringer er "
+                       f"{aap['salgssum'] / ORE:g} kr, men «Kortsiktige fordringer» i "
+                       f"åpningsbalansen er {aap['fordring'] / ORE:g} kr.")
+        aap["fordring"] -= aap["salgssum"]
     else:
         if not selskap:
             raise Feil("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml "
@@ -371,6 +384,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "markedNed": sum(kr(p.get("nedskrevet")) for p in selskap.get("boersnoterte_aksjer") or []),
             "megler": kr(a.get("innskudd_hos_megler")),
             "fordring": kr(a.get("utbytte_til_gode")),
+            "salgssum": kr(a.get("salgssum_til_gode")),
             "utlaanDatter": kr(a.get("laan_til_foretak_i_samme_konsern")),
             "utlaanTilknyttet": kr(a.get("laan_til_tilknyttet_selskap")),
             "utlaanAndre": kr(a.get("andre_langsiktige_fordringer")),
@@ -445,6 +459,9 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return {"type": "laan_fra_selskap" if inn else "nedbetaling_selskapslaan", "belop": b}
     if "lån fra aksjonær" in k:
         return {"type": "innskudd_eier" if inn else "nedbetaling_laan", "belop": b}
+    # Salgssum selskapet hadde til gode er oppgjør for et salg som alt er ført.
+    if "salgssum selskapet hadde til gode" in k:
+        return krev(True, "salgssum_innbetalt")
     if "hadde til gode" in k:
         return krev(True, "fordring_innbetalt")
     if "utbytte fra" in k:
@@ -466,6 +483,16 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
             return {"type": "kjop", "belop": b, "kategori": slag}
         m = re.search(r"kostpris\s*:?\s*(-?[\d\s\u00a0.,]*\d)", klass, re.IGNORECASE)
         kost = til_ore(m.group(1)) if m else None
+        # En del av salgssummen kan stå til gode: «til gode 20000» etter kostprisen.
+        if "til gode" in k:
+            m = re.search(r"til gode\s*:?\s*(-?[\d\s\u00a0.,]*\d)", klass, re.IGNORECASE)
+            til_gode = til_ore(m.group(1)) if m else None
+            if not kost or not til_gode:
+                raise Feil(f"Salget «{beskrivelse}» mangler kostpris eller det som står til "
+                           "gode. Skriv dem i «Klassifisert som», f.eks. «Salg av eierpost "
+                           "(andre aksjer, kostpris 50000, til gode 20000)».")
+            return {"type": "salg_delvis_betalt", "belop": b, "tilGode": til_gode,
+                    "kost": kost, "kategori": slag}
         if not kost:
             raise Feil(f"Salget «{beskrivelse}» mangler kostpris. Skriv den i «Klassifisert "
                        "som», f.eks. «Salg av eierpost (andre aksjer, kostpris 50000)».")
@@ -573,6 +600,25 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                           "dato": f"{aar}-12-31", "beskrivelse": rd[0],
                           "bilag": "Protokollen fra generalforsamlingen i selskapet som "
                                    "vedtok utbyttet"})
+    # Aksjer som er solgt uten at noe av salgssummen er betalt, er ikke en banklinje. Salget
+    # står under «Fordringer», med slaget eierpost og kostprisen.
+    for rd in r["fordringer"]:
+        if not rd or not norm(rd[0]).startswith(SOLGT_RAD):
+            continue
+        salgssum = til_ore(rd[1]) if len(rd) > 1 else None
+        if not salgssum:
+            continue
+        i_parentes = norm(rd[0])[norm(rd[0]).rfind("("):] if "(" in rd[0] else ""
+        m = re.search(r"kostpris\s*:?\s*([\d\s\u00a0.,]*\d)", i_parentes)
+        kost = til_ore(m.group(1)) if m else None
+        if not kost:
+            raise Feil(f"«{rd[0]}» under Fordringer mangler kostprisen. "
+                       "Skriv den slik: (andre aksjer, kostpris 50000).")
+        slag = ("datter" if "datter" in i_parentes else
+                "tilknyttet" if "tilknyttet" in i_parentes else "andre")
+        hendelser.append({"type": "salg_paa_kreditt", "belop": salgssum, "kost": kost,
+                          "kategori": slag, "dato": f"{aar}-12-31", "beskrivelse": rd[0],
+                          "bilag": "Avtalen om salget av aksjene"})
     # Utbytte vedtatt i året som ikke er betalt, er ikke en banklinje. Det står under «Utbytte».
     utbytte = tall(r["utbytte"], 1, VEDTATT_UBETALT)
     if utbytte:
@@ -590,6 +636,8 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
 
 # Radene under «Fordringer» for utbytte en eierpost har vedtatt i året og ikke betalt.
 TIL_GODE_RAD = "vedtatt og ikke betalt 31.12"
+# Raden under «Fordringer» for aksjer solgt i året uten at noe av salgssummen er betalt.
+SOLGT_RAD = "solgt og ikke betalt 31.12"
 
 
 def skatt_ikke_krevd(r: dict) -> int | None:
@@ -645,6 +693,8 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
          aap["andreLaan"]),
         ("Utbytte til gode 01.01", tall(r["fordringer"], 1, "utbytte til gode 01.01"),
          aap["fordring"]),
+        ("Salgssum til gode 01.01", tall(r["fordringer"], 1, "salgssum til gode 01.01"),
+         aap["salgssum"]),
         ("Markedsbaserte aksjer 01.01", tall(r["balanse"], 2, "markedsbaserte aksjer"),
          aap["marked"] - aap["markedNed"]),
         ("Innskudd hos megler 01.01", tall(r["boers"], 1, "innskudd hos megler 01.01"),
@@ -666,12 +716,18 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
             if ut_ != i_balansen:
                 avvik.append(f"«Lån til {slag} 31.12» er {kr(ut_)}, men «{linje.capitalize()}» "
                              f"i balansen er {kr(i_balansen)}.")
+    # Det selskapet har til gode 31.12 er det samme under «Fordringer» som i balansen.
     til_gode = tall(r["fordringer"], 1, "utbytte til gode 31.12")
-    if til_gode is not None:
-        i_balansen = tall(r["balanse"], 1, "kortsiktige fordringer") or 0
-        if til_gode != i_balansen:
-            avvik.append(f"«Utbytte til gode 31.12» er {kr(til_gode)}, men «Kortsiktige "
-                         f"fordringer» i balansen er {kr(i_balansen)}.")
+    salgssum = tall(r["fordringer"], 1, "salgssum til gode 31.12")
+    i_balansen = tall(r["balanse"], 1, "kortsiktige fordringer") or 0
+    if salgssum is not None:
+        if (til_gode or 0) + salgssum != i_balansen:
+            avvik.append(f"«Utbytte til gode 31.12» ({kr(til_gode or 0)}) og «Salgssum til gode "
+                         f"31.12» ({kr(salgssum)}) er {kr((til_gode or 0) + salgssum)} til "
+                         f"sammen, men «Kortsiktige fordringer» i balansen er {kr(i_balansen)}.")
+    elif til_gode is not None and til_gode != i_balansen:
+        avvik.append(f"«Utbytte til gode 31.12» er {kr(til_gode)}, men «Kortsiktige "
+                     f"fordringer» i balansen er {kr(i_balansen)}.")
     beregnet_skatt = tall(r["skatt"], 1, "beregnet skatt")
     skattekostnad = tall(r["resultat"], 1, "skattekostnad")
     ikke_krevd = skatt_ikke_krevd(r) or 0
@@ -701,7 +757,8 @@ def tla_verdi(v) -> str:
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-MODELLFELT = ("type", "belop", "andel", "kost", "nedskrevet", "kategori", "ubetalt", "avsetning")
+MODELLFELT = ("type", "belop", "tilGode", "andel", "kost", "nedskrevet", "kategori", "ubetalt",
+              "avsetning")
 
 
 def tla_record(d: dict, felt=None) -> str:

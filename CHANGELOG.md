@@ -139,9 +139,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   `utbytte_til_gode`, for det første året i Ekorn.
 - Fordringen følger med til det som sendes inn: «Andre fordringer» i årsregnskapet, kode 1570 i
   næringsspesifikasjonen, og formuen i skattemeldingen.
-- Utenfor fortsatt: tap på fordringen, en salgssum som ikke er betalt, lån til andre, utbytte til
-  gode på aksjer hos megleren, og et utbytte til gode fra et selskap dere eier over 90 % av i et år
-  der aksjer i et datterselskap er solgt.
+- Utenfor fortsatt: tap på fordringen, utbytte til gode på aksjer hos megleren, og et utbytte til
+  gode fra et selskap dere eier over 90 % av i et år der aksjer i et datterselskap er solgt.
 
 ### Lån til andre selskaper
 
@@ -180,6 +179,30 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Utenfor fortsatt: kortsiktige lån til andre, lån til aksjonærer og deres nærstående, nedskrivning
   av et lån, og feltet for samlede fordringer på foretak i samme konsern i notene til årsregnskapet
   (regnskapsloven § 7-36). Beløpene står på egne linjer i balansen.
+
+### Salgssum selskapet har til gode
+
+- **Ny regel i bokføringsmodellen: aksjer som er solgt uten at hele salgssummen er betalt 31.12,
+  føres det året de ble solgt.** Kostprisen går ut av balansen, gevinsten eller tapet regnes mot
+  hele salgssummen, og det kjøperen skylder, står som «Kortsiktige fordringer» (konto 1575 i
+  hovedboken). Betalingen senere reduserer fordringen og er ikke en ny gevinst. Før stoppet året.
+  Regelen står i tabellen, i `tla/Ekorn.tla` (`SalgPaaKreditt`, `SalgDelvisBetalt` og
+  `SalgssumInnbetalt`, med egenskapene `SalgssumKommerAvSalg` og `InnbetaltSalgssumErIkkeInntekt`)
+  og i `modell.rs`, og er modellsjekket (`tla/MCSalgssum.cfg`).
+- Veiviseren har et nytt felt på linjen for oppgjør av solgte aksjer: det kjøperen skyldte etter
+  betalingen. Er ingenting betalt i året, står salget ikke i bankeksporten, og veiviseren spør om
+  det til slutt: selskapet, kostprisen og salgssummen. Salgsavtalen er da påkrevd bilag. En
+  innbetaling året etter føres aldri av seg selv: Ekorn spør om den er betalingen fra kjøperen.
+- **Året stopper** når kjøperen er en aksjonær, noen i en aksjonærs nære familie, et selskap de har
+  bestemmende innflytelse over eller et selskap i samme konsern (aksjeloven § 8-7 og skatteloven
+  § 10-11), når noe av salgssummen forfaller senere enn ett år etter 31.12 eller har renter, når
+  prisen avhenger av noe som skjer senere, og når det er usikkert om kjøperen betaler
+  (regnskapsloven § 5-2).
+- `selskap.yaml` har et nytt valgfritt felt under `aapningsbalanse`, `salgssum_til_gode`, for en
+  salgssum selskapet hadde til gode 01.01. `regnskap.md` viser salgssummen under «Fordringer», og
+  kontrollen krever at seksjonen stemmer med balansen og åpningsbalansen.
+- Salgssummen følger med til det som sendes inn på samme linjer som utbytte til gode: «Andre
+  fordringer» i årsregnskapet, kode 1570 i næringsspesifikasjonen, og formuen i skattemeldingen.
 
 ### Aksjefond
 

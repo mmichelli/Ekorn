@@ -874,3 +874,101 @@ fn renter_paa_utlaan_teller_i_netto_rentekostnader() {
     let under = steg(&over, H::RenterUtlaan { belop: 200_000_000, kategori: Kategori::Datter });
     assert!(under.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 0 }).is_some());
 }
+
+/// Aksjer som er solgt uten at salgssummen er betalt per 31.12: salget er gjennomført når
+/// eiendomsretten er gått over (skatteloven § 9-2), så kostprisen går ut og gevinsten eller tapet
+/// føres i salgsåret. Det kjøperen skylder, er en fordring. Betalingen er ikke en ny inntekt.
+#[test]
+fn salgssum_til_gode_gir_gevinsten_i_salgsaaret() {
+    let t = kjor(&[H::SalgPaaKreditt { belop: 6_000_000, kost: 5_000_000, kategori: Kategori::Andre }]);
+    assert_eq!((t.bal.bank, t.bal.salgssum, t.bal.andre, t.res.gevinst, t.res.tap), (4_500_000, 6_000_000, 0, 1_000_000, 0));
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&slutt, "kortsiktige_fordringer"), 6_000_000);
+    assert_eq!(tall(&slutt, "gevinst_ved_realisasjon_av_aksjer"), 1_000_000);
+    assert_eq!(tall(&slutt, "andre_aksjer"), 0);
+    assert_eq!(tall(&slutt, "skattekostnad"), 0);
+    assert_eq!(tall(&slutt, "sum_eiendeler"), tall(&slutt, "sum_egenkapital_og_gjeld"));
+    let betalt = steg(&slutt, H::SalgssumInnbetalt { belop: 6_000_000 });
+    assert_eq!((betalt.bal.bank, betalt.bal.salgssum, betalt.res.gevinst), (10_500_000, 0, 0));
+    let aaret_etter = steg(&betalt, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((tall(&aaret_etter, "kortsiktige_fordringer"), tall(&aaret_etter, "gevinst_ved_realisasjon_av_aksjer")), (0, 0));
+}
+
+/// Et tap føres på samme måte, og en del av posten kan være solgt.
+#[test]
+fn salgssum_til_gode_kan_gi_tap_og_gjelde_en_del_av_posten() {
+    let t = kjor(&[H::SalgPaaKreditt { belop: 2_000_000, kost: 2_500_000, kategori: Kategori::Andre }]);
+    assert_eq!((t.bal.salgssum, t.bal.andre, t.res.gevinst, t.res.tap), (2_000_000, 2_500_000, 0, 500_000));
+    // Utbytte til gode og salgssum til gode står på hver sin konto, og på samme linje i balansen.
+    let begge = steg(&t, H::UtbytteTilGode { belop: 300_000, andel: 1000 });
+    assert_eq!((begge.bal.fordring, begge.bal.salgssum), (300_000, 2_000_000));
+    let slutt = steg(&begge, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&slutt, "kortsiktige_fordringer"), 2_300_000);
+    // Betalingen av det ene reduserer ikke det andre.
+    assert!(slutt.utfoer(&H::FordringInnbetalt { belop: 300_001 }).is_none());
+    assert!(slutt.utfoer(&H::SalgssumInnbetalt { belop: 2_000_001 }).is_none());
+}
+
+#[test]
+fn salgssum_til_gode_har_vakter() {
+    let ny = Tilstand::ny(&aapning());
+    for (belop, kost) in [(0, 1_000_000), (-1, 1_000_000), (1_000_000, 0), (1_000_000, -1), (1_000_000, 5_000_001)] {
+        assert!(ny.utfoer(&H::SalgPaaKreditt { belop, kost, kategori: Kategori::Andre }).is_none(), "{belop} {kost}");
+    }
+    // Selskapet eier ingen aksjer i datterselskap.
+    assert!(ny.utfoer(&H::SalgPaaKreditt { belop: 100, kost: 100, kategori: Kategori::Datter }).is_none());
+    // Uten salgssum til gode er det ingenting å betale inn.
+    assert!(ny.utfoer(&H::SalgssumInnbetalt { belop: 100 }).is_none());
+    let t = kjor(&[H::SalgPaaKreditt { belop: 1_000_000, kost: 400_000, kategori: Kategori::Andre }]);
+    for belop in [0, -1, 1_000_001] {
+        assert!(t.utfoer(&H::SalgssumInnbetalt { belop }).is_none(), "{belop}");
+    }
+    // En del kan komme først, resten senere.
+    let del = steg(&t, H::SalgssumInnbetalt { belop: 400_000 });
+    assert_eq!((del.bal.bank, del.bal.salgssum), (4_900_000, 600_000));
+    assert!(del.utfoer(&H::SalgssumInnbetalt { belop: 600_001 }).is_none());
+}
+
+/// En salgssum til gode fra før står i åpningsbalansen.
+#[test]
+fn salgssum_til_gode_i_aapningsbalansen() {
+    let a = Aapning { salgssum: 500_000, annen_ek: 2_000_000, ..aapning() };
+    assert_eq!(a.eiendeler(), a.egenkapital_og_gjeld());
+    let t = Tilstand::ny(&a);
+    assert_eq!(t.brutt_invariant(), None);
+    let betalt = steg(&t, H::SalgssumInnbetalt { belop: 500_000 });
+    assert_eq!((betalt.bal.bank, betalt.bal.salgssum), (5_000_000, 0));
+}
+
+/// En del av salgssummen er betalt i salgsåret, og resten står til gode: hele gevinsten føres
+/// i salgsåret, på én linje.
+#[test]
+fn salg_der_en_del_er_betalt_foerer_hele_gevinsten_i_salgsaaret() {
+    let t = kjor(&[H::SalgDelvisBetalt { belop: 2_000_000, til_gode: 4_000_000, kost: 5_000_000, kategori: Kategori::Andre }]);
+    assert_eq!((t.bal.bank, t.bal.salgssum, t.bal.andre, t.res.gevinst, t.res.tap), (6_500_000, 4_000_000, 0, 1_000_000, 0));
+    // Det som kommer senere samme år, reduserer det selskapet har til gode.
+    let del = steg(&t, H::SalgssumInnbetalt { belop: 1_000_000 });
+    let slutt = steg(&del, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((tall(&slutt, "kortsiktige_fordringer"), tall(&slutt, "bankinnskudd")), (3_000_000, 7_500_000));
+    assert_eq!((tall(&slutt, "gevinst_ved_realisasjon_av_aksjer"), tall(&slutt, "tap_ved_realisasjon_av_aksjer")), (1_000_000, 0));
+    assert_eq!(tall(&slutt, "sum_eiendeler"), tall(&slutt, "sum_egenkapital_og_gjeld"));
+    // Et tap regnes av hele salgssummen, ikke av det som er betalt.
+    let tap = kjor(&[H::SalgDelvisBetalt { belop: 1_000_000, til_gode: 3_000_000, kost: 5_000_000, kategori: Kategori::Andre }]);
+    assert_eq!((tap.res.gevinst, tap.res.tap), (0, 1_000_000));
+    let ny = Tilstand::ny(&aapning());
+    for (belop, til_gode, kost) in [(0, 100, 100), (100, 0, 100), (100, -1, 100), (100, 100, 0), (100, 100, 5_000_001)] {
+        assert!(ny.utfoer(&H::SalgDelvisBetalt { belop, til_gode, kost, kategori: Kategori::Andre }).is_none(), "{belop} {til_gode} {kost}");
+    }
+}
+
+#[test]
+fn klassifisering_av_salg_med_salgssum_til_gode() {
+    let k = |b, klass| klassifiser(b, klass, "x", None);
+    assert_eq!(k(2_000_000, "Salg av eierpost (andre aksjer, kostpris 50000, til gode 40000)").unwrap(), H::SalgDelvisBetalt { belop: 2_000_000, til_gode: 4_000_000, kost: 5_000_000, kategori: Kategori::Andre });
+    assert_eq!(k(100, "Salg av eierpost (datterselskap, kostpris 1, til gode 2,50)").unwrap(), H::SalgDelvisBetalt { belop: 100, til_gode: 250, kost: 100, kategori: Kategori::Datter });
+    assert_eq!(k(4_000_000, "Salgssum selskapet hadde til gode").unwrap(), H::SalgssumInnbetalt { belop: 4_000_000 });
+    // Utbytte selskapet hadde til gode er noe annet.
+    assert_eq!(k(100, "Utbytte selskapet hadde til gode").unwrap(), H::FordringInnbetalt { belop: 100 });
+    assert!(k(-100, "Salgssum selskapet hadde til gode").is_err());
+    assert!(k(100, "Salg av eierpost (andre aksjer, kostpris 50000, til gode)").is_err());
+}

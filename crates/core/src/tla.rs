@@ -21,7 +21,12 @@ pub fn hendelse(h: &Hendelse) -> String {
     match *h {
         UtbytteMottatt { andel, .. } | UtbytteTilGode { andel, .. } => par.push(("andel", andel.to_string())),
         Kjop { kategori, .. } | LaanGitt { kategori, .. } | UtlaanNedbetalt { kategori, .. } | RenterUtlaan { kategori, .. } | RenterLagtTilUtlaan { kategori, .. } => par.push(("kategori", format!("\"{}\"", kategori.navn()))),
-        Salg { kost, kategori, .. } => {
+        Salg { kost, kategori, .. } | SalgPaaKreditt { kost, kategori, .. } => {
+            par.push(("kost", kost.to_string()));
+            par.push(("kategori", format!("\"{}\"", kategori.navn())));
+        }
+        SalgDelvisBetalt { til_gode, kost, kategori, .. } => {
+            par.push(("tilGode", til_gode.to_string()));
             par.push(("kost", kost.to_string()));
             par.push(("kategori", format!("\"{}\"", kategori.navn())));
         }
@@ -39,7 +44,7 @@ pub fn hendelse(h: &Hendelse) -> String {
 }
 
 fn aapning(a: &Aapning) -> String {
-    felt(&[("bank", a.bank.to_string()), ("datter", a.datter.to_string()), ("tilknyttet", a.tilknyttet.to_string()), ("andre", a.andre.to_string()), ("marked", a.marked.to_string()), ("markedNed", a.marked_ned.to_string()), ("megler", a.megler.to_string()), ("fordring", a.fordring.to_string()), ("utlaanDatter", a.utlaan_datter.to_string()), ("utlaanTilknyttet", a.utlaan_tilknyttet.to_string()), ("utlaanAndre", a.utlaan_andre.to_string()), ("aksjekapital", a.aksjekapital.to_string()), ("overkurs", a.overkurs.to_string()), ("annenEK", a.annen_ek.to_string()), ("laan", a.laan.to_string()), ("andreLaan", a.andre_laan.to_string()), ("lev", a.lev.to_string()), ("skatt", a.skatt.to_string()), ("avsatt", a.avsatt.to_string()), ("fremfoert", a.fremfoert.to_string())])
+    felt(&[("bank", a.bank.to_string()), ("datter", a.datter.to_string()), ("tilknyttet", a.tilknyttet.to_string()), ("andre", a.andre.to_string()), ("marked", a.marked.to_string()), ("markedNed", a.marked_ned.to_string()), ("megler", a.megler.to_string()), ("fordring", a.fordring.to_string()), ("salgssum", a.salgssum.to_string()), ("utlaanDatter", a.utlaan_datter.to_string()), ("utlaanTilknyttet", a.utlaan_tilknyttet.to_string()), ("utlaanAndre", a.utlaan_andre.to_string()), ("aksjekapital", a.aksjekapital.to_string()), ("overkurs", a.overkurs.to_string()), ("annenEK", a.annen_ek.to_string()), ("laan", a.laan.to_string()), ("andreLaan", a.andre_laan.to_string()), ("lev", a.lev.to_string()), ("skatt", a.skatt.to_string()), ("avsatt", a.avsatt.to_string()), ("fremfoert", a.fremfoert.to_string())])
 }
 
 fn saldo(s: &Saldo) -> String {
@@ -50,7 +55,7 @@ pub fn tilstand(t: &Tilstand) -> String {
     let (b, r, f) = (&t.bal, &t.res, &t.fjor);
     let n = |v: i64| v.to_string();
     felt(&[
-        ("bal", felt(&[("bank", n(b.bank)), ("datter", n(b.datter)), ("tilknyttet", n(b.tilknyttet)), ("andre", n(b.andre)), ("marked", n(b.marked)), ("markedNed", n(b.marked_ned)), ("megler", n(b.megler)), ("fordring", n(b.fordring)), ("utlaanDatter", n(b.utlaan_datter)), ("utlaanTilknyttet", n(b.utlaan_tilknyttet)), ("utlaanAndre", n(b.utlaan_andre)), ("aksjekapital", n(b.aksjekapital)), ("overkurs", n(b.overkurs)), ("annenEK", n(b.annen_ek)), ("laan", n(b.laan)), ("andreLaan", n(b.andre_laan)), ("lev", n(b.lev)), ("skatt", n(b.skatt)), ("avsatt", n(b.avsatt))])),
+        ("bal", felt(&[("bank", n(b.bank)), ("datter", n(b.datter)), ("tilknyttet", n(b.tilknyttet)), ("andre", n(b.andre)), ("marked", n(b.marked)), ("markedNed", n(b.marked_ned)), ("megler", n(b.megler)), ("fordring", n(b.fordring)), ("salgssum", n(b.salgssum)), ("utlaanDatter", n(b.utlaan_datter)), ("utlaanTilknyttet", n(b.utlaan_tilknyttet)), ("utlaanAndre", n(b.utlaan_andre)), ("aksjekapital", n(b.aksjekapital)), ("overkurs", n(b.overkurs)), ("annenEK", n(b.annen_ek)), ("laan", n(b.laan)), ("andreLaan", n(b.andre_laan)), ("lev", n(b.lev)), ("skatt", n(b.skatt)), ("avsatt", n(b.avsatt))])),
         ("res", felt(&[("drift", n(r.drift)), ("utbFritatt", n(r.utb_fritatt)), ("utbDatterSjablon", n(r.utb_datter_sjablon)), ("utbAndre", n(r.utb_andre)), ("fin", n(r.fin)), ("renteKonsern", n(r.rente_konsern)), ("rente", n(r.rente)), ("gevinst", n(r.gevinst)), ("tap", n(r.tap)), ("nedskrevet", n(r.nedskrevet)), ("reversert", n(r.reversert)), ("vedtatt", n(r.vedtatt)), ("vedtattUbetalt", n(r.vedtatt_ubetalt)), ("utbetalt", n(r.utbetalt)), ("ikkeKrevd", n(r.ikke_krevd)), ("kildeskatt", n(r.kildeskatt))])),
         ("fremfoert", n(t.fremfoert)),
         ("friEKSist", n(t.fri_ek_sist)),
@@ -106,7 +111,7 @@ impl Tilfeldig {
         use Hendelse::*;
         const ANDELER: [i64; 8] = [0, 1, 1999, 2000, 9000, 9001, 10_000, 10_001];
         let belop = self.belop();
-        match self.neste(36) {
+        match self.neste(39) {
             0 => InnskuddEier { belop },
             1 => NedbetalingLaan { belop },
             2 => UtbetalingAvsetning { belop },
@@ -141,6 +146,9 @@ impl Tilfeldig {
             31 => UtlaanNedbetalt { belop, kategori: self.kategori() },
             32 => RenterUtlaan { belop, kategori: self.kategori() },
             33 => RenterLagtTilUtlaan { belop, kategori: self.kategori() },
+            34 => SalgPaaKreditt { belop, kost: self.belop(), kategori: self.kategori() },
+            35 => SalgDelvisBetalt { belop, til_gode: self.belop(), kost: self.belop(), kategori: self.kategori() },
+            36 => SalgssumInnbetalt { belop },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
         }
     }
@@ -158,10 +166,12 @@ pub fn tilfeldig_forloep(froe: u64, lengde: usize, per_steg: usize) -> (Aapning,
     let (marked, marked_ned, megler) = [(0, 0, 0), (1_000_000, 0, 500_000), (1_000_000, 105_000, 12_345)][t.neste(3) as usize];
     // Utbytte selskapet har til gode fra før, i noen av forløpene.
     let fordring = [0, 100_000][t.neste(2) as usize];
+    // Salgssum selskapet har til gode fra før, i noen av forløpene.
+    let salgssum = [0, 250_000][t.neste(2) as usize];
     // Lån til et datterselskap fra før, i noen av forløpene.
     let utlaan_datter = [0, 300_000][t.neste(2) as usize];
-    let a = Aapning { marked, marked_ned, megler, fordring, utlaan_datter, tilknyttet: 500_000, andre: 1_000_000, aksjekapital: 3_000_000, overkurs, annen_ek: 500_000 + t.belop(), laan: 500_000, andre_laan: 700_000, skatt, ..Default::default() };
-    let a = Aapning { bank: a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.andre_laan + a.skatt - a.tilknyttet - a.andre - (a.marked - a.marked_ned) - a.megler - a.fordring - a.utlaan_datter, ..a };
+    let a = Aapning { marked, marked_ned, megler, fordring, salgssum, utlaan_datter, tilknyttet: 500_000, andre: 1_000_000, aksjekapital: 3_000_000, overkurs, annen_ek: 500_000 + t.belop(), laan: 500_000, andre_laan: 700_000, skatt, ..Default::default() };
+    let a = Aapning { bank: a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.andre_laan + a.skatt - a.tilknyttet - a.andre - (a.marked - a.marked_ned) - a.megler - a.fordring - a.salgssum - a.utlaan_datter, ..a };
     let (mut spor, mut tilstander, mut proever) = (Vec::new(), vec![Tilstand::ny(&a)], Vec::new());
     while spor.len() < lengde {
         let naa = tilstander.last().unwrap().clone();
@@ -205,7 +215,7 @@ mod tester {
     #[test]
     fn hendelsene_for_boersnoterte_aksjer_proeves_begge_veier() {
         let proevd: Vec<(&'static str, bool)> = (1..=12).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).map(|(h, ok)| (h.navn(), ok)).collect();
-        for navn in ["til_megler", "fra_megler", "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked", "rente_megler", "kostnad_megler", "nedskrivning_marked", "reversering_marked", "utbytte_til_gode", "fordring_innbetalt", "laan_gitt", "utlaan_nedbetalt", "renter_utlaan", "renter_lagt_til_utlaan"] {
+        for navn in ["til_megler", "fra_megler", "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked", "rente_megler", "kostnad_megler", "nedskrivning_marked", "reversering_marked", "utbytte_til_gode", "fordring_innbetalt", "laan_gitt", "utlaan_nedbetalt", "renter_utlaan", "renter_lagt_til_utlaan", "salg_paa_kreditt", "salg_delvis_betalt", "salgssum_innbetalt"] {
             for utfall in [true, false] {
                 assert!(proevd.contains(&(navn, utfall)), "{navn} ble aldri {}", if utfall { "tillatt" } else { "nektet" });
             }

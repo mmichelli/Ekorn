@@ -859,8 +859,8 @@ en: – The company has paid a broker, lawyer or other adviser to buy or sell sh
 nb: – Et selskap dere eier aksjer i, er gått konkurs eller blir avviklet, eller aksjene har falt i verdi og ventes ikke å ta seg opp igjen (regnskapsloven § 5-3).
 en: – A company you own shares in has gone bankrupt or is being wound up, or the shares have lost value and are not expected to recover (regnskapsloven, the Accounting Act, § 5-3).
 
-nb: – Aksjer er solgt uten at hele salgssummen var betalt 31.12, eller til en pris som avhenger av noe som skjer senere.
-en: – Shares were sold without the whole price being paid by 31 December, or at a price that depends on something that happens later.
+nb: – Aksjer er solgt til en pris som avhenger av noe som skjer senere, eller mot noe annet enn penger. Et salg der salgssummen ikke var betalt 31.12, har sitt eget svar under.
+en: – Shares were sold at a price that depends on something that happens later, or for something other than money. A sale where the price had not been paid by 31 December has its own answer below.
 
 nb: – Selskapet har fått konsernbidrag, eller fått tilbake innbetalt kapital fra et selskap det eier aksjer i.
 en: – The company has received a group contribution (konsernbidrag), or had paid-in capital returned from a company it owns shares in.
@@ -2057,3 +2057,105 @@ en: What happens now:
   - Your answers are saved, and nothing is lost.
   - An accountant has to do the books for {aar}. Give them what Ekorn has worked out so far: ekorn review {aar}.
   - If an amount is wrong, correct the answer or the bank export and run the wizard again.
+
+nb: Aksjene i {selskap} er solgt for {belop}, som ikke var betalt 31.12: salget er ført i {aar}.
+en: The shares in {selskap} were sold for {belop}, which had not been paid by 31.12: the sale is booked in {aar}.
+
+nb: Da er det et lån til kjøperen, med renter som er inntekt, og det fører ikke Ekorn for en salgssum. Året stopper, og en regnskapsfører må føre det.
+en: Then it is a loan to the buyer, with interest that is income, and Ekorn does not book that for a sale price. The year stops, and an accountant has to do the books for it.
+
+nb: Da er ikke salgssummen endelig, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: Then the sale price is not final, and Ekorn does not book that. The year stops, and an accountant has to do the books for it.
+
+nb: Da står {til_gode} som «kortsiktige fordringer» per 31.12.{aar}.
+en: Then {til_gode} stands as "short-term receivables" at 31.12.{aar}.
+
+nb: Det er usikkert om kjøperen betaler hele beløpet
+en: It is uncertain whether the buyer will pay the whole amount
+
+nb: Ekorn fører salgssummen som en kortsiktig fordring til pålydende: hele beløpet skal betales innen ett år, uten renter. Salget er ført det året aksjene gikk over til kjøperen (skatteloven § 9-2), og gevinsten er skattefri etter fritaksmetoden.
+en: Ekorn books the sale price as a short-term receivable at face value: the whole amount is due within one year, without interest. The sale is booked in the year the shares passed to the buyer (skatteloven § 9-2), and the gain is tax-free under the exemption method.
+
+nb: En fordring skal ikke stå høyere enn det selskapet venter å få inn (regnskapsloven § 5-2). Nedskrivning av en fordring fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: A receivable must not stand higher than what the company expects to collect (regnskapsloven § 5-2). Ekorn does not book the write-down of a receivable. The year stops, and an accountant has to do the books for it.
+
+nb: Er ikke hele salgssummen betalt: det kjøperen skyldte etter denne betalingen (la stå tomt hvis alt er betalt)
+en: If the whole sale price has not been paid: what the buyer owed after this payment (leave empty if everything is paid)
+
+nb: Hvilket selskap var aksjene i?
+en: Which company were the shares in?
+
+nb: Ikke noe av dette, men selskapet solgte aksjer i {aar} uten at noe av salgssummen var kommet inn på kontoen 31.12
+en: None of these, but the company sold shares in {aar} and none of the sale price had reached the account by 31.12
+
+nb: Kjøperen er en aksjonær i selskapet, noen i en aksjonærs nære familie, et selskap de har bestemmende innflytelse over, eller et selskap i samme konsern
+en: The buyer is a shareholder in the company, someone in a shareholder's close family, a company they control, or a company in the same group
+
+nb: Kreditt til en aksjonær eller en aksjonærs nærstående er noe annet: selskapet kan bare gi den innenfor det som kan deles ut som utbytte og mot betryggende sikkerhet (aksjeloven § 8-7), og for en personlig aksjonær regnes kreditten som utbytte (skatteloven § 10-11 fjerde ledd).
+en: Credit to a shareholder or a shareholder's related parties is something else: the company can only give it within what could be paid out as dividend and against adequate security (aksjeloven, the Limited Liability Companies Act, § 8-7), and for a personal shareholder the credit counts as dividend (skatteloven § 10-11 fourth paragraph).
+
+nb: Kreditt til en aksjonær eller en aksjonærs nærstående kan bare gis innenfor det selskapet kan dele ut som utbytte, og mot betryggende sikkerhet (aksjeloven § 8-7). For en personlig aksjonær regnes kreditten som utbytte (skatteloven § 10-11 fjerde ledd). Det avgjør ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: Credit to a shareholder or a shareholder's related parties can only be given within what the company could pay out as dividend, and against adequate security (aksjeloven, the Limited Liability Companies Act, § 8-7). For a personal shareholder the credit counts as dividend (skatteloven § 10-11 fourth paragraph). Ekorn doesn't decide that. The year stops, and an accountant has to do the books for it.
+
+nb: Nei, ingenting av dette: kjøperen er en uavhengig part, og skal betale alt innen ett år uten renter
+en: No, none of these: the buyer is an independent party, and is to pay everything within one year without interest
+
+nb: Noe av salgssummen avhenger av noe som skjer senere, eller kan bli justert
+en: Part of the sale price depends on something that happens later, or can be adjusted
+
+nb: Noe av salgssummen forfaller senere enn ett år etter 31.12.{aar}, eller det er avtalt renter på den
+en: Part of the sale price is due later than one year after 31.12.{aar}, or interest has been agreed on it
+
+nb: Oppgi kostprisen for aksjene som ble solgt, som et beløp over 0. Den står i kjøpsavtalen eller i selskap.yaml.
+en: Enter the cost price of the shares that were sold, as an amount above 0. It is in the purchase agreement or in selskap.yaml.
+
+nb: Oppgi salgssummen ifølge avtalen, som et beløp over 0.
+en: Enter the sale price according to the agreement, as an amount above 0.
+
+nb: Salg av eierpost ({slag}, kostpris {kost}, til gode {til_gode})
+en: Sale of shareholding ({slag}, cost price {kost}, owed {til_gode})
+
+nb: Salget er ført det året aksjene ble solgt, med gevinsten eller tapet. Innbetalingen reduserer «kortsiktige fordringer», og er ikke en ny inntekt.
+en: The sale was booked in the year the shares were sold, with the gain or loss. The payment reduces "short-term receivables", and is not new income.
+
+nb: Salget føres i {aar}, det året aksjene gikk over til kjøperen: kostprisen går ut av balansen, forskjellen mot salgssummen er gevinst eller tap, og det kjøperen skylder, står som «kortsiktige fordringer». Når pengene kommer, er det ikke en ny inntekt. Salgsavtalen er bilaget. Er en del av salgssummen betalt i {aar}, er dette ikke svaret: oppgi resten på linjen i bankeksporten der oppgjøret kom.
+en: The sale is booked in {aar}, the year the shares passed to the buyer: the cost price leaves the balance sheet, the difference from the sale price is a gain or loss, and what the buyer owes stands as "short-term receivables". When the money arrives, it is not new income. The sale agreement is the voucher. If part of the sale price was paid in {aar}, this is not the answer: enter the rest on the line in the bank export where the payment came in.
+
+nb: Salget står ikke i banken. Avtalen viser at aksjene ble solgt i {aar}, salgssummen og når den skal betales (bokføringsloven §§ 10 og 11).
+en: The sale isn't in the bank. The agreement shows that the shares were sold in {aar}, the sale price and when it is due (Bookkeeping Act §§ 10 and 11).
+
+nb: Salgssum selskapet hadde til gode
+en: Sale price the company was owed
+
+nb: Salgssum selskapet hadde til gode for aksjer det har solgt ({salgssum} står igjen)
+en: Sale price the company was owed for shares it has sold ({salgssum} outstanding)
+
+nb: Salgssum til gode for solgt eierpost ({slag}, kostpris {kost})
+en: Sale price owed for a shareholding sold ({slag}, cost price {kost})
+
+nb: Salgssummen ifølge avtalen
+en: The sale price according to the agreement
+
+nb: Salgssummen selskapet har til gode
+en: The sale price the company is owed
+
+nb: Selskapet har {salgssum} til gode for aksjer det har solgt, og beløpet er {belop}. Innbetalingen kan ikke være større enn det selskapet har til gode. Er noe av beløpet renter eller noe annet, avklar med regnskapsfører.
+en: The company is owed {salgssum} for shares it has sold, and the amount is {belop}. The payment can't be larger than what the company is owed. If part of the amount is interest or something else, check with your accountant.
+
+nb: Selskapet har {salgssum} til gode for aksjer det har solgt. Er dette betalingen fra kjøperen, velg salgssum selskapet hadde til gode.
+en: The company is owed {salgssum} for shares it has sold. If this is the payment from the buyer, choose sale price the company was owed.
+
+nb: Selskapet har {til_gode} til gode 31.12.{aar} for aksjer det har solgt. Gjelder noe av dette?
+en: The company is owed {til_gode} at 31.12.{aar} for shares it has sold. Does any of this apply?
+
+nb: Skriv det kjøperen skyldte etter denne betalingen som et beløp i kroner, eller la feltet stå tomt hvis alt er betalt.
+en: Write what the buyer owed after this payment as an amount in kroner, or leave the field empty if everything is paid.
+
+nb: Velg selskapet aksjene var i.
+en: Choose the company the shares were in.
+
+nb: salgssummen selskapet har til gode
+en: the sale price the company is owed
+
+nb: «Salgssum til gode 31.12» i {fjoraar}/regnskap.md er {salgssum}, men «Kortsiktige fordringer» der er {linje}. Rett {fjoraar}/regnskap.md før året føres.
+en: "Salgssum til gode 31.12" in {fjoraar}/regnskap.md is {salgssum}, but "Kortsiktige fordringer" there is {linje}. Correct {fjoraar}/regnskap.md before the year is booked.

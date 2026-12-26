@@ -6,7 +6,7 @@ use crate::spor::{Selskap, Sjekk};
 
 /// (konto, navn, GroupingCategory, GroupingCode). Kodene er fra Skatteetatens
 /// kodeliste for næringsspesifikasjonen (`skjema/saf-t/`).
-pub const KONTOPLAN: [(u16, &str, &str, &str); 31] = [
+pub const KONTOPLAN: [(u16, &str, &str, &str); 32] = [
     (1300, "Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
     (1320, "Lån til foretak i samme konsern", "balanseverdiForAnleggsmiddel", "1320"),
     (1330, "Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
@@ -14,6 +14,7 @@ pub const KONTOPLAN: [(u16, &str, &str, &str); 31] = [
     (1350, "Andre aksjer", "balanseverdiForAnleggsmiddel", "1350"),
     (1390, "Andre langsiktige fordringer", "balanseverdiForAnleggsmiddel", "1390"),
     (1570, "Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
+    (1575, "Salgssum til gode", "balanseverdiForOmloepsmiddel", "1570"),
     (1810, "Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     (1920, "Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
     (1930, "Innskudd hos megler", "balanseverdiForOmloepsmiddel", "1920"),

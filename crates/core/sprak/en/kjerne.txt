@@ -1617,3 +1617,18 @@ en: The repayment is larger than what the company has lent out on that line in t
 
 nb: «Lån til {slag} 31.12» er {oppgitt}, men «{linje}» i balansen er {i_balansen}.
 en: "Lån til {slag} 31.12" is {oppgitt}, but "{linje}" in the balance sheet is {i_balansen}.
+
+nb: Innbetalingen er større enn salgssummen selskapet har til gode.
+en: The payment is larger than the sale price the company is owed.
+
+nb: Salget «{beskrivelse}» mangler kostpris eller det som står til gode. Skriv dem i «Klassifisert som», for eksempel «Salg av eierpost (andre aksjer, kostpris 50000, til gode 20000)».
+en: The sale "{beskrivelse}" lacks the cost price or the amount owed. Write them in "Klassifisert som", for example "Salg av eierpost (andre aksjer, kostpris 50000, til gode 20000)".
+
+nb: «Salgssum til gode 01.01» under Fordringer er {salgssum}, men «Kortsiktige fordringer» i åpningsbalansen er {linje}.
+en: "Salgssum til gode 01.01" under Fordringer is {salgssum}, but "Kortsiktige fordringer" in the opening balance is {linje}.
+
+nb: «Utbytte til gode 31.12» ({utbytte}) og «Salgssum til gode 31.12» ({salgssum}) er {sum} til sammen, men «Kortsiktige fordringer» i balansen er {i_balansen}.
+en: "Utbytte til gode 31.12" ({utbytte}) and "Salgssum til gode 31.12" ({salgssum}) are {sum} together, but "Kortsiktige fordringer" in the balance sheet is {i_balansen}.
+
+nb: «{rad}» under Fordringer mangler kostprisen. Skriv den slik: (andre aksjer, kostpris 50000).
+en: "{rad}" under Fordringer lacks the cost price. Write it like this: (andre aksjer, kostpris 50000).

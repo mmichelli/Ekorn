@@ -494,7 +494,7 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             "bankinnskudd" => a.bank,
             "markedsbaserte_aksjer" => a.marked - a.marked_ned,
             "innskudd_hos_megler" => a.megler,
-            "kortsiktige_fordringer" => a.fordring,
+            "kortsiktige_fordringer" => a.fordring + a.salgssum,
             "laan_til_foretak_i_samme_konsern" => a.utlaan_datter,
             "laan_til_tilknyttet_selskap" => a.utlaan_tilknyttet,
             "andre_langsiktige_fordringer" => a.utlaan_andre,

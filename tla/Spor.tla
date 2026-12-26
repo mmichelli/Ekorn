@@ -52,7 +52,7 @@ Beregnet ==
      <<"andre_aksjer", bal.andre>>,
      <<"markedsbaserte_aksjer", Marked>>,
      <<"innskudd_hos_megler", bal.megler>>,
-     <<"kortsiktige_fordringer", bal.fordring>>,
+     <<"kortsiktige_fordringer", bal.fordring + bal.salgssum>>,
      <<"laan_til_foretak_i_samme_konsern", bal.utlaanDatter>>,
      <<"laan_til_tilknyttet_selskap", bal.utlaanTilknyttet>>,
      <<"andre_langsiktige_fordringer", bal.utlaanAndre>>,

@@ -63,11 +63,12 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*   8079 Reversering av nedskrivning   8115 Nedskrivning av markedsbaserte
 \*        av markedsbaserte aksjer           aksjer til markedsverdi
 \*   1570 Andre kortsiktige fordringer (utbytte selskapet har til gode)
+\*   1575 Salgssum til gode (for aksjer selskapet har solgt)
 \*   1320 Lån til foretak i samme       1340 Lån til tilknyttet selskap
 \*        konsern (datterselskap)
 \*   1390 Andre langsiktige fordringer  8030 Renteinntekt fra foretak i samme
 \*        (lån til andre selskaper)          konsern
-Kontoer == {1300, 1320, 1330, 1340, 1350, 1390, 1570, 1810, 1920, 1930, 2000, 2020, 2050, 2250,
+Kontoer == {1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1810, 1920, 1930, 2000, 2020, 2050, 2250,
             2290, 2400, 2500, 2800, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178,
             8300, 8920, 8960}
 
@@ -129,7 +130,7 @@ Marked == bal.marked - bal.markedNed
 Utlaan == bal.utlaanDatter + bal.utlaanTilknyttet + bal.utlaanAndre
 
 Eiendeler ==
-    bal.bank + bal.megler + bal.fordring + bal.datter + bal.tilknyttet + bal.andre + Utlaan
+    bal.bank + bal.megler + bal.fordring + bal.salgssum + bal.datter + bal.tilknyttet + bal.andre + Utlaan
     + Marked
 
 \* Løpende resultat før skatt og før ubetalte regninger per 31.12.
@@ -250,6 +251,17 @@ Bilag(h) ==
             <<(1920 :> h.belop) @@ (Aksjekonto(h) :> -h.kost)
               @@ (IF h.belop >= h.kost THEN 8078 :> -(h.belop - h.kost)
                                        ELSE 8178 :> (h.kost - h.belop))>>
+      [] h.type = "salg_paa_kreditt" ->
+            <<(1575 :> h.belop) @@ (Aksjekonto(h) :> -h.kost)
+              @@ (IF h.belop >= h.kost THEN 8078 :> -(h.belop - h.kost)
+                                       ELSE 8178 :> (h.kost - h.belop))>>
+      [] h.type = "salg_delvis_betalt" ->
+            <<(1920 :> h.belop) @@ (1575 :> h.tilGode) @@ (Aksjekonto(h) :> -h.kost)
+              @@ (IF h.belop + h.tilGode >= h.kost
+                  THEN 8078 :> -(h.belop + h.tilGode - h.kost)
+                  ELSE 8178 :> (h.kost - h.belop - h.tilGode))>>
+      [] h.type = "salgssum_innbetalt" ->
+            <<(1920 :> h.belop) @@ (1575 :> -h.belop)>>
       [] h.type = "skatt_betalt" ->
             <<(2500 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "skatt_ikke_krevd" ->
@@ -313,6 +325,7 @@ Init ==
               tilknyttet |-> Aapning.tilknyttet, andre |-> Aapning.andre,
               marked |-> Aapning.marked, markedNed |-> Aapning.markedNed,
               megler |-> Aapning.megler, fordring |-> Aapning.fordring,
+              salgssum |-> Aapning.salgssum,
               utlaanDatter |-> Aapning.utlaanDatter,
               utlaanTilknyttet |-> Aapning.utlaanTilknyttet,
               utlaanAndre |-> Aapning.utlaanAndre,
@@ -332,6 +345,7 @@ Init ==
                    [] k = 1330 -> Aapning.tilknyttet
                    [] k = 1350 -> Aapning.andre
                    [] k = 1570 -> Aapning.fordring
+                   [] k = 1575 -> Aapning.salgssum
                    [] k = 1320 -> Aapning.utlaanDatter
                    [] k = 1340 -> Aapning.utlaanTilknyttet
                    [] k = 1390 -> Aapning.utlaanAndre
@@ -486,6 +500,49 @@ Salg(h) ==
               THEN [res EXCEPT !.gevinst = @ + (h.belop - h.kost)]
               ELSE [res EXCEPT !.tap = @ + (h.kost - h.belop)]
     /\ Uendret
+
+\* Salg av eierpost der ingenting av salgssummen er betalt per 31.12. Aksjene er
+\* realisert når eiendomsretten går over til kjøperen (skatteloven § 9-2), og
+\* gevinsten eller tapet hører til det året (regnskapsloven § 4-1). Kostprisen går
+\* ut, og salgssummen står som fordring til pengene kommer. Ikke en
+\* banktransaksjon: salgsavtalen er bilaget.
+SalgPaaKreditt(h) ==
+    /\ h.type = "salg_paa_kreditt"
+    /\ h.belop > 0
+    /\ h.kost > 0
+    /\ h.kategori \in Kategorier
+    /\ h.kost <= bal[h.kategori]
+    /\ bal' = [bal EXCEPT !.salgssum = @ + h.belop, ![h.kategori] = @ - h.kost]
+    /\ res' = IF h.belop >= h.kost
+              THEN [res EXCEPT !.gevinst = @ + (h.belop - h.kost)]
+              ELSE [res EXCEPT !.tap = @ + (h.kost - h.belop)]
+    /\ Uendret
+
+\* Salg av eierpost der en del av salgssummen er betalt. h.belop er det som kom inn
+\* på kontoen, h.tilGode det kjøperen skyldte etterpå. Hele gevinsten eller tapet
+\* føres nå, målt mot hele salgssummen.
+SalgDelvisBetalt(h) ==
+    /\ h.type = "salg_delvis_betalt"
+    /\ h.belop > 0
+    /\ h.tilGode > 0
+    /\ h.kost > 0
+    /\ h.kategori \in Kategorier
+    /\ h.kost <= bal[h.kategori]
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, !.salgssum = @ + h.tilGode,
+                          ![h.kategori] = @ - h.kost]
+    /\ res' = IF h.belop + h.tilGode >= h.kost
+              THEN [res EXCEPT !.gevinst = @ + (h.belop + h.tilGode - h.kost)]
+              ELSE [res EXCEPT !.tap = @ + (h.kost - h.belop - h.tilGode)]
+    /\ Uendret
+
+\* Salgssummen selskapet hadde til gode, kommer inn på kontoen. Det er ikke en ny
+\* gevinst, og aldri mer enn fordringen.
+SalgssumInnbetalt(h) ==
+    /\ h.type = "salgssum_innbetalt"
+    /\ h.belop > 0
+    /\ h.belop <= bal.salgssum
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, !.salgssum = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
 
 \* Betaling av skatt: reduserer betalbar skatt, er ikke en kostnad.
 SkattBetalt(h) ==
@@ -758,6 +815,9 @@ Modell(h) ==
     \/ Driftskostnad(h)
     \/ Kjop(h)
     \/ Salg(h)
+    \/ SalgPaaKreditt(h)
+    \/ SalgDelvisBetalt(h)
+    \/ SalgssumInnbetalt(h)
     \/ SkattBetalt(h)
     \/ SkattIkkeKrevd(h)
     \/ LeverandorBetalt(h)
@@ -814,6 +874,7 @@ HovedbokStemmer ==
     /\ saldo[1330] = bal.tilknyttet
     /\ saldo[1350] = bal.andre
     /\ saldo[1570] = bal.fordring
+    /\ saldo[1575] = bal.salgssum
     /\ saldo[1320] = bal.utlaanDatter
     /\ saldo[1340] = bal.utlaanTilknyttet
     /\ saldo[1390] = bal.utlaanAndre
@@ -856,6 +917,7 @@ IngenNegativePoster ==
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ bal.megler >= 0
     /\ bal.fordring >= 0
+    /\ bal.salgssum >= 0
     /\ bal.utlaanDatter >= 0 /\ bal.utlaanTilknyttet >= 0 /\ bal.utlaanAndre >= 0
     /\ fremfoert >= 0
 
@@ -946,6 +1008,26 @@ FordringErInntekt ==
     [][bal'.fordring > bal.fordring =>
          /\ bal'.bank = bal.bank
          /\ Egenkapital' - Egenkapital = bal'.fordring - bal.fordring]_vars
+
+\* Når en salgssum betales inn, er det verken gevinst, inntekt eller kostnad:
+\* pengene i banken øker med det fordringen går ned.
+InnbetaltSalgssumErIkkeInntekt ==
+    [][bal'.salgssum < bal.salgssum =>
+         /\ res' = res
+         /\ Egenkapital' = Egenkapital
+         /\ bal'.bank + bal'.salgssum = bal.bank + bal.salgssum]_vars
+
+\* En salgssum til gode oppstår bare ved et salg: kostpris går ut av en eierpost,
+\* banken går ikke ned, og egenkapitalen endres med gevinsten eller tapet, det vil
+\* si det som kom inn og det som står til gode, minus kostprisen.
+SalgssumKommerAvSalg ==
+    [][bal'.salgssum > bal.salgssum =>
+         LET ut == (bal.datter + bal.tilknyttet + bal.andre)
+                   - (bal'.datter + bal'.tilknyttet + bal'.andre)
+         IN  /\ ut > 0
+             /\ bal'.bank >= bal.bank
+             /\ Egenkapital' - Egenkapital
+                  = (bal'.bank - bal.bank) + (bal'.salgssum - bal.salgssum) - ut]_vars
 
 \* Penger flyttet mellom banken og megleren er verken inntekt eller kostnad, og
 \* summen av de to kontoene er den samme.
