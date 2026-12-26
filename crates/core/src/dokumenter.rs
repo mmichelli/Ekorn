@@ -309,6 +309,9 @@ pub fn moetedato_i(protokoll: &str) -> Option<String> {
 /// Linjene for lån til datterselskap og tilknyttet selskap er bare med når de har et beløp.
 const UTLAANSLINJER: [&str; 3] = ["laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "renteinntekt_fra_foretak_i_samme_konsern"];
 
+/// Linjene for lån i banken og påløpte renter er bare med når de har et beløp.
+const BANKLAANSLINJER: [&str; 2] = ["gjeld_til_kredittinstitusjoner", "paaloepte_renter"];
+
 /// Linjene i balansen for kontoen hos megleren er bare med når selskapet har en. Linjene for
 /// nedskrivning er med da, og når aksjer i andre selskaper er skrevet ned.
 const MEGLERLINJER: [&str; 4] = ["reversering_av_nedskrivning", "nedskrivning_av_finansielle_eiendeler", "markedsbaserte_aksjer", "innskudd_hos_megler"];
@@ -371,15 +374,17 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool, megler
         ("  langsiktig_gjeld:", None),
         ("    laan_fra_aksjonaer: ", Some("laan_fra_aksjonaer")),
         ("    andre_langsiktige_laan: ", Some("andre_langsiktige_laan")),
+        ("    gjeld_til_kredittinstitusjoner: ", Some("gjeld_til_kredittinstitusjoner")),
         ("  kortsiktig_gjeld:", None),
         ("    leverandoergjeld: ", Some("leverandoergjeld")),
         ("    betalbar_skatt: ", Some("betalbar_skatt")),
         ("    skyldige_offentlige_avgifter: 0", None),
         ("    avsatt_utbytte: ", Some("avsatt_utbytte")),
+        ("    paaloepte_renter: ", Some("paaloepte_renter")),
         ("    annen_kortsiktig_gjeld: ", Some("annen_kortsiktig_gjeld")),
     ];
     // Linja for tilknyttet selskap er bare med når selskapet har slike aksjer.
-    let tom = |felt: Option<&str>| (felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0) || felt.is_some_and(|x| UTLAANSLINJER.contains(&x) && f(x) == 0) || (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x)));
+    let tom = |felt: Option<&str>| (felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || BANKLAANSLINJER.contains(&x)) && f(x) == 0) || (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x)));
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
@@ -521,6 +526,8 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             "annen_egenkapital" => a.annen_ek,
             "laan_fra_aksjonaer" => a.laan,
             "andre_langsiktige_laan" => a.andre_laan,
+            "gjeld_til_kredittinstitusjoner" => a.banklaan,
+            "paaloepte_renter" => a.paalopt,
             "leverandoergjeld" => a.lev,
             "betalbar_skatt" => a.skatt,
             "avsatt_utbytte" => a.avsatt,
@@ -624,6 +631,14 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             "\n# Innbetalt overkurs som ble betalt tilbake til aksjonærene i {aar}, etter vedtaket i selskap.yaml: dagen\n# pengene gikk ut, beløpet i alt, og hver aksjonærs del i samme rekkefølge som over.\noverkurs_tilbakebetalt:\n  betalt: {dag}\n  belop: {}\n  per_aksjonaer: [{}]\n",
             k(t.belop),
             deler.join(", ")
+        );
+    }
+    if let Some([over_fem, pant, pantsatt]) = spor::gjeldsnote(&g.regnskap) {
+        ut += &format!(
+            "\n# Noten om lånet i banken (regnskapsloven § 7-40), fra «Lån i banken» i regnskap.md: det som forfaller\n# mer enn fem år etter 31.12.{aar}, det som er sikret med pant i selskapets eiendeler, og hva de\n# pantsatte eiendelene står til i balansen.\ngjeldsnote:\n  forfaller_etter_fem_aar: {}\n  sikret_med_pant: {}\n  pantsatte_eiendeler: {}\n",
+            k(over_fem),
+            k(pant),
+            k(pantsatt)
         );
     }
     if har_utbytte {

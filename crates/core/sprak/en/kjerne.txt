@@ -807,8 +807,8 @@ en: {forklaring} It happened {hvor}.
 nb: {linje}: regnskap.md har {oppgitt}, modellen gir {modell}.
 en: {linje}: regnskap.md has {oppgitt}, the model gives {modell}.
 
-nb: Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og et lån i banken er utenfor det Ekorn kan føre.
-en: The bank balance is negative on 31.12 ({saldo}). A negative account is debt to the bank (overdraft), and a bank loan is outside what Ekorn can do.
+nb: Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det Ekorn kan føre.
+en: The bank balance is negative on 31.12 ({saldo}). A negative account is debt to the bank (an overdraft), and that is outside what Ekorn can do.
 
 nb: {fil} mangler balansetabellene.
 en: {fil} is missing the balance sheet tables.
@@ -1399,8 +1399,8 @@ en: Ekorn does not recognise {felt} under aapningsbalanse in selskap.yaml, and h
 nb: Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år. Utbytte av overkurs fører ikke Ekorn.
 en: The dividend is not covered by retained equity in the last approved balance sheet (aksjeloven § 8-1), counting what has already been decided this year. Ekorn does not handle dividends paid out of share premium.
 
-nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41). Avklar med regnskapsfører.
-en: The year cannot be closed: the distribution (dividend provided for, or decided during the year) is not covered (aksjeloven § 8-1; Ekorn does not handle dividends paid out of share premium), or net interest costs are above 5 million kroner, where the interest deduction may be limited (skatteloven § 6-41). Check with your accountant.
+nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41), eller det som er betalt på lånet i banken, er ikke fordelt på avdrag og renter («Lån i banken»). Avklar med regnskapsfører.
+en: The year cannot be closed: the distribution (dividend provided for, or decided during the year) is not covered (aksjeloven § 8-1; Ekorn does not handle dividends paid out of share premium), or net interest costs are above 5 million kroner, where the interest deduction may be limited (skatteloven § 6-41), or what was paid on the bank loan has not been split into instalments and interest ("Lån i banken"). Check with your accountant.
 
 nb: Beløpet er større enn det som står på kontoen hos megleren. Kreditt hos megler fører ikke Ekorn.
 en: The amount is larger than the balance on the broker account. Ekorn does not handle credit with a broker.
@@ -1761,3 +1761,18 @@ en: The share premium repaid in {aar} left the account on several days ({dager})
 
 nb: selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt {vedtatt}, samme år som selskapet ble stiftet. Da har selskapet ikke noe godkjent årsregnskap å dele ut på grunnlag av (aksjeloven § 8-1), og en utdeling på grunnlag av en mellombalanse (§ 8-2 a) fører ikke Ekorn. En regnskapsfører må føre {aar}.
 en: selskap.yaml has a repayment of share premium decided on {vedtatt}, the same year the company was incorporated. The company then has no approved annual accounts to base a distribution on (aksjeloven § 8-1), and a distribution based on an interim balance sheet (§ 8-2 a) is outside what Ekorn can do. Your accountant must do the books for {aar}.
+
+nb: De påløpte rentene kan ikke føres slik: uten lån i banken er ingenting påløpt, og rentekostnaden for året blir ikke negativ. Kontroller tallet mot årsoppgaven fra banken.
+en: The accrued interest can't be entered like that: with no bank loan nothing is accrued, and the interest cost for the year can't be negative. Check the figure against the bank's annual statement.
+
+nb: Det som er betalt på lånet i banken utover rentene og gebyrene, er avdrag, og avdragene blir større enn lånet. Kontroller tallene mot årsoppgaven fra banken.
+en: What was paid on the bank loan beyond the interest and fees is instalments, and the instalments come to more than the loan. Check the figures against the bank's annual statement.
+
+nb: Selskapet har ikke noe lån i banken å betale på.
+en: The company has no bank loan to pay on.
+
+nb: «{rad}» under Lån i banken er {oppgitt}, men restgjelden i balansen er {restgjeld}.
+en: "{rad}" under "Lån i banken" is {oppgitt}, but the remaining balance in the balance sheet is {restgjeld}.
+
+nb: «{rad}» under Lån i banken er {oppgitt}, men «{linje}» i balansen er {i_balansen}.
+en: "{rad}" under "Lån i banken" is {oppgitt}, but "{linje}" in the balance sheet is {i_balansen}.

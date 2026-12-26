@@ -414,6 +414,66 @@ def test_selskapslaan_gaar_gjennom_tlc() -> None:
         assert any("Andre langsiktige lån" in a for a in ut["avvik"]), ut["avvik"]
 
 
+BANKLAAN = ROT / "tests" / "fixtures" / "regnskap" / "banklaan.2025.md"
+
+
+def test_banklaan_leses() -> None:
+    """Lån i banken: åpningsbalansen har lånet og de påløpte rentene, betalingene på lånet
+    står for seg, og årsoppgaven fra banken gir to hendelser uten banklinje rett før
+    årsavslutningen: rentene og gebyrene som er belastet lånet, og det som er påløpt 31.12."""
+    r = t.les_regnskap(BANKLAAN)
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == [
+        "driftskostnad", "banklaan_betalt", "banklaan_betalt", "renter_banklaan",
+        "renter_paaloept", "aarsslutt"]
+    assert (spor[-3]["belop"], spor[-2]["belop"]) == (5200000, 450000)
+    assert spor[-3]["dato"] == spor[-2]["dato"] == "2025-12-31"
+    aap, _ = t.aapningsbalanse(r, None)
+    assert (aap["banklaan"], aap["paalopt"]) == (100000000, 500000)
+    assert t.egenkontroll(r, aap) == []
+    for klass, inn, typ in [("Lån i banken (nytt lån)", True, "banklaan_opptatt"),
+                            ("Lån i banken (betaling)", False, "banklaan_betalt")]:
+        assert t.klassifiser(100 if inn else -100, klass, "x", None)["type"] == typ
+
+
+def test_banklaan_gaar_gjennom_tlc() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tekst = BANKLAAN.read_text(encoding="utf-8")
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert ut["avvik"] == [], ut["avvik"]
+        b = ut["res"]["beregnet"]
+        assert (b["gjeld_til_kredittinstitusjoner"], b["paaloepte_renter"],
+                b["rentekostnader"]) == (97200000, 450000, 5150000)
+        for versjon in ("1.30", "1.40"):
+            fil = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(fil, 2025) == [], t.kontroller_saft(fil, 2025)
+            gyldig, melding = t.valider_xsd(fil, versjon)
+            assert gyldig in (None, True), melding
+            xml = fil.read_text(encoding="utf-8")
+            for konto in (1580, 2220, 2950):
+                assert f"<AccountID>{konto}</AccountID>" in xml, konto
+        # Med andre renter enn i årsoppgaven stemmer verken lånet eller rentekostnaden.
+        sti.write_text(tekst.replace("| Renter og gebyrer belastet lånet | 52 000 |",
+                                     "| Renter og gebyrer belastet lånet | 50 000 |"),
+                       encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert any("Gjeld til kredittinstitusjoner" in a for a in ut["avvik"]), ut["avvik"]
+        # Uten fordelingen står betalingene igjen, og året kan ikke avsluttes.
+        # (De påløpte rentene står som 01.01, så ingen hendelse kommer i veien.)
+        sti.write_text(tekst.replace("| Renter og gebyrer belastet lånet | 52 000 |\n", "")
+                       .replace("| Påløpte renter 31.12 | 4 500 |", "| Påløpte renter 31.12 | 5 000 |"),
+                       encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert any("ikke fordelt på avdrag og renter" in a for a in ut["avvik"]), ut["avvik"]
+        # Det som står under «Lån i banken», skal være det samme som i balansen.
+        sti.write_text(tekst.replace("| **Lån i banken 31.12** | 972 000 |",
+                                     "| **Lån i banken 31.12** | 970 000 |"), encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert any("under Lån i banken" in a for a in ut["avvik"]), ut["avvik"]
+
+
 KILDESKATT = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.kildeskatt.2026.md"
 
 
@@ -1000,7 +1060,8 @@ def test_megler_gaar_gjennom_tlc() -> None:
 def main() -> int:
     uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
                 test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
-                test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_megler_leses,
+                test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_banklaan_leses,
+                test_megler_leses,
                 test_utbytte_til_gode_leses, test_utlaan_leses, test_salgssum_til_gode_leses,
                 test_nedskrivning_av_aksjer_leses, test_salg_av_nedskrevne_aksjer_leses]
     med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
@@ -1011,7 +1072,8 @@ def main() -> int:
                test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
                test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap,
                test_utbytte_vedtatt_og_ikke_betalt,
-               test_selskapslaan_gaar_gjennom_tlc, test_megler_gaar_gjennom_tlc,
+               test_selskapslaan_gaar_gjennom_tlc, test_banklaan_gaar_gjennom_tlc,
+               test_megler_gaar_gjennom_tlc,
                test_kildeskatt_er_skattekostnad_uten_fradrag,
                test_kildeskatt_som_ikke_stemmer_fanges,
                test_utbytte_til_gode_er_inntekt_i_vedtaksaaret,

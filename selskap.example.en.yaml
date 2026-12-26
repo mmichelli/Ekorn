@@ -70,6 +70,10 @@ aapningsbalanse:
   andre_langsiktige_laan: 0          # loan from another company at the start of the year
                                      # (with any interest added to the loan). The lender is
                                      # under laangivere below. 0 = no such loans
+  # gjeld_til_kredittinstitusjoner: 0  # optional. Bank loan repaid in instalments: the
+                                     # remaining balance on 01.01
+  # paaloepte_renter: 0                # optional. Interest on the bank loan that was accrued
+                                     # and not yet due on 01.01 (on the bank's annual statement)
   # laan_til_foretak_i_samme_konsern: 0  # optional. Loans the company had given on 01.01: to a
   # laan_til_tilknyttet_selskap: 0       # subsidiary, to an associated company, or to another
   # andre_langsiktige_fordringer: 0      # company (with any interest added to the loan). The

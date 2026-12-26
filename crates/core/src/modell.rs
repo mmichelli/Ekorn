@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 /// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
 pub const KRONE: i64 = 100;
 
-pub const KONTOER: [u16; 32] = [1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1810, 1920, 1930, 2000, 2020, 2050, 2250, 2290, 2400, 2500, 2800, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8920, 8960];
+pub const KONTOER: [u16; 35] = [1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8920, 8960];
 
 /// Netto rentekostnader over dette er utenfor modellen: da kan rentefradraget avskjæres
 /// (skatteloven § 6-41 fjerde ledd, terskelbeløpet for selskap som ikke er i konsern).
@@ -54,6 +54,10 @@ pub struct Aapning {
     pub laan: i64,
     /// Lån fra et annet selskap (konto 2290), med renter.
     pub andre_laan: i64,
+    /// Lån i banken (konto 2220, gjeld til kredittinstitusjoner).
+    pub banklaan: i64,
+    /// Renter på lånet i banken som er påløpt og ikke forfalt (konto 2950).
+    pub paalopt: i64,
     pub lev: i64,
     pub skatt: i64,
     pub avsatt: i64,
@@ -68,7 +72,7 @@ impl Aapning {
 
     /// Sum egenkapital og gjeld 01.01.
     pub fn egenkapital_og_gjeld(&self) -> i64 {
-        self.aksjekapital + self.overkurs + self.annen_ek + self.laan + self.andre_laan + self.lev + self.skatt + self.avsatt
+        self.aksjekapital + self.overkurs + self.annen_ek + self.laan + self.andre_laan + self.banklaan + self.paalopt + self.lev + self.skatt + self.avsatt
     }
 }
 
@@ -106,6 +110,13 @@ pub struct Balanse {
     pub annen_ek: i64,
     pub laan: i64,
     pub andre_laan: i64,
+    /// Lån i banken (konto 2220, gjeld til kredittinstitusjoner).
+    pub banklaan: i64,
+    /// Betalt til banken på lånet i året, før beløpet er fordelt på avdrag og renter
+    /// (konto 1580). Fordeles ved årets slutt, etter årsoppgaven fra banken.
+    pub terminer: i64,
+    /// Renter på lånet i banken som er påløpt og ikke forfalt (konto 2950).
+    pub paalopt: i64,
     pub lev: i64,
     pub skatt: i64,
     pub avsatt: i64,
@@ -368,6 +379,18 @@ pub enum Hendelse {
     /// Renter långiveren har lagt til lånet. Ingen banktransaksjon: oppgaven fra
     /// långiveren er bilaget.
     RenterLagtTilLaan { belop: i64 },
+    /// Penger inn fra banken som lån (nedbetalingslån).
+    BanklaanOpptatt { belop: i64 },
+    /// Betalt til banken på lånet: terminbeløp eller innfrielse, med avdrag, renter og gebyrer
+    /// i samme beløp. Fordelingen føres ved årets slutt (`RenterBanklaan`).
+    BanklaanBetalt { belop: i64 },
+    /// Renter og gebyrer banken har belastet lånet i året, ifølge årsoppgaven. Resten av det
+    /// som er betalt på lånet, er avdrag. Er rentene større enn det som er betalt, øker lånet.
+    /// Ingen banktransaksjon: årsoppgaven er bilaget.
+    RenterBanklaan { belop: i64 },
+    /// Renter på lånet i banken som er påløpt og ikke forfalt 31.12. `belop` er det som står
+    /// i årsoppgaven: det som var påløpt ved inngangen til året, går ut. Ingen banktransaksjon.
+    RenterPaaloept { belop: i64 },
     /// Lån gitt til et annet selskap, betalt fra kontoen. `kategori` er forholdet til
     /// låntakeren: datterselskap, tilknyttet selskap eller et annet selskap.
     LaanGitt { belop: i64, kategori: Kategori },
@@ -448,6 +471,10 @@ impl Hendelse {
             Self::NedbetalingSelskapslaan { .. } => "nedbetaling_selskapslaan",
             Self::RenterSelskapslaan { .. } => "renter_selskapslaan",
             Self::RenterLagtTilLaan { .. } => "renter_lagt_til_laan",
+            Self::BanklaanOpptatt { .. } => "banklaan_opptatt",
+            Self::BanklaanBetalt { .. } => "banklaan_betalt",
+            Self::RenterBanklaan { .. } => "renter_banklaan",
+            Self::RenterPaaloept { .. } => "renter_paaloept",
             Self::LaanGitt { .. } => "laan_gitt",
             Self::UtlaanNedbetalt { .. } => "utlaan_nedbetalt",
             Self::RenterUtlaan { .. } => "renter_utlaan",
@@ -492,6 +519,8 @@ impl Hendelse {
             | Self::LaanFraSelskap { belop }
             | Self::NedbetalingSelskapslaan { belop }
             | Self::RenterSelskapslaan { belop }
+            | Self::BanklaanOpptatt { belop }
+            | Self::BanklaanBetalt { belop }
             | Self::LaanGitt { belop, .. }
             | Self::UtlaanNedbetalt { belop, .. }
             | Self::RenterUtlaan { belop, .. }
@@ -503,14 +532,14 @@ impl Hendelse {
             | Self::KildeskattMarked { belop }
             | Self::RenteMegler { belop }
             | Self::KostnadMegler { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
             _ => None,
         }
     }
@@ -567,11 +596,11 @@ pub(crate) struct SkattIOere {
 impl Tilstand {
     pub fn ny(a: &Aapning) -> Self {
         let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
-        for (konto, v) in [(1920, a.bank), (1300, a.datter - a.ned_datter), (1330, a.tilknyttet - a.ned_tilknyttet), (1350, a.andre - a.ned_andre), (1570, a.fordring), (1575, a.salgssum), (1320, a.utlaan_datter), (1340, a.utlaan_tilknyttet), (1390, a.utlaan_andre), (1810, a.marked - a.marked_ned), (1930, a.megler), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
+        for (konto, v) in [(1920, a.bank), (1300, a.datter - a.ned_datter), (1330, a.tilknyttet - a.ned_tilknyttet), (1350, a.andre - a.ned_andre), (1570, a.fordring), (1575, a.salgssum), (1320, a.utlaan_datter), (1340, a.utlaan_tilknyttet), (1390, a.utlaan_andre), (1810, a.marked - a.marked_ned), (1930, a.megler), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2220, -a.banklaan), (2950, -a.paalopt), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
             saldo.insert(konto, v);
         }
         Self {
-            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, ned_datter: a.ned_datter, ned_tilknyttet: a.ned_tilknyttet, ned_andre: a.ned_andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, salgssum: a.salgssum, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
+            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, ned_datter: a.ned_datter, ned_tilknyttet: a.ned_tilknyttet, ned_andre: a.ned_andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, salgssum: a.salgssum, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, banklaan: a.banklaan, terminer: 0, paalopt: a.paalopt, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
             res: Lopende::default(),
             fremfoert: a.fremfoert,
             fri_ek_sist: a.annen_ek,
@@ -584,7 +613,7 @@ impl Tilstand {
     }
 
     pub fn eiendeler(&self) -> i64 {
-        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.salgssum + self.bal.datter + self.bal.tilknyttet + self.bal.andre - self.bal.ned_datter - self.bal.ned_tilknyttet - self.bal.ned_andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned
+        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.salgssum + self.bal.datter + self.bal.tilknyttet + self.bal.andre - self.bal.ned_datter - self.bal.ned_tilknyttet - self.bal.ned_andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned + self.bal.terminer
     }
 
     /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
@@ -600,7 +629,7 @@ impl Tilstand {
     }
 
     pub fn gjeld(&self) -> i64 {
-        self.bal.laan + self.bal.andre_laan + self.bal.lev + self.bal.skatt + self.bal.avsatt
+        self.bal.laan + self.bal.andre_laan + self.bal.banklaan + self.bal.paalopt + self.bal.lev + self.bal.skatt + self.bal.avsatt
     }
 
     /// Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere. Skatten regnes av
@@ -687,6 +716,10 @@ impl Tilstand {
             NedbetalingSelskapslaan { belop } => vec![vec![(2290, belop), (1920, -belop)]],
             RenterSelskapslaan { belop } => vec![vec![(8150, belop), (1920, -belop)]],
             RenterLagtTilLaan { belop } => vec![vec![(8150, belop), (2290, -belop)]],
+            BanklaanOpptatt { belop } => vec![vec![(1920, belop), (2220, -belop)]],
+            BanklaanBetalt { belop } => vec![vec![(1580, belop), (1920, -belop)]],
+            RenterBanklaan { belop } => vec![vec![(8150, belop), (2220, self.bal.terminer - belop), (1580, -self.bal.terminer)]],
+            RenterPaaloept { belop } => vec![vec![(8150, belop - self.bal.paalopt), (2950, self.bal.paalopt - belop)]],
             LaanGitt { belop, kategori } => vec![vec![(kategori.utlaanskonto(), belop), (1920, -belop)]],
             UtlaanNedbetalt { belop, kategori } => vec![vec![(1920, belop), (kategori.utlaanskonto(), -belop)]],
             RenterUtlaan { belop, kategori } => vec![vec![(1920, belop), (kategori.rentekonto(), -belop)]],
@@ -929,6 +962,38 @@ impl Tilstand {
                 bal.andre_laan += belop;
                 res.rente += belop;
             }
+            BanklaanOpptatt { belop } => {
+                bal.bank += belop;
+                bal.banklaan += belop;
+            }
+            // Et terminbeløp er avdrag, renter og gebyrer i ett. Fordelingen står i årsoppgaven
+            // fra banken, og til den er ført, står betalingen for seg.
+            BanklaanBetalt { belop } => {
+                if bal.banklaan == 0 {
+                    return None;
+                }
+                bal.bank -= belop;
+                bal.terminer += belop;
+            }
+            // Det som er betalt utover rentene og gebyrene, er avdrag. Lånet blir aldri negativt.
+            RenterBanklaan { belop } => {
+                if belop < 0 || (belop == 0 && bal.terminer == 0) || bal.banklaan + belop < bal.terminer {
+                    return None;
+                }
+                bal.banklaan += belop - bal.terminer;
+                bal.terminer = 0;
+                res.rente += belop;
+            }
+            // Rentene hører til året de gjelder (regnskapsloven § 4-1, skatteloven § 14-2): det
+            // som var påløpt ved inngangen til året, går ut, og det som er påløpt nå, kommer inn.
+            // Uten lån er ingenting påløpt, og årets rentekostnad blir aldri negativ.
+            RenterPaaloept { belop } => {
+                if belop < 0 || belop == bal.paalopt || (belop > 0 && bal.banklaan == 0) || res.rente + belop < bal.paalopt {
+                    return None;
+                }
+                res.rente += belop - bal.paalopt;
+                bal.paalopt = belop;
+            }
             // Et lån til et annet selskap er ikke en kostnad: pengene blir en fordring.
             LaanGitt { belop, kategori } => {
                 if belop <= 0 {
@@ -1056,6 +1121,11 @@ impl Tilstand {
                 if u < 0 || avsetning < 0 {
                     return None;
                 }
+                // Det som er betalt på lånet i banken, skal være fordelt på avdrag og renter, og
+                // uten lån står ingen renter som påløpt.
+                if self.bal.terminer != 0 || (self.bal.banklaan == 0 && self.bal.paalopt != 0) {
+                    return None;
+                }
                 // Over terskelen kan rentefradraget avskjæres (skatteloven § 6-41).
                 if self.res.rente - self.res.fin - self.res.rente_konsern > RENTETERSKEL {
                     return None;
@@ -1146,6 +1216,9 @@ impl Tilstand {
             && -s[&2050] == b.annen_ek - r.vedtatt
             && -s[&2250] == b.laan
             && -s[&2290] == b.andre_laan
+            && -s[&2220] == b.banklaan
+            && s[&1580] == b.terminer
+            && -s[&2950] == b.paalopt
             && -s[&2400] == b.lev
             && -s[&2500] == b.skatt
             && -s[&2800] == b.avsatt
@@ -1167,7 +1240,7 @@ impl Tilstand {
             ("Proevebalanse", sum(s, 0) == 0),
             ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
             ("HovedbokStemmer", hovedbok),
-            ("IngenNegativePoster", b.laan >= 0 && b.andre_laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && b.salgssum >= 0 && b.utlaan_datter >= 0 && b.utlaan_tilknyttet >= 0 && b.utlaan_andre >= 0 && self.fremfoert >= 0),
+            ("IngenNegativePoster", b.laan >= 0 && b.andre_laan >= 0 && b.banklaan >= 0 && b.terminer >= 0 && b.paalopt >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && b.salgssum >= 0 && b.utlaan_datter >= 0 && b.utlaan_tilknyttet >= 0 && b.utlaan_andre >= 0 && self.fremfoert >= 0),
             ("MarkedTilLavesteVerdi", b.marked_ned >= 0 && b.marked_ned <= b.marked),
             ("EierposterHoeystTilKostpris", b.ned_datter >= 0 && b.ned_datter <= b.datter && b.ned_tilknyttet >= 0 && b.ned_tilknyttet <= b.tilknyttet && b.ned_andre >= 0 && b.ned_andre <= b.andre),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
@@ -1177,6 +1250,7 @@ impl Tilstand {
             ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),
             ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.skatt_ib && self.skatt_ib < 100 * KRONE)),
             ("AvsluttetAarErDisponert", disponert),
+            ("BanklaanFordeltVedAarsslutt", self.aar_nr == 0 || (self.ub[&1580] == 0 && (self.ub[&2220] != 0 || self.ub[&2950] == 0))),
         ]
         .into_iter()
         .find(|(_, holder)| !holder)
@@ -1203,6 +1277,8 @@ impl Tilstand {
             ("annen_egenkapital", b.annen_ek),
             ("laan_fra_aksjonaer", b.laan),
             ("andre_langsiktige_laan", b.andre_laan),
+            ("gjeld_til_kredittinstitusjoner", b.banklaan),
+            ("paaloepte_renter", b.paalopt),
             ("leverandoergjeld", b.lev),
             ("betalbar_skatt", b.skatt),
             ("avsatt_utbytte", b.avsatt),

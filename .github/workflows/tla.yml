@@ -113,6 +113,9 @@ jobs:
       - name: Modellsjekk av innbetalt overkurs som betales tilbake (MCOverkurs.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCOverkurs.cfg MC.tla
+      - name: Modellsjekk av lån i banken (MCBanklaan.cfg)
+        working-directory: tla
+        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCBanklaan.cfg MC.tla
       - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar

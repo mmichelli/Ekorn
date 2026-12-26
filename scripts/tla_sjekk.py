@@ -53,17 +53,21 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     1390: ("Andre langsiktige fordringer", "balanseverdiForAnleggsmiddel", "1390"),
     1570: ("Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
     1575: ("Salgssum til gode", "balanseverdiForOmloepsmiddel", "1570"),
+    1580: ("Betalt på lån i banken, ikke fordelt på avdrag og renter",
+           "balanseverdiForOmloepsmiddel", "1570"),
     1810: ("Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     1920: ("Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
     1930: ("Innskudd hos megler", "balanseverdiForOmloepsmiddel", "1920"),
     2000: ("Aksjekapital", "egenkapital", "2000"),
     2020: ("Overkurs", "egenkapital", "2020"),
     2050: ("Annen egenkapital", "egenkapital", "2050"),
+    2220: ("Gjeld til kredittinstitusjoner", "langsiktigGjeld", "2220"),
     2250: ("Lån fra aksjonær", "langsiktigGjeld", "2250"),
     2290: ("Andre langsiktige lån", "langsiktigGjeld", "2290"),
     2400: ("Leverandørgjeld", "kortsiktigGjeld", "2400"),
     2500: ("Betalbar skatt", "kortsiktigGjeld", "2500"),
     2800: ("Avsatt utbytte", "kortsiktigGjeld", "2800"),
+    2950: ("Påløpte renter", "kortsiktigGjeld", "2950"),
     7790: ("Andre driftskostnader", "annenDriftskostnad", "7700"),
     8000: ("Utbytte fra datterselskap og tilknyttet selskap", "finansinntekt", "8090"),
     8030: ("Renteinntekt fra foretak i samme konsern", "finansinntekt", "8030"),
@@ -95,7 +99,8 @@ BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "u
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
                  "rente_megler", "kostnad_megler", "fordring_innbetalt", "laan_gitt",
                  "utlaan_nedbetalt", "renter_utlaan", "salg_delvis_betalt",
-                 "salgssum_innbetalt", "kapitalforhoyelse", "overkurs_tilbakebetalt"}
+                 "salgssum_innbetalt", "kapitalforhoyelse", "overkurs_tilbakebetalt",
+                 "banklaan_opptatt", "banklaan_betalt"}
 # Lån selskapet har gitt et annet selskap: forholdet til låntakeren slik det står i
 # betegnelsene og under «Lån til selskap», kategorien i modellen, linjen i balansen og
 # feltet i åpningsbalansen.
@@ -146,6 +151,13 @@ HVORFOR = {
                         "står igjen. Avklar med regnskapsfører.",
     "leverandor_betalt": "Betalingen er større enn leverandørgjelden i balansen.",
     "nedbetaling_selskapslaan": "Nedbetalingen er større enn utestående lån fra selskap.",
+    "banklaan_betalt": "Selskapet har ikke noe lån i banken å betale på.",
+    "renter_banklaan": "Det som er betalt på lånet i banken utover rentene og gebyrene, er "
+                       "avdrag, og avdragene blir større enn lånet. Kontroller tallene mot "
+                       "årsoppgaven fra banken.",
+    "renter_paaloept": "De påløpte rentene kan ikke føres slik: uten lån i banken er ingenting "
+                       "påløpt, og rentekostnaden for året blir ikke negativ. Kontroller tallet "
+                       "mot årsoppgaven fra banken.",
     "fra_megler": "Uttaket er større enn det som står på kontoen hos megleren.",
     "kjop_marked": "Kjøpet er større enn det som står på kontoen hos megleren.",
     "kostnad_megler": "Gebyret er større enn det som står på kontoen hos megleren.",
@@ -159,7 +171,9 @@ HVORFOR = {
     "aarsslutt": "Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt "
                  "i året) gir negativ fri egenkapital (aksjeloven § 8-1), eller netto "
                  "rentekostnader er over 5 millioner kroner, der rentefradraget kan "
-                 "avskjæres (skatteloven § 6-41). Avklar med regnskapsfører.",
+                 "avskjæres (skatteloven § 6-41), eller det som er betalt på lånet i banken, "
+                 "er ikke fordelt på avdrag og renter («Lån i banken»). Avklar med "
+                 "regnskapsfører.",
 }
 
 
@@ -265,9 +279,11 @@ BALANSELINJER = {
     "annen_egenkapital": "annen egenkapital",
     "laan_fra_aksjonaer": "lån fra aksjonær",
     "andre_langsiktige_laan": "andre langsiktige lån",
+    "gjeld_til_kredittinstitusjoner": "gjeld til kredittinstitusjoner",
     "leverandoergjeld": "leverandørgjeld",
     "betalbar_skatt": "betalbar skatt",
     "avsatt_utbytte": "avsatt utbytte",
+    "paaloepte_renter": "påløpte renter",
     "sum_egenkapital_og_gjeld": "sum egenkapital og gjeld",
 }
 # Linjer som finnes i oppstillingen, men ligger utenfor den låste modellen.
@@ -300,6 +316,7 @@ def les_regnskap(sti: Path) -> dict:
         "utbytte": finn_seksjon(tab, "utbytte"),
         "ubetalte": finn_seksjon(tab, "ubetalte regninger"),
         "selskapslaan": finn_seksjon(tab, "lån fra selskap"),
+        "banklaan": finn_seksjon(tab, "lån i banken"),
         "fordringer": finn_seksjon(tab, "fordringer"),
         "utlaan": finn_seksjon(tab, "lån til selskap"),
         "boers": finn_seksjon(tab, "børsnoterte aksjer"),
@@ -495,6 +512,8 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "overkurs": fjor["overkursfond"] or 0, "annenEK": fjor["annen_egenkapital"] or 0,
             "laan": fjor["laan_fra_aksjonaer"] or 0,
             "andreLaan": fjor["andre_langsiktige_laan"] or 0, "lev": fjor["leverandoergjeld"] or 0,
+            "banklaan": fjor["gjeld_til_kredittinstitusjoner"] or 0,
+            "paalopt": fjor["paaloepte_renter"] or 0,
             "skatt": fjor["betalbar_skatt"] or 0, "avsatt": fjor["avsatt_utbytte"] or 0,
             # Kostpris og nedskrivning 01.01 står under «Børsnoterte aksjer».
             "marked": tall(r["boers"], 1, "kostpris 01.01") or 0,
@@ -563,6 +582,8 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "aksjekapital": kr((selskap.get("selskap") or {}).get("aksjekapital")),
             "overkurs": kr(a.get("overkursfond")), "annenEK": kr(a.get("annen_egenkapital")),
             "laan": kr(a.get("laan_fra_aksjonaer")), "andreLaan": kr(a.get("andre_langsiktige_laan")),
+            "banklaan": kr(a.get("gjeld_til_kredittinstitusjoner")),
+            "paalopt": kr(a.get("paaloepte_renter")),
             "lev": kr(a.get("leverandoergjeld")),
             "skatt": kr(a.get("betalbar_skatt")), "avsatt": kr(a.get("avsatt_utbytte")),
             "marked": sum(kr(p.get("kostpris")) for p in selskap.get("boersnoterte_aksjer") or []),
@@ -644,6 +665,10 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
                     "kategori": kat}
     if "renter på lån fra selskap" in k:
         return krev(False, "renter_selskapslaan")
+    # Lånet i banken: penger inn er et nytt lån, og penger ut er en betaling på lånet, med
+    # avdrag, renter og gebyrer i samme beløp. Fordelingen står under «Lån i banken».
+    if "lån i banken" in k:
+        return {"type": "banklaan_opptatt" if inn else "banklaan_betalt", "belop": b}
     if "lån fra selskap" in k:
         return {"type": "laan_fra_selskap" if inn else "nedbetaling_selskapslaan", "belop": b}
     if "lån fra aksjonær" in k:
@@ -780,6 +805,21 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Renter for {aar} lagt til lånet fra selskap",
                           "bilag": f"Renteoppgaven fra långiveren for {aar}"})
+    # Rentene og gebyrene banken har belastet lånet, og de påløpte rentene 31.12, er ikke
+    # banklinjer. De står under «Lån i banken», og årsoppgaven fra banken er bilaget.
+    betalt_paa_laanet = any(h["type"] == "banklaan_betalt" for h in hendelser)
+    belastet = tall(r["banklaan"], 1, "renter og gebyrer belastet lånet")
+    if belastet is not None and (belastet != 0 or betalt_paa_laanet):
+        hendelser.append({"type": "renter_banklaan", "belop": belastet,
+                          "dato": f"{aar}-12-31",
+                          "beskrivelse": f"Renter og gebyrer på lånet i banken for {aar}",
+                          "bilag": f"Årsoppgaven fra banken for {aar}"})
+    paalopt = tall(r["banklaan"], 1, "påløpte renter 31.12")
+    if paalopt is not None and paalopt != (tall(r["banklaan"], 1, "påløpte renter 01.01") or 0):
+        hendelser.append({"type": "renter_paaloept", "belop": paalopt,
+                          "dato": f"{aar}-12-31",
+                          "beskrivelse": f"Påløpte renter på lånet i banken 31.12.{aar}",
+                          "bilag": f"Årsoppgaven fra banken for {aar}"})
     # Renter som er lagt til et lån selskapet har gitt, er ikke en banklinje. De står under
     # «Lån til selskap», én rad per forhold til låntakeren.
     for slag, kat, _, _ in UTLAANSSLAG:
@@ -928,6 +968,8 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
         ("Leverandørgjeld 01.01", tall(r["ubetalte"], 1, "leverandørgjeld 01.01"), aap["lev"]),
         ("Lån fra selskap 01.01", tall(r["selskapslaan"], 1, "lån fra selskap 01.01"),
          aap["andreLaan"]),
+        ("Lån i banken 01.01", tall(r["banklaan"], 1, "lån i banken 01.01"), aap["banklaan"]),
+        ("Påløpte renter 01.01", tall(r["banklaan"], 1, "påløpte renter 01.01"), aap["paalopt"]),
         ("Utbytte til gode 01.01", tall(r["fordringer"], 1, "utbytte til gode 01.01"),
          aap["fordring"]),
         ("Salgssum til gode 01.01", tall(r["fordringer"], 1, "salgssum til gode 01.01"),
@@ -940,6 +982,22 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
     for navn, oppgitt, aapning in par:
         if oppgitt is not None and oppgitt != aapning:
             avvik.append(f"«{navn}» er {kr(oppgitt)}, men åpningsbalansen har {kr(aapning)}.")
+    # Lånet i banken: det som står under «Lån i banken», er det samme som i balansen, og
+    # tallene til noten om gjelden er aldri større enn restgjelden.
+    for rad_, linje in (("lån i banken 31.12", "gjeld til kredittinstitusjoner"),
+                        ("påløpte renter 31.12", "påløpte renter")):
+        o = tall(r["banklaan"], 1, rad_)
+        if o is not None:
+            i_balansen = tall(r["balanse"], 1, linje) or 0
+            if o != i_balansen:
+                avvik.append(f"«{rad_.capitalize()}» under Lån i banken er {kr(o)}, men "
+                             f"«{linje.capitalize()}» i balansen er {kr(i_balansen)}.")
+    restgjeld = tall(r["balanse"], 1, "gjeld til kredittinstitusjoner") or 0
+    for rad_ in ("forfaller mer enn fem år etter 31.12", "sikret med pant i selskapets eiendeler"):
+        o = tall(r["banklaan"], 1, rad_)
+        if o is not None and (o < 0 or o > restgjeld):
+            avvik.append(f"«{rad_.capitalize()}» under Lån i banken er {kr(o)}, men restgjelden "
+                         f"i balansen er {kr(restgjeld)}.")
     # Lån til andre selskaper: det som står under «Lån til selskap», er det samme som i
     # åpningsbalansen og i balansen.
     for slag, _, linje, felt in UTLAANSSLAG:
@@ -1027,7 +1085,7 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n"
         "    VedtattHarDekning\n    UtdelingHarDekning\n"
         "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    KildeskattUnderUtbytte\n"
-        "    AvsluttetAarErDisponert\n    SporResultat\n",
+        "    AvsluttetAarErDisponert\n    BanklaanFordeltVedAarsslutt\n    SporResultat\n",
         encoding="utf-8")
 
 

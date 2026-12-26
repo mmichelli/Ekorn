@@ -447,8 +447,8 @@ en: Purchase of shares in another company
 nb: Føres i balansen til kostpris. Det er ikke en kostnad.
 en: Entered in the balance sheet at cost price. It is not an expense.
 
-nb: Noe annet (renter på lån, renter til Skatteetaten, utlån, forskuddsbetaling)
-en: Something else (interest on a loan, interest to the Norwegian Tax Administration, a loan from the company, an advance payment)
+nb: Noe annet (renter til eier eller til Skatteetaten, utlån, forskuddsbetaling)
+en: Something else (interest to the owner or to the Norwegian Tax Administration, a loan from the company, an advance payment)
 
 nb: Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
 en: Outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
@@ -456,8 +456,8 @@ en: Outside what Ekorn can do. The year stops here, and your accountant must do 
 nb: Renter banken belaster kontoen er rentekostnad.
 en: Interest the bank charges to the account is interest expense.
 
-nb: Renter ut kan være renter banken belaster kontoen, eller renter på et lån, til eier eller til Skatteetaten. De tre siste er utenfor det Ekorn fører.
-en: Interest out can be interest the bank charges to the account, or interest on a loan, to the owner or to the Norwegian Tax Administration (Skatteetaten). The last three are outside what Ekorn can do.
+nb: Renter ut kan være renter banken belaster kontoen, renter på et lån i banken, eller renter til eier eller til Skatteetaten. Renter på lånet i banken er en del av betalingen på lånet. Renter til eier og til Skatteetaten er utenfor det Ekorn fører.
+en: Interest out can be interest the bank charges to the account, interest on a bank loan, or interest to the owner or to the Norwegian Tax Administration (Skatteetaten). Interest on the bank loan is part of the payment on the loan. Interest to the owner and to Skatteetaten is outside what Ekorn can do.
 
 nb: Betaling til Skatteetaten, innenfor betalbar skatt i balansen, gjør opp skattegjelden.
 en: A payment to the Norwegian Tax Administration (Skatteetaten), within the tax payable in the balance sheet, settles the tax debt.
@@ -2330,3 +2330,144 @@ en: selskap.yaml has a repayment of share premium of {belop}, decided on {vedtat
 
 nb: selskap.yaml har ingen tilbakebetaling av overkurs som er vedtatt i {aar}. Legg vedtaket inn under kapitalendringer med typen overkurs_tilbakebetalt (selskap.example.yaml viser hvordan), så kan utbetalingen føres. Er tilbakebetalingen vedtatt et annet år enn den er betalt, er den utenfor det Ekorn fører.
 en: selskap.yaml has no repayment of share premium decided in {aar}. Add the decision under kapitalendringer with the type overkurs_tilbakebetalt (selskap.example.en.yaml shows how), and the payment can be booked. If the repayment was decided in a different year from the one it was paid in, it is outside what Ekorn can do.
+
+nb: Avdrag, renter og gebyrer er ett beløp her. Fordelingen føres ved årets slutt, fra årsoppgaven fra banken.
+en: Instalment, interest and fees are one amount here. The split is entered at the end of the year, from the bank's annual statement.
+
+nb: Avtalen viser vilkårene: rente, nedbetaling og sikkerhet (bokføringsloven § 10). Nedbetalingsplanen viser hva som forfaller mer enn fem år fram, og avtalen viser pantet. Begge står i noten om gjelden (regnskapsloven § 7-40).
+en: The agreement shows the terms: interest, repayment and security (bokføringsloven § 10). The repayment schedule shows what falls due more than five years ahead, and the agreement shows the pledge. Both go in the note on the debt (regnskapsloven § 7-40).
+
+nb: Balanseført verdi av eiendelene som er pantsatt (0 hvis ingen)
+en: Book value of the assets that are pledged (0 if none)
+
+nb: Betaling på lånet i banken (terminbeløp, ekstra avdrag eller innfrielse)
+en: Payment on the bank loan (a regular payment, an extra instalment or full repayment)
+
+nb: De påløpte rentene ({paalopt}) kan ikke føres slik. Uten restgjeld er ingenting påløpt, og rentekostnaden for {aar} blir ikke negativ: ved inngangen til året var {inn} påløpt, og det er betalt i år. Les tallene en gang til i årsoppgaven fra banken.
+en: The accrued interest ({paalopt}) can't be entered like that. With no balance left on the loan nothing is accrued, and the interest cost for {aar} can't be negative: at the start of the year {inn} was accrued, and that has been paid this year. Read the figures once more on the bank's annual statement.
+
+nb: De tre siste tallene står i noten om gjelden (regnskapsloven § 7-40). Det som forfaller etter fem år, står i nedbetalingsplanen. Har banken pant i aksjene selskapet eier, er den balanseførte verdien det aksjene står til i balansen.
+en: The last three figures go in the note on the debt (regnskapsloven § 7-40). What falls due after five years is in the repayment schedule. If the bank has a pledge on the shares the company owns, the book value is what the shares stand at in the balance sheet.
+
+nb: Den delen av restgjelden som er sikret med pant i selskapets eiendeler (0 hvis ingen)
+en: The part of the remaining balance that is secured by a pledge on the company's assets (0 if none)
+
+nb: Den delen av restgjelden som forfaller mer enn fem år etter 31.12.{aar} (0 hvis ingen)
+en: The part of the remaining balance that falls due more than five years after 31.12.{aar} (0 if none)
+
+nb: Det er betalt {betalt} på lånet. Med {renter} i renter og gebyrer er resten avdrag, og avdragene blir større enn lånet ({laan}). Les tallene en gang til i årsoppgaven fra banken.
+en: {betalt} has been paid on the loan. With {renter} in interest and fees, the rest is instalments, and the instalments come to more than the loan ({laan}). Read the figures once more on the bank's annual statement.
+
+nb: Det som er sikret med pant, kan ikke være større enn restgjelden ({saldo}).
+en: What is secured by a pledge can't be more than the remaining balance ({saldo}).
+
+nb: Det som forfaller mer enn fem år etter 31.12.{aar}, kan ikke være større enn restgjelden ({saldo}).
+en: What falls due more than five years after 31.12.{aar} can't be more than the remaining balance ({saldo}).
+
+nb: Er noe av lånet sikret med pant, skal også verdien av det som er pantsatt, stå der. Er ingenting pantsatt, er begge tallene 0.
+en: If any of the loan is secured by a pledge, the value of what is pledged must be there too. If nothing is pledged, both figures are 0.
+
+nb: Et oppgjør som ikke står i bankeksporten, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: Ekorn does not enter a settlement that is not in the bank export. The year stops here, and an accountant must do the books for it.
+
+nb: Et terminbeløp er avdrag, renter og gebyrer i ett beløp, og bankeksporten viser ikke fordelingen. Årsoppgaven fra banken viser rentene og gebyrene banken har belastet lånet i året, og restgjelden 31.12. Den er bilaget. Har selskapet flere lån i banker, legg sammen tallene.
+en: A regular payment is instalment, interest and fees in one amount, and the bank export doesn't show the split. The bank's annual statement shows the interest and fees the bank has charged to the loan in the year, and the remaining balance on 31.12. It is the voucher. If the company has several bank loans, add the figures together.
+
+nb: Fordelingen mellom avdrag, renter og gebyrer står ikke i bankeksporten. Årsoppgaven dokumenterer den, de påløpte rentene og restgjelden 31.12 (bokføringsloven §§ 10 og 11).
+en: The split between instalments, interest and fees is not in the bank export. The annual statement documents it, the accrued interest and the remaining balance on 31.12 (bokføringsloven §§ 10 and 11).
+
+nb: Føres som «gjeld til kredittinstitusjoner». Rentene, gebyrene og restgjelden føres ved årets slutt, fra årsoppgaven fra banken.
+en: Entered as “debt to credit institutions”. The interest, the fees and the remaining balance are entered at the end of the year, from the bank's annual statement.
+
+nb: Har banken trukket et etableringsgebyr fra utbetalingen, eller lagt renter til lånet i en avdragsfri periode, er også det belastet lånet: ta det med i rentene og gebyrene.
+en: If the bank deducted an arrangement fee from the payout, or added interest to the loan during an interest-only period, that has been charged to the loan as well: include it in the interest and fees.
+
+nb: Hele lånet skal betales tilbake innen ett år, eller det er en kassekreditt eller et byggelån
+en: The whole loan is to be repaid within a year, or it is an overdraft facility or a construction loan
+
+nb: Lån fra banken (utbetaling av et nedbetalingslån)
+en: Loan from the bank (payout of a loan repaid in instalments)
+
+nb: Lån i banken (betaling)
+en: Bank loan (payment)
+
+nb: Lån i banken (nytt lån)
+en: Bank loan (new loan)
+
+nb: Låneavtalen med banken, med nedbetalingsplanen
+en: The loan agreement with the bank, with the repayment schedule
+
+nb: Lånet er innfridd, økt eller flyttet til en annen bank uten at pengene gikk over selskapets konto
+en: The loan was repaid, increased or moved to another bank without the money passing through the company's account
+
+nb: Lånet i banken
+en: The bank loan
+
+nb: Noe annet: lånet er i en annen valuta, har en rentebytteavtale, eller noen har stilt garanti mot betaling
+en: Something else: the loan is in another currency, has an interest rate swap, or someone has given a guarantee for a fee
+
+nb: Oppgi tallene fra årsoppgaven
+en: Enter the figures from the annual statement
+
+nb: Påløpte renter på lånet i banken
+en: Accrued interest on the bank loan
+
+nb: Påløpte, ikke forfalte renter 31.12.{aar} (0 hvis ingen)
+en: Interest accrued and not yet due on 31.12.{aar} (0 if none)
+
+nb: Rentene er en kostnad for selskapet og gir fradrag i skatten (skatteloven § 6-40). Er netto rentekostnader over 5 millioner kroner, kan fradraget avskjæres (skatteloven § 6-41). Det fører ikke Ekorn.
+en: The interest is a cost for the company and is deductible for tax (skatteloven § 6-40). If net interest costs are above 5 million kroner, the deduction may be limited (skatteloven § 6-41). Ekorn does not handle that.
+
+nb: Rentene og gebyrene føres som rentekostnad, og resten av det som er betalt på lånet, er avdrag. Restgjelden kontrolleres mot det Ekorn kommer fram til.
+en: The interest and fees are entered as interest cost, and the rest of what was paid on the loan is instalments. The remaining balance is checked against the figure Ekorn arrives at.
+
+nb: Renter og gebyrer banken har belastet lånet i {aar} (0 hvis ingen)
+en: Interest and fees the bank charged to the loan in {aar} (0 if none)
+
+nb: Renter og gebyrer på lånet i banken
+en: Interest and fees on the bank loan
+
+nb: Renter og gebyrer: {renter}. Påløpte renter 31.12: {paalopt}. Restgjeld 31.12: {saldo}, og stemmer med banken.
+en: Interest and fees: {renter}. Accrued interest on 31.12: {paalopt}. Remaining balance on 31.12: {saldo}, which matches the bank.
+
+nb: Renter som er påløpt og ikke forfalt 31.12, er renter for {aar} som betales i neste termin. De hører til {aar} (regnskapsloven § 4-1 og skatteloven § 14-2), og står i årsoppgaven.
+en: Interest accrued and not yet due on 31.12 is interest for {aar} that is paid with the next regular payment. It belongs to {aar} (regnskapsloven § 4-1 and skatteloven § 14-2), and is on the annual statement.
+
+nb: Restgjeld på lånet 31.12.{aar} ifølge banken
+en: Remaining balance on the loan on 31.12.{aar} according to the bank
+
+nb: Restgjelden {saldo} stemmer ikke med lånet 01.01 ({aapning}), det som er lånt ({nytt}) og betalt ({betalt}) ifølge bankeksporten, og rentene og gebyrene du har oppgitt ({renter}). Les tallene en gang til i årsoppgaven fra banken, og husk gebyrene. Er de riktige, mangler en linje om lånet i bankeksporten, en linje er ført som noe annet, eller lånet er endret uten at pengene gikk over kontoen (velg det svaret).
+en: The remaining balance {saldo} doesn't match the loan on 01.01 ({aapning}), what was borrowed ({nytt}) and paid ({betalt}) according to the bank export, and the interest and fees you entered ({renter}). Read the figures once more on the bank's annual statement, and remember the fees. If they are right, a line about the loan is missing from the bank export, a line was entered as something else, or the loan was changed without the money passing through the account (choose that answer).
+
+nb: Selskapet har lån i banken ({laan}). Er dette et terminbeløp, et ekstra avdrag eller innfrielsen, velg betaling på lånet i banken. Ekorn gjetter ikke: teksten kan også gjelde et annet lån.
+en: The company has a bank loan ({laan}). If this is a regular payment, an extra instalment or the full repayment, choose payment on the bank loan. Ekorn doesn't guess: the text could also be about another loan.
+
+nb: Skriv {navn} som et beløp i kroner, 0 eller mer. Har årsoppgaven ingenting der, skriv 0.
+en: Enter {navn} as an amount in kroner, 0 or more. If the annual statement has nothing there, enter 0.
+
+nb: Teksten tyder på en betaling på et lån, men selskapet har ikke noe lån i banken i regnskapet. Kom lånet inn på kontoen i år, velg «Lån fra banken» på den linjen først. Er lånet eldre enn det første året i Ekorn, skal det stå i åpningsbalansen i selskap.yaml (gjeld_til_kredittinstitusjoner).
+en: The text suggests a payment on a loan, but the company has no bank loan in its accounts. If the loan came into the account this year, choose “Loan from the bank” on that line first. If the loan is older than the first year in Ekorn, it belongs in the opening balance in selskap.yaml (gjeld_til_kredittinstitusjoner).
+
+nb: Ved inngangen til {aar} skyldte selskapet banken {laan}. I {aar} er {nytt} lånt og {betalt} betalt på lånet. Hva sier årsoppgaven fra banken for {aar}?
+en: At the start of {aar} the company owed the bank {laan}. In {aar}, {nytt} was borrowed and {betalt} was paid on the loan. What does the bank's annual statement for {aar} say?
+
+nb: de påløpte rentene
+en: the accrued interest
+
+nb: det som er sikret med pant
+en: the part secured by a pledge
+
+nb: det som forfaller etter fem år
+en: the part that falls due after five years
+
+nb: lånet i banken
+en: the bank loan
+
+nb: rentene og gebyrene
+en: the interest and fees
+
+nb: restgjelden
+en: the remaining balance
+
+nb: verdien av det som er pantsatt
+en: the value of what is pledged

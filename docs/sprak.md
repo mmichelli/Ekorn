@@ -80,6 +80,9 @@ Ett ord for én ting, overalt.
 | utbytte, avsatt utbytte | dividend, dividend payable |
 | lån fra aksjonær | shareholder loan |
 | lån fra selskap, långiver | loan from company, lender |
+| lån i banken, gjeld til kredittinstitusjoner | bank loan, debt to credit institutions |
+| terminbeløp, avdrag, restgjeld | regular payment, instalment, remaining balance |
+| påløpte renter, pant | accrued interest, pledge |
 | egenkapital, aksjekapital, overkurs | equity, share capital, share premium |
 | eierpost, aksjer | shareholding, shares |
 | datterselskap | subsidiary |

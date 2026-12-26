@@ -748,3 +748,9 @@ en: overkurs_tilbakebetalt.per_aksjonaer must have one amount per shareholder ({
 
 nb: {navn} har {antall} av {aksjer} aksjer og skal ha {forventet} kr av overkursen som er betalt tilbake, men per_aksjonaer sier {del} kr. Ekorn støtter én aksjeklasse, så overkursen betales tilbake likt per aksje.
 en: {navn} has {antall} of {aksjer} shares and should have {forventet} kr of the share premium that was repaid, but per_aksjonaer says {del} kr. Ekorn supports one share class, so share premium is repaid equally per share.
+
+nb: gjeldsnote.pantsatte_eiendeler er {eiendeler} NOK og gjeldsnote.sikret_med_pant er {pant} NOK. Er lånet sikret med pant, skal noten si hva de pantsatte eiendelene står til i balansen, og uten pant er begge 0.
+en: gjeldsnote.pantsatte_eiendeler is {eiendeler} NOK and gjeldsnote.sikret_med_pant is {pant} NOK. If the loan is secured by a pledge, the note must say what the pledged assets stand at in the balance sheet, and with no pledge both are 0.
+
+nb: {felt} er {belop} NOK, men lånet i banken er {laan} NOK. Noten kan ikke si mer enn lånet er på. Lag tallgrunnlaget på nytt: ekorn config <år>
+en: {felt} is {belop} NOK, but the bank loan is {laan} NOK. The note can't say more than the loan amounts to. Build the figures again: ekorn config <year>

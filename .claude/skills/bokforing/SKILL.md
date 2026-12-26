@@ -35,7 +35,10 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Penger inn fra låntakeren, bekreftet som nedbetaling, opp til utestående lån til låntakeren | Reduserer fordringen. Ikke en inntekt |
 | Renter på lån selskapet har gitt, betalt inn på kontoen | Finansinntekt, fullt skattepliktig. Se «Lån til selskap» under |
 | Renter selskapet har lagt til lånet det har gitt (ikke en banktransaksjon) | Finansinntekt, med fordringen som motpost. Se «Lån til selskap» under |
-| Renter på lån i banken, renter betalt til eier (f.eks. på aksjonærlån) eller til Skatteetaten (rentetillegg, forsinkelsesrenter) | **Flagg og spør.** Et lån i banken er utenfor den låste modellen, renter til eier forutsetter en låneavtale, og renter til Skatteetaten kan blandes med skattebetalingen og har egne fradragsregler |
+| Penger inn fra banken, bekreftet som utbetalingen av et nedbetalingslån | Gjeld til kredittinstitusjoner (øker gjeld). Se «Lån i banken» under |
+| Penger ut til banken, bekreftet som betaling på lånet i banken | Avdrag, renter og gebyrer i ett beløp. Fordeles ved årets slutt. Se «Lån i banken» under |
+| Renter og gebyrer banken har belastet lånet i året, og renter som er påløpt 31.12 (ikke banktransaksjoner) | Rentekostnader. Resten av det som er betalt, er avdrag. Se «Lån i banken» under |
+| Renter betalt til eier (f.eks. på aksjonærlån) eller til Skatteetaten (rentetillegg, forsinkelsesrenter) | **Flagg og spør.** Renter til eier forutsetter en låneavtale, og renter til Skatteetaten kan blandes med skattebetalingen og har egne fradragsregler. Renter på lånet i banken er en del av betalingen på lånet |
 | Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
 | Penger ut til eier for noe eieren har betalt for selskapet, med kvittering | Andre driftskostnader (utlegg). Flagg linja for regnskapsføreren. Lønn og honorar til eier er utenfor modellen |
 | Penger inn for arbeid, leie eller et styreverv, også fra et selskap på lista | Utenfor modellen: ikke utbytte, og fullt skattepliktig. Flagg og stopp |
@@ -143,6 +146,17 @@ Bankeksporten viser bare det som er betalt. En kostnad som gjelder regnskapsåre
 - Før hver slik regning som andre driftskostnader i året, med `leverandoergjeld` som motpost. Bankinnskuddet påvirkes ikke.
 - **Året etter:** står det leverandørgjeld 01.01 (i fjorårets `regnskap.md`, eller i `aapningsbalanse` det første året i Ekorn), skal betalingen i bankeksporten redusere leverandørgjelden og ikke føres som ny kostnad. Knytt betalingen til regningen ut fra beskrivelse og beløp. Avviker beløpet, eller kan betalingen ikke knyttes entydig, flagg og spør.
 - Forskuddsbetalte kostnader og andre periodiseringer er utenfor modellen. Flagg dem.
+
+### Lån i banken
+
+Et holdingselskap kan ha et nedbetalingslån i en bank, for eksempel til å kjøpe aksjene. Lånet føres som `gjeld_til_kredittinstitusjoner` (konto 2220). Restgjelden ved inngangen til det første året i Ekorn er `aapningsbalanse.gjeld_til_kredittinstitusjoner`, og rentene som var påløpt og ikke forfalt 01.01, er `aapningsbalanse.paaloepte_renter`.
+
+- **Spør brukeren** om hver banklinje til eller fra banken som kan gjelde lånet: utbetalingen av et nytt lån, eller en betaling på lånet (terminbeløp, ekstra avdrag eller innfrielse). Beskrivelsen alene avgjør det ikke. Låneavtalen med nedbetalingsplanen er påkrevd bilag.
+- **En betaling på lånet er avdrag, renter og gebyrer i ett beløp,** og bankeksporten viser ikke fordelingen. Skriv linjene i loggen som `Lån i banken (betaling)`, og fordel dem én gang ved årets slutt: spør etter årsoppgaven fra banken, før rentene og gebyrene banken har belastet lånet i året som rentekostnader, og resten av det som er betalt, som avdrag. Har banken belastet mer enn det er betalt (et etableringsgebyr som er trukket fra utbetalingen, renter i en avdragsfri periode), øker lånet. Kontroller at restgjelden 31.12 stemmer med årsoppgaven. Årsoppgaven er påkrevd bilag.
+- **Renter som er påløpt og ikke forfalt 31.12** står i årsoppgaven. De er en kostnad i året (regnskapsloven § 4-1 og skatteloven § 14-2, slå opp med `ekorn lov sktl 14-2`) og står som `paaloepte_renter` (konto 2950, kortsiktig gjeld). Det som sto påløpt 01.01, går ut samtidig.
+- Rentene gir fradrag (skatteloven § 6-40). Grensen på 5 millioner kroner i netto rentekostnader gjelder også her (skatteloven § 6-41). Flagg og stopp.
+- **Spør etter tallene til noten om gjelden** (regnskapsloven § 7-40): hvor mye av restgjelden som forfaller mer enn fem år etter 31.12, hvor mye som er sikret med pant i selskapets eiendeler, og hva de pantsatte eiendelene står til i balansen.
+- **Flagg og stopp** når hele lånet skal betales tilbake innen ett år, når det er en kassekreditt eller et byggelån, når lånet er innfridd, økt eller flyttet til en annen bank uten at pengene gikk over kontoen, når det er i en annen valuta, har en rentebytteavtale, eller noen har stilt garanti mot betaling. Det samme gjelder en konto som står i minus 31.12.
 
 ### Lån fra selskap
 
@@ -389,6 +403,24 @@ Långiver: <selskap> (org.nr. <org.nr.>).
 
 «Renter lagt til lånet» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Lån fra selskap 31.12 er `andre_langsiktige_laan` i balansen.
 
+## Lån i banken
+Bare når selskapet har, eller har hatt i året, lån i en bank.
+
+| Post | <år> |
+|---|--:|
+| Lån i banken 01.01 | <x> |
+| Nytt lån i året | <x> |
+| Betalt til banken i året (avdrag, renter og gebyrer) | <x> |
+| Renter og gebyrer belastet lånet | <x> |
+| **Lån i banken 31.12** | <x> |
+| Påløpte renter 01.01 | <x> |
+| Påløpte renter 31.12 | <x> |
+| Forfaller mer enn fem år etter 31.12 | <x> |
+| Sikret med pant i selskapets eiendeler | <x> |
+| Balanseført verdi av pantsatte eiendeler | <x> |
+
+«Renter og gebyrer belastet lånet» og «Påløpte renter 31.12» er ikke banklinjer: `ekorn sjekk` og `scripts/tla_sjekk.py` fører dem som hendelser 31.12, fra årsoppgaven fra banken. Lån i banken 31.12 er `gjeld_til_kredittinstitusjoner` i balansen, og påløpte renter 31.12 er `paaloepte_renter`. De tre siste radene er tallene til noten om gjelden (regnskapsloven § 7-40), og ingen av dem er større enn lånet.
+
 ## Lån til selskap
 Bare når selskapet har lånt penger til et annet selskap.
 
@@ -425,6 +457,8 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Lån fra selskap (innbetaling)` | Penger inn fra et annet selskap, bekreftet som lån |
 | `Lån fra selskap (nedbetaling)` | Penger ut til långiveren, bekreftet som nedbetaling |
 | `Renter på lån fra selskap` | Renter på lånet, betalt fra kontoen |
+| `Lån i banken (nytt lån)` | Penger inn fra banken, bekreftet som utbetalingen av et nedbetalingslån |
+| `Lån i banken (betaling)` | Penger ut til banken, bekreftet som betaling på lånet: avdrag, renter og gebyrer i ett beløp |
 | `Lån til datterselskap (utbetaling)` | Penger ut til en låntaker, bekreftet som lån. `tilknyttet selskap` eller `annet selskap` i stedet for `datterselskap` etter forholdet til låntakeren |
 | `Lån til datterselskap (nedbetaling)` | Penger inn fra låntakeren, bekreftet som nedbetaling. Samme tre forhold |
 | `Renter på lån til datterselskap` | Renter låntakeren har betalt inn på kontoen. Samme tre forhold |
