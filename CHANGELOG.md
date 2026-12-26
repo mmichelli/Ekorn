@@ -25,6 +25,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   tilbakebetaling av innskutt kapital. Det er ikke utbytte, og skal oppgis på en annen måte.
 - **Et år som ikke er sendt inn:** lag filene til årsregnskapet på nytt med `ekorn innsending <år>`.
   Underskjemaet har fått en opplysning skjemaet krever, og rentekostnadene har byttet linje.
+- **Et år der en del av aksjene i et datterselskap eller tilknyttet selskap er solgt:** veiviseren
+  spør om selskapet fortsatt er et datterselskap, eller fortsatt eies med 20 % eller mer, 31.12.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -164,6 +166,10 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   `utbytte_til_gode`, for det første året i Ekorn.
 - Fordringen følger med til det som sendes inn: «Andre fordringer» i årsregnskapet, kode 1570 i
   næringsspesifikasjonen, og formuen i skattemeldingen.
+- Eierandelen i tallgrunnlaget (`eierandel_for_fritaksmetoden`) er den utbyttet kom fra, også
+  når utbyttet ikke er betalt: et datterselskap selskapet eier mer enn 90 % av, og som ikke delte
+  ut noe i året, gjør ikke utbyttet til gode fra en mindre eierpost helt skattefritt i
+  skattemeldingen.
 - Utenfor fortsatt: tap på fordringen, utbytte til gode på aksjer hos megleren, og et utbytte til
   gode fra et selskap dere eier over 90 % av i et år der aksjer i et datterselskap er solgt.
 
@@ -382,6 +388,43 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Underskjemaet har `versjon="1.1"`,** som Brønnøysunds skjema krever.
 - Alt Ekorn skriver til Regnskapsregisteret kontrolleres nå i testene mot skjemaet tjenesten selv
   oppgir (`skjema/aarsregnskap/`): hvert felt, rekkefølgen og feltnumrene.
+
+### Utbytte fra flere eierposter
+
+- **Regel i bokføringsmodellen endret: et år kan ha utbytte både fra et datterselskap selskapet
+  eier mer enn 90 % av, og fra en eierpost på 20 til 90 %.** Hvert utbytte følger eierandelen i
+  selskapet det kom fra (skatteloven § 2-38 sjette ledd): det første er helt fritatt, og 3 % av
+  det andre er skattepliktig. Før nektet Ekorn det andre utbyttet i et slikt år («den kombinasjonen
+  avgjør ikke Ekorn»), og året kunne verken føres ferdig eller stoppes. Vakten er tatt ut av
+  `modell.rs` og `tla/Ekorn.tla`, og regelen står i `CLAUDE.md` og `bokforing`-skillen.
+- Det samme gjelder et år der selskapet eide to datterselskaper med mer enn 90 %, solgte seg ned i
+  det ene og svarte at det ikke lenger var konsern 31.12: utbyttet derfra får sjablonen, og
+  utbyttet fra det andre er fortsatt helt fritatt.
+- `config.yaml` har en ny valgfri linje under `skattemelding`,
+  `utbytte_med_sjablon_fra_datterselskap`: den delen av utbyttet fra datterselskap og tilknyttet
+  selskap som får 3 %-sjablonen. `ekorn config` skriver den bare i et år med begge slag. Uten den
+  avgjør `eierandel_for_fritaksmetoden` for hele linja, som før.
+
+### Eierposter
+
+- **En eierpost som krysser 50 % eller 20 %, blir ikke lenger stående på feil linje i balansen.**
+  Aksjene i et selskap står som datterselskap ved bestemmende innflytelse, som tilknyttet selskap
+  fra 20 % av stemmene, ellers som andre aksjer (regnskapsloven §§ 1-3 og 1-4). Flyttingen mellom
+  linjene fører ikke Ekorn, og før ble aksjene stående der de sto: årsregnskapet kunne oppgi
+  selskapet som morselskap uten at det var det. Nå spør veiviseren etter et delsalg av et
+  datterselskap eller et tilknyttet selskap om selskapet fortsatt er det 31.12 (spørsmålet
+  `balanselinje-N`), og «nei» stopper året. Året etter holdes linjene i `selskap.yaml` mot linjene i
+  regnskapet, og et avvik stopper året med tallene for hver linje. Det gjelder også et kjøp som
+  løfter en eierpost over en grense. **Et år der en del av et datterselskap eller tilknyttet
+  selskap er solgt, får ett spørsmål til når veiviseren kjøres på nytt.**
+- **Et konsernbidrag og innbetalt kapital som betales tilbake fra en eierpost, er ikke utbytte.**
+  Sier teksten i banken konsernbidrag, kapitalnedsettelse eller tilbakebetaling av kapital eller
+  overkurs, sier veiviseren det, med skatteloven § 10-3 og § 10-11 andre ledd, og peker på «Noe
+  annet», som stopper året. Svares det likevel utbytte, blir linja merket for regnskapsføreren.
+  Før var hjelpen «teksten tyder på utbytte».
+- **Lønn og honorar til en annen enn eieren kan stoppe året.** Sier teksten lønn, styrehonorar
+  eller feriepenger, har linja valget «Lønn eller honorar til en person», som stopper året, og et
+  svar som kostnad blir merket. Før fantes valget bare når teksten navnga eieren.
 
 ### Skattemeldingen
 

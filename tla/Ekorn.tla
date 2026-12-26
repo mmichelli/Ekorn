@@ -505,16 +505,14 @@ UtbytteVedtattUbetalt(h) ==
 \*   over 90 %     datterselskapslinjen, fullt fritatt
 \*   20 % - 90 %   datterselskapslinjen, 3 %-sjablon
 \*   under 20 %    andre aksjer, 3 %-sjablon
-\* Utbytte fra poster på 20 % eller mer både over og på/under 90 % i samme år
-\* flagges (config.yaml har ett felt for eierandelen).
+\* Hvert utbytte følger eierandelen i selskapet det kom fra (sktl. § 2-38 sjette ledd):
+\* et år kan ha utbytte fra poster både over og på/under 90 %.
 UtbytteSomInntekt(h) ==
     /\ h.belop > 0
     /\ h.andel > 0 /\ h.andel <= 10000
     /\ \/ /\ h.andel > 9000
-          /\ res.utbDatterSjablon = 0
           /\ res' = [res EXCEPT !.utbFritatt = @ + h.belop]
        \/ /\ h.andel >= 2000 /\ h.andel <= 9000
-          /\ res.utbFritatt = 0
           /\ res' = [res EXCEPT !.utbDatterSjablon = @ + h.belop]
        \/ /\ h.andel < 2000
           /\ res' = [res EXCEPT !.utbAndre = @ + h.belop]

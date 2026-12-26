@@ -857,15 +857,10 @@ impl Tilstand {
                 } else {
                     bal.fordring += belop;
                 }
+                // Hvert utbytte følger eierandelen i selskapet det kom fra (sktl. § 2-38 sjette ledd).
                 if andel > 9000 {
-                    if res.utb_datter_sjablon != 0 {
-                        return None;
-                    }
                     res.utb_fritatt += belop;
                 } else if andel >= 2000 {
-                    if res.utb_fritatt != 0 {
-                        return None;
-                    }
                     res.utb_datter_sjablon += belop;
                 } else {
                     res.utb_andre += belop;

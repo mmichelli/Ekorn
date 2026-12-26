@@ -282,9 +282,6 @@ en: Tax payable on the balance sheet is {skatt}, and the amount is {belop}. Adva
 nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
 en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
 
-nb: Selskapet har i år både utbytte som er helt fritatt (eierandel over 90 %) og utbytte der 3 % er skattepliktig, fra en eierpost på 20 % eller mer. Den kombinasjonen avgjør ikke Ekorn: avklar med regnskapsfører.
-en: This year the company has both a fully exempt dividend (holding over 90 %) and a dividend where 3 % is taxable, from a holding of 20 % or more. Ekorn doesn't decide that combination: check with your accountant.
-
 nb: Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører.
 en: Ekorn can't enter this choice with the books as they are now. Choose another answer. If the answer is right, check with your accountant.
 
@@ -2537,3 +2534,78 @@ en: Your answer, worked out from the loss carried forward.
 
 nb: Av egenkapitalen er {fordel} utsatt skattefordel. Den teller med i grensen, men er ikke penger.
 en: Of the equity, {fordel} is the deferred tax asset. It counts towards the limit, but it is not money.
+
+nb: Teksten sier konsernbidrag. Et konsernbidrag regnes ikke som utbytte, og er skattepliktig inntekt for selskapet som mottar det når giveren får fradrag for det (skatteloven § 10-3). Ekorn fører det ikke. Velg «Noe annet», så stopper året, og en regnskapsfører må føre det.
+en: The text says group contribution. A group contribution does not count as a dividend, and it is taxable income for the company that receives it when the giver gets a deduction for it (the Tax Act § 10-3). Ekorn does not record it. Choose "Something else": the year stops here, and an accountant has to do the books.
+
+nb: et konsernbidrag
+en: a group contribution
+
+nb: Teksten tyder på at et selskap dere eier aksjer i, har betalt tilbake innbetalt kapital. Det er ikke utbytte (skatteloven § 10-11 annet ledd), og skal ikke føres som inntekt. Ekorn fører det ikke. Velg «Noe annet», så stopper året, og en regnskapsfører må føre det.
+en: The text suggests that a company you own shares in has paid back paid-in capital. That is not a dividend (the Tax Act § 10-11, second paragraph), and it must not be recorded as income. Ekorn does not record it. Choose "Something else": the year stops here, and an accountant has to do the books.
+
+nb: en tilbakebetaling av innbetalt kapital fra et selskap dere eier aksjer i
+en: a repayment of paid-in capital from a company you own shares in
+
+nb: Lønn eller honorar til en person (for eksempel styrehonorar)
+en: Pay or a fee to a person (a board fee, for example)
+
+nb: Teksten tyder på lønn eller honorar til en person. Det er utenfor et passivt holdingselskap slik Ekorn fører det: velg lønn eller honorar, så stopper året. En regning fra et firma er en vanlig kostnad.
+en: The text suggests pay or a fee to a person. That is outside a passive holding company as Ekorn keeps its books: choose pay or a fee, and the year stops here. A bill from a firm is an ordinary expense.
+
+nb: lønn eller honorar til en person
+en: pay or a fee to a person
+
+nb: Dette skjer nå:
+  - Svarene dine er lagret, og ingenting er gått tapt.
+  - Er eierandelen i selskap.yaml feil, rett den og kjør veiviseren igjen. Valgte du feil linje for et kjøp i {aar}, ta svaret tilbake og svar på nytt.
+  - Har eierposten krysset en av grensene, må en regnskapsfører føre {aar}: ekorn gjennomgang {aar} viser det Ekorn har kommet fram til så langt.
+en: What happens now:
+  - Your answers are saved, and nothing is lost.
+  - If the ownership share in selskap.yaml is wrong, correct it and run the wizard again. If you chose the wrong line for a purchase in {aar}, take the answer back and answer again.
+  - If the holding has crossed one of the thresholds, an accountant has to do the books for {aar}: ekorn gjennomgang {aar} shows what Ekorn has worked out so far.
+
+nb: «{linje}»: {liste} i selskap.yaml og {balanse} i regnskapet
+en: "{linje}": {liste} in selskap.yaml and {balanse} in the accounts
+
+nb: Eierpostene i selskap.yaml står ikke på de samme linjene som aksjene gjør i regnskapet 31.12.{aar}. {avvik}. Aksjene i et selskap står på linjen eierandelen gir: «Aksjer i datterselskap» når selskapet har bestemmende innflytelse (flertallet av stemmene), «Investeringer i tilknyttet selskap» fra 20 % av stemmene, ellers «Andre aksjer» (regnskapsloven §§ 1-3 og 1-4). Har en eierpost krysset en av grensene, ved kjøp eller salg, skal aksjene flyttes til en annen linje i balansen. Den flyttingen fører ikke Ekorn.
+en: The holdings in selskap.yaml are not on the same lines as the shares in the accounts at 31.12.{aar}. {avvik}. The shares in a company stand on the line its ownership share gives: "Aksjer i datterselskap" (shares in subsidiaries) when the company has control (the majority of the votes), "Investeringer i tilknyttet selskap" (investments in associates) from 20 % of the votes, otherwise "Andre aksjer" (other shares) (the Accounting Act §§ 1-3 and 1-4). If a holding has crossed one of the thresholds, through a purchase or a sale, the shares must be moved to another line in the balance sheet. Ekorn does not make that move.
+
+nb: Den flyttingen fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: Ekorn does not make that move. The year stops here, and an accountant has to do the books.
+
+nb: Selskapet solgte en del av aksjene i {selskap} i {aar}. Er {selskap} fortsatt et datterselskap 31.12.{aar}?
+en: The company sold some of its shares in {selskap} in {aar}. Is {selskap} still a subsidiary at 31.12.{aar}?
+
+nb: Et selskap er et datterselskap når eieren har bestemmende innflytelse over det: flertallet av stemmene, eller rett til å velge eller avsette flertallet i styret (regnskapsloven § 1-3). Da står aksjene på linjen «Aksjer i datterselskap» i balansen.
+en: A company is a subsidiary when its owner controls it: the majority of the votes, or the right to appoint or remove the majority of the board (the Accounting Act § 1-3). The shares then stand on the line "Aksjer i datterselskap" (shares in subsidiaries) in the balance sheet.
+
+nb: Ja, selskapet har fortsatt bestemmende innflytelse
+en: Yes, the company still has control
+
+nb: Nei, ikke lenger
+en: No, not any more
+
+nb: Aksjene skal da stå på en annen linje i balansen: «Investeringer i tilknyttet selskap» fra 20 % av stemmene, ellers «Andre aksjer».
+en: The shares then belong on another line in the balance sheet: "Investeringer i tilknyttet selskap" (investments in associates) from 20 % of the votes, otherwise "Andre aksjer" (other shares).
+
+nb: Selskapet solgte en del av aksjene i {selskap} i {aar}. Eier selskapet fortsatt 20 % eller mer av stemmene i {selskap} 31.12.{aar}?
+en: The company sold some of its shares in {selskap} in {aar}. Does the company still hold 20 % or more of the votes in {selskap} at 31.12.{aar}?
+
+nb: Et selskap regnes som tilknyttet når eieren har betydelig innflytelse, som normalt foreligger ved minst 20 % av stemmene (regnskapsloven § 1-4). Da står aksjene på linjen «Investeringer i tilknyttet selskap» i balansen.
+en: A company counts as an associate when its owner has significant influence, which normally exists from 20 % of the votes (the Accounting Act § 1-4). The shares then stand on the line "Investeringer i tilknyttet selskap" (investments in associates) in the balance sheet.
+
+nb: Ja, 20 % eller mer
+en: Yes, 20 % or more
+
+nb: Nei, under 20 %
+en: No, under 20 %
+
+nb: Aksjene skal da stå på linjen «Andre aksjer» i balansen.
+en: The shares then belong on the line "Andre aksjer" (other shares) in the balance sheet.
+
+nb: {selskap} etter salget
+en: {selskap} after the sale
+
+nb: Aksjene blir stående på linjen «{linje}».
+en: The shares stay on the line "{linje}".

@@ -122,13 +122,20 @@ fn vedtatt_utbytte_summeres_mot_samme_grunnlag() {
     assert!(t.utfoer(&H::UtbytteVedtatt { belop: 500_000 }).is_some());
 }
 
+/// Hvert utbytte følger eierandelen i selskapet det kom fra: over 90 % er helt fritatt, og
+/// nøyaktig 90 % og nedover gir sjablonen, også når året har begge.
 #[test]
-fn utbytte_over_og_under_90_prosent_i_samme_aar_flagges() {
-    let over = kjor(&[H::UtbytteMottatt { belop: 100, andel: 9001 }]);
-    assert!(over.utfoer(&H::UtbytteMottatt { belop: 100, andel: 9000 }).is_none());
-    assert!(over.utfoer(&H::UtbytteMottatt { belop: 100, andel: 1999 }).is_some());
+fn utbytte_over_og_under_90_prosent_i_samme_aar_foeres_hver_for_seg() {
+    let over = kjor(&[H::UtbytteMottatt { belop: 100_000, andel: 9001 }]);
+    let begge = steg(&over, H::UtbytteMottatt { belop: 200_000, andel: 9000 });
+    assert_eq!((begge.res.utb_fritatt, begge.res.utb_datter_sjablon, begge.res.utb_andre), (100_000, 200_000, 0));
+    let med_andre = steg(&begge, H::UtbytteMottatt { belop: 300_000, andel: 1999 });
+    assert_eq!((med_andre.res.utb_fritatt, med_andre.res.utb_datter_sjablon, med_andre.res.utb_andre), (100_000, 200_000, 300_000));
+    let slutt = steg(&med_andre, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    // Tre prosent av 2 000 kr og 3 000 kr. De 1 000 kr fra datterselskapet er helt fritatt.
+    assert_eq!((tall(&slutt, "utbytte_fra_datterselskap"), tall(&slutt, "utbytte_fra_andre_aksjer"), tall(&slutt, "skattepliktig_utbytte")), (300_000, 300_000, 15_000));
     let under = kjor(&[H::UtbytteMottatt { belop: 100, andel: 2000 }]);
-    assert!(under.utfoer(&H::UtbytteMottatt { belop: 100, andel: 9001 }).is_none());
+    assert!(under.utfoer(&H::UtbytteMottatt { belop: 100, andel: 9001 }).is_some());
 }
 
 #[test]
@@ -748,9 +755,13 @@ fn utbytte_til_gode_er_inntekt_i_vedtaksaaret() {
 fn utbytte_til_gode_foelger_eierandelen() {
     let datter = kjor(&[H::UtbytteTilGode { belop: 1_000_000, andel: 10_000 }]);
     assert_eq!((datter.res.utb_fritatt, datter.res.utb_datter_sjablon, datter.res.utb_andre), (1_000_000, 0, 0));
-    // Fritatt og sjablon kan ikke blandes i ett år, heller ikke mellom mottatt og til gode.
-    assert!(datter.utfoer(&H::UtbytteMottatt { belop: 100, andel: 5000 }).is_none());
-    assert!(datter.utfoer(&H::UtbytteTilGode { belop: 100, andel: 5000 }).is_none());
+    // Hvert utbytte følger eierandelen i selskapet det kom fra, også når året har begge slag.
+    let blandet = steg(&steg(&datter, H::UtbytteMottatt { belop: 100_000, andel: 5000 }), H::UtbytteTilGode { belop: 50_000, andel: 9000 });
+    assert_eq!((blandet.res.utb_fritatt, blandet.res.utb_datter_sjablon), (1_000_000, 150_000));
+    let slutt = steg(&blandet, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((tall(&slutt, "utbytte_fra_datterselskap"), tall(&slutt, "skattepliktig_utbytte")), (1_150_000, 4_500));
+    let omvendt = kjor(&[H::UtbytteMottatt { belop: 100_000, andel: 5000 }, H::UtbytteMottatt { belop: 1_000_000, andel: 9001 }]);
+    assert_eq!((omvendt.res.utb_fritatt, omvendt.res.utb_datter_sjablon), (1_000_000, 100_000));
     let tilknyttet = kjor(&[H::UtbytteTilGode { belop: 1_000_000, andel: 2500 }]);
     assert_eq!(tilknyttet.res.utb_datter_sjablon, 1_000_000);
     let slutt = steg(&datter, H::Aarsslutt { ubetalt: 0, avsetning: 0 });

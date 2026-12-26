@@ -906,6 +906,43 @@ kapitalendringer:
 """
 
 
+SELSKAP_BLANDET = """
+selskap:
+  navn: "Test Holding AS"
+  org_nummer: "999999999"
+  stiftelsesaar: 2020
+  aksjekapital: 30000
+aksjonaerer:
+  - navn: "Kari Eier"
+    antall_aksjer: 100
+aapningsbalanse:
+  bankinnskudd: 50000
+  annen_egenkapital: 90000
+eierposter:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+    eierandel_prosent: 30
+    kostpris: 50000
+  - selskap: "Alfa AS"
+    org_nummer: "912345678"
+    eierandel_prosent: 100
+    kostpris: 20000
+"""
+
+
+def test_utbytte_fra_begge_sider_av_90_prosent() -> None:
+    """Et år med utbytte både fra et heleid datterselskap og fra en eierpost på 30 %."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.utbytte-blandet.2026.md").read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_BLANDET, encoding="utf-8")
+        ut = t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Begge utbyttene står på samme linje. Bare de 100 000 kr fra eierposten på 30 % gir sjablonen.
+    assert (b["utbytte_fra_datterselskap"], b["skattepliktig_utbytte"], b["skattekostnad"]) == (110000000, 300000, 46200), b
+
+
 def _overkurs(selskap: str = SELSKAP_OVERKURS, endringer: list[tuple[str, str]] = ()) -> dict:
     """Kjører sporsjekken på året der overkurs er betalt tilbake, mot selskap.yaml."""
     tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.overkurs.2026.md").read_text(encoding="utf-8")
@@ -1151,7 +1188,7 @@ def main() -> int:
                test_nedskrivning_som_ikke_stemmer_fanges,
                test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
                test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse,
-               test_overkurs_tilbakebetalt]
+               test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

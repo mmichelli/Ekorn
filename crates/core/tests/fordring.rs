@@ -289,3 +289,26 @@ fn en_eierpost_uten_eierandel_stopper_foer_spoersmaalene() {
     let feil = v::kjor(&g).err().expect("veiviseren stopper");
     assert!(feil.contains("eierandel_prosent"), "{feil}");
 }
+
+/// Eierandelen i tallgrunnlaget er den utbyttet kom fra, også når utbyttet ikke er betalt:
+/// et heleid datterselskap uten utbytte i året skal ikke gjøre utbyttet fra en eierpost på
+/// 30 % helt fritatt i skattemeldingen.
+#[test]
+fn utbytte_til_gode_fra_en_mindre_eierpost_faar_sjablonen_i_tallgrunnlaget() {
+    use ekorn_core::dokumenter::{self as d, ConfigInn};
+    use ekorn_core::innsending::{config, skatt};
+    let selskap = SELSKAP.replace("    eierandel_prosent: 10\n    kostpris: 50000\n", "    eierandel_prosent: 30\n    kostpris: 50000\n  - selskap: \"Alfa AS\"\n    org_nummer: \"912345678\"\n    eierandel_prosent: 100\n    kostpris: 20000\n").replace("annen_egenkapital: 70000", "annen_egenkapital: 90000");
+    let bank = "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-900\n2026-06-30,Renter,5000\n";
+    let mut g = grunnlag(2026, &selskap, bank, None);
+    let mut svar = SVAR_2026.to_vec();
+    svar[3] = ("utenfor_ekorn", "utbytte_til_gode", &[("post0", "20000"), ("post1", "0")]);
+    svar[5] = ("saldo", "oppgi", &[("belop", "54100")]);
+    let vv = kjor(&mut g, &svar);
+    let md = ferdig(&vv);
+    assert!(rad(md, "Skattepliktig del av utbyttet").contains("600"), "{md}");
+    assert!(rad(md, "Skattekostnad").contains("1 034"), "{md}");
+    let yaml = d::config(md, &selskap, &ConfigInn { formuesverdi_aksjer: Some(70_000), ..Default::default() }).unwrap();
+    let (r, konfig) = config::les_skattemelding(&config::les_raa(&yaml).unwrap()).unwrap();
+    let b = skatt::beregn_skatt(&r.resultat, &konfig);
+    assert_eq!((b.skattepliktig_utbytte, b.beregnet_skatt), (600.0, 1_034.0), "{yaml}");
+}

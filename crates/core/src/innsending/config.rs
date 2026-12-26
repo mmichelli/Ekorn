@@ -427,6 +427,10 @@ pub struct SkattemeldingKonfig {
     pub anvend_fritaksmetoden: bool,
     /// Eierandel i selskapet som deler ut utbytte, i prosent.
     pub eierandel_for_fritaksmetoden: f64,
+    /// Den delen av utbyttet fra datterselskap og tilknyttet selskap som får 3 %-sjablonen, når
+    /// året også har utbytte som er helt fritatt (eierandel over 90 %). `None` ellers: da
+    /// avgjør eierandelen for hele linja.
+    pub utbytte_med_sjablon_fra_datterselskap: Option<f64>,
     pub boersnotert: bool,
     /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209). 0 når selskapet ikke
     /// eier aksjer, `None` når den ikke er oppgitt.
@@ -449,7 +453,7 @@ pub struct SkattemeldingKonfig {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -951,6 +955,7 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         underskudd_til_fremfoering: tall(hent(sm, "underskudd_til_fremfoering"), "skattemelding.underskudd_til_fremfoering")?,
         anvend_fritaksmetoden: boolsk(sm, "anvend_fritaksmetoden", true, "skattemelding.anvend_fritaksmetoden")?,
         eierandel_for_fritaksmetoden: eierandel(hent(sm, "eierandel_for_fritaksmetoden"))?,
+        utbytte_med_sjablon_fra_datterselskap: valgfritt_tall(hent(sm, "utbytte_med_sjablon_fra_datterselskap"), "skattemelding.utbytte_med_sjablon_fra_datterselskap")?,
         boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
         formuesverdi_aksjer: match hent(sm, "formuesverdi_aksjer") {
             y if y.as_str() == Some(VENTER_PAA_TALL) => return Err(KonfigFeil { melding: tr!("Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>"), felt: "skattemelding.formuesverdi_aksjer".into() }),

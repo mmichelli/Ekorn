@@ -697,8 +697,8 @@ en: The repayment is larger than the outstanding shareholder loan.
 nb: Utbetalingen er større enn utestående avsatt utbytte.
 en: The payment is larger than the outstanding dividend payable.
 
-nb: Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører.
-en: The ownership share is invalid, or the year has dividends from shareholdings of 20 % or more both above and at or below 90 %. Ekorn does not book this: check it with your accountant.
+nb: Eierandelen er ugyldig: den skal være over 0 og høyst 100 %.
+en: The ownership share is invalid: it must be above 0 and at most 100 %.
 
 nb: Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjene som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved salg» under «Nedskrivning av aksjer»).
 en: The cost price going out is larger than what is on the balance sheet line. If the shares sold are written down, the write-down on them goes out at the sale ("Gått ut ved salg" under "Nedskrivning av aksjer").
