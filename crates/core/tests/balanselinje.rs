@@ -64,6 +64,19 @@ fn med<'a>(ekstra: Svarene<'a>) -> Vec<(&'a str, &'a str, &'a [(&'a str, &'a str
 const SALG_2025: &str = "dato,beskrivelse,belop\n2025-06-01,Salg aksjer Fjordheim Teknologi AS,300000\n";
 const DELSALG: (&str, &str, &[(&str, &str)]) = ("bank", "salg", &[("slag", "datter"), ("kostpris", "120000")]);
 
+/// Id-en til spørsmålet må ikke kunne forveksles med en banklinje: «linje-N» er den gamle
+/// id-en til linje N i bankeksporten, og blir fortsatt oversatt til den linjas spørsmål.
+#[test]
+fn spoersmaalet_om_linjen_har_en_id_som_ikke_er_en_banklinje() {
+    let selskap = SELSKAP.replace("eierposter:\n", "eierposter:\n  - selskap: \"Alfa AS\"\n    org_nummer: \"912345678\"\n    eierandel_prosent: 10\n    kostpris: 70000\n").replace("annen_egenkapital: 270000", "annen_egenkapital: 340000");
+    let mut g = grunnlag(2025, &selskap, SALG_2025, None);
+    let vv = kjor(&mut g, &med(&[DELSALG]));
+    let s = vv.neste.as_ref().expect("spørsmålet om linjen");
+    assert!(s.tekst.contains("Fjordheim Teknologi AS"), "{}", s.tekst);
+    assert_eq!(s.id, "balanselinje-1");
+    assert_eq!(v::los_id(&g.bank, &s.id), s.id);
+}
+
 /// Selges en del av et datterselskap, spør Ekorn om selskapet fortsatt er et datterselskap
 /// 31.12. Er det det, går året videre.
 #[test]
@@ -71,10 +84,10 @@ fn etter_et_delsalg_spoer_ekorn_om_linjen_i_balansen() {
     let mut g = grunnlag(2025, SELSKAP, SALG_2025, None);
     let vv = kjor(&mut g, &med(&[DELSALG]));
     let s = vv.neste.as_ref().expect("spørsmålet om linjen");
-    assert_eq!(s.id, "linje-0", "{}", s.tekst);
+    assert_eq!(s.id, "balanselinje-0", "{}", s.tekst);
     assert!(s.tekst.contains("Fjordheim Teknologi AS") && s.tekst.contains("datterselskap"), "{}", s.tekst);
     assert!(s.lov.iter().any(|l| l == "rskl 1-3"), "{:?}", s.lov);
-    let vv = kjor(&mut g, &med(&[DELSALG, ("linje-0", "ja", &[]), ("saldo", "oppgi", &[("belop", "400000")])]));
+    let vv = kjor(&mut g, &med(&[DELSALG, ("balanselinje-0", "ja", &[]), ("saldo", "oppgi", &[("belop", "400000")])]));
     assert!(vv.utenfor.is_none(), "{:?}", vv.utenfor);
     let md = vv.regnskap_md.as_deref().unwrap_or_else(|| panic!("venter på {:?}", vv.neste.as_ref().map(|s| (&s.id, &s.feil))));
     assert!(md.lines().any(|l| l.starts_with("| Aksjer i datterselskap") && l.contains("80 000")), "{md}");
@@ -84,7 +97,7 @@ fn etter_et_delsalg_spoer_ekorn_om_linjen_i_balansen() {
 #[test]
 fn et_datterselskap_som_ikke_er_det_lenger_stopper_aaret() {
     let mut g = grunnlag(2025, SELSKAP, SALG_2025, None);
-    let vv = kjor(&mut g, &med(&[DELSALG, ("linje-0", "nei", &[])]));
+    let vv = kjor(&mut g, &med(&[DELSALG, ("balanselinje-0", "nei", &[])]));
     let stopp = vv.utenfor.as_deref().expect("året stopper");
     assert!(stopp.contains("en annen linje i balansen") && stopp.contains("regnskapsfører"), "{stopp}");
     assert!(vv.regnskap_md.is_none());
@@ -98,7 +111,7 @@ fn et_tilknyttet_selskap_som_selges_ned_faar_spoersmaalet_om_20_prosent() {
     let mut g = grunnlag(2025, &selskap, SALG_2025, None);
     let vv = kjor(&mut g, &med(&[("bank", "salg", &[("slag", "tilknyttet"), ("kostpris", "120000")])]));
     let s = vv.neste.as_ref().expect("spørsmålet om linjen");
-    assert_eq!(s.id, "linje-0", "{}", s.tekst);
+    assert_eq!(s.id, "balanselinje-0", "{}", s.tekst);
     assert!(s.tekst.contains("20 %"), "{}", s.tekst);
     assert!(s.lov.iter().any(|l| l == "rskl 1-4"), "{:?}", s.lov);
 }
@@ -117,7 +130,7 @@ fn andre_aksjer_og_salg_av_hele_posten_faar_ikke_spoersmaalet() {
 
 fn aaret_2025() -> String {
     let mut g = grunnlag(2025, SELSKAP, SALG_2025, None);
-    let vv = kjor(&mut g, &med(&[DELSALG, ("linje-0", "ja", &[]), ("saldo", "oppgi", &[("belop", "400000")])]));
+    let vv = kjor(&mut g, &med(&[DELSALG, ("balanselinje-0", "ja", &[]), ("saldo", "oppgi", &[("belop", "400000")])]));
     vv.regnskap_md.expect("2025 er ført")
 }
 

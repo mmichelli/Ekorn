@@ -35,8 +35,9 @@ fn konsern_id(i: usize) -> String {
 }
 
 /// Spørsmålet om en eierpost som er solgt ned, fortsatt hører hjemme på linjen i balansen.
-fn linje_id(i: usize) -> String {
-    format!("linje-{i}")
+/// Ikke «linje-N»: det er den gamle id-en til linje N i bankeksporten (`los_id`).
+fn balanselinje_id(i: usize) -> String {
+    format!("balanselinje-{i}")
 }
 
 /// Stegene ved årsslutt: andre kontoer, saldoen, ubetalte regninger og utbytte for året.
@@ -2892,7 +2893,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             gjelder: p.selskap.clone(),
             lov: vec![lov.into()],
             ..enkelt(
-                &linje_id(i),
+                &balanselinje_id(i),
                 tr!("{selskap} etter salget", selskap = p.selskap),
                 tekst,
                 vec![hjelp],

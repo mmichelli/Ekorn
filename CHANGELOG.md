@@ -413,7 +413,7 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   linjene fører ikke Ekorn, og før ble aksjene stående der de sto: årsregnskapet kunne oppgi
   selskapet som morselskap uten at det var det. Nå spør veiviseren etter et delsalg av et
   datterselskap eller et tilknyttet selskap om selskapet fortsatt er det 31.12 (spørsmålet
-  `linje-N`), og «nei» stopper året. Året etter holdes linjene i `selskap.yaml` mot linjene i
+  `balanselinje-N`), og «nei» stopper året. Året etter holdes linjene i `selskap.yaml` mot linjene i
   regnskapet, og et avvik stopper året med tallene for hver linje. Det gjelder også et kjøp som
   løfter en eierpost over en grense. **Et år der en del av et datterselskap eller tilknyttet
   selskap er solgt, får ett spørsmål til når veiviseren kjøres på nytt.**

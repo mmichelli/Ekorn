@@ -207,7 +207,7 @@ fn delsalg_gir_kostprisen_som_er_igjen() {
         &[("06-10", "Oppgjør salg aksjer Fjordheim Teknologi AS", 80_000), ("07-10", "Oppgjør salg aksjer Bekk Design AS", 20_000)],
         None,
         "145000",
-        &[SALG, ("Oppgjør salg aksjer Bekk Design AS", "salg", &[("slag", "tilknyttet"), ("kostpris", "12000")]), ("linje-1", "ja", &[])],
+        &[SALG, ("Oppgjør salg aksjer Bekk Design AS", "salg", &[("slag", "tilknyttet"), ("kostpris", "12000")]), ("balanselinje-1", "ja", &[])],
     );
     let n = noter(md(&vv));
     assert!(n.contains("Bekk Design AS") && n.contains("18 000 kr") && !n.contains("Fjordheim") && !n.contains("30 000 kr, tilknyttet"), "{n}");
