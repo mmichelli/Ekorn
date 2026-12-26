@@ -13,7 +13,8 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Penger inn fra en eierpost, bekreftet som betaling av utbytte selskapet hadde til gode | Reduserer kortsiktige fordringer, ikke en ny inntekt |
 | Penger ut til eier, opp til utestående avsatt utbytte | Reduserer avsatt utbytte (gjeld), ikke egenkapital. Flagges hvis selskapet også har lån fra aksjonær |
 | Penger ut til eier, bekreftet som nedbetaling, opp til utestående lån fra aksjonær | Reduserer lån fra aksjonær (gjeld), ikke egenkapital |
-| Penger ut til eier utover det | Flagges: nedbetaling av lån fra aksjonær, utbytte vedtatt i året, lån til aksjonær, eller tilbakebetaling av kapital |
+| Penger ut til eier, bekreftet som tilbakebetaling av innbetalt overkurs | Reduserer overkursen, ikke resultatet og ikke opptjent egenkapital. Bare når generalforsamlingen vedtok tilbakebetalingen i året og vedtaket står i `selskap.yaml` |
+| Penger ut til eier utover det | Flagges: nedbetaling av lån fra aksjonær, utbytte vedtatt i året, lån til aksjonær, tilbakebetaling av innbetalt overkurs, eller annen tilbakebetaling av kapital |
 | Utbytte vedtatt av generalforsamlingen i året, og ikke betalt per 31.12 (ikke en banktransaksjon) | Avsatt utbytte (kortsiktig gjeld), reduserer egenkapitalen i året det ble vedtatt. Krever dekning i balansen i sist godkjente årsregnskap (aksjeloven § 8-1), og betalingsdagen kan ikke være senere enn seks måneder etter vedtaket (§ 8-3). Protokollen er påkrevd bilag. Betalingen året etter gjør opp gjelden. Er det gjort om til et lån, er flere slike utbytter ubetalt, eller bygger det på en mellombalanse (§ 8-2 a), er det utenfor modellen: flagg og stopp |
 | Renteinntekt fra banken | Andre finansinntekter (fullt skattepliktig) |
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
@@ -60,7 +61,7 @@ Det gjør protokollen til et ekte bilag: den vedtar noe som ennå ikke er utbeta
 
 Datoen for generalforsamlingen i protokollen brukes igjen året etter. Da går det avsatte utbyttet i aksjonærregisteroppgaven med vedtaksdatoen, enten det er betalt eller ikke, og `ekorn config` henter den fra fjorårets `protokoll.md`. Skriv derfor den faktiske møtedatoen i protokollen.
 
-Går det likevel penger til eier uten en avsetning å dekke dem med, gjetter ikke Ekorn. Den spør om det er en nedbetaling av lån fra aksjonær, et utbytte vedtatt i løpet av året på grunnlag av fjorårets godkjente regnskap (da kreves et bilag datert senest på betalingsdagen, og Ekorn lager det ikke i ettertid), et lån til aksjonær, eller en tilbakebetaling av innbetalt kapital.
+Går det likevel penger til eier uten en avsetning å dekke dem med, gjetter ikke Ekorn. Den spør om det er en nedbetaling av lån fra aksjonær, et utbytte vedtatt i løpet av året på grunnlag av fjorårets godkjente regnskap (da kreves et bilag datert senest på betalingsdagen, og Ekorn lager det ikke i ettertid), et lån til aksjonær, en tilbakebetaling av innbetalt overkurs (se «Overkurs»), eller en annen tilbakebetaling av innbetalt kapital.
 
 ### Flere utbytter, og utbytte som ikke er betalt
 
@@ -105,9 +106,21 @@ Viser banken at én eier har fått mer enn aksjene gir rett til, sier `ekorn con
 
 ## Overkurs
 
-Overkurs er det aksjonærene har skutt inn utover aksjekapitalen. Den står i åpningsbalansen som `overkursfond`, og øker bare med overkursen i en kapitalforhøyelse (se «Kapitalforhøyelse»). En tilbakebetaling er utenfor modellen. Aksjonærregisteroppgaven skal ha det som er betalt inn i alt (post 6), også når noe av overkursen er brukt siden. Det tallet står i `selskap.yaml` som `innbetalt_overkurs`.
+Overkurs er det aksjonærene har skutt inn utover aksjekapitalen. Den står i åpningsbalansen som `overkursfond`, øker bare med overkursen i en kapitalforhøyelse (se «Kapitalforhøyelse»), og faller bare når den betales tilbake til aksjonærene. Aksjonærregisteroppgaven skal ha det som er betalt inn i alt (post 6), også når noe av overkursen er brukt siden. Det tallet står i `selskap.yaml` som `innbetalt_overkurs`.
 
-Aksjeloven regner overkurs som fri egenkapital, så selskapet kan dele den ut. Ekorn gjør det ikke. Får aksjonærene tilbake det de har skutt inn, er det ikke utbytte (skatteloven § 10-11 andre ledd), og det skal oppgis på en annen måte. Utbytte dekkes derfor bare av opptjent egenkapital, og et større beløp stopper med en forklaring. Et tap etter at et lovlig utbytte er delt ut, kan stå mot overkursen.
+Aksjeloven regner overkurs som fri egenkapital, så selskapet kan dele den ut. Får aksjonærene tilbake det de har skutt inn, er det likevel ikke utbytte (skatteloven § 10-11 andre ledd), og det skal oppgis på en annen måte. Utbytte dekkes derfor bare av opptjent egenkapital, og et større beløp stopper med en forklaring. Et tap etter at et lovlig utbytte er delt ut, kan stå mot overkursen.
+
+### Tilbakebetaling av innbetalt overkurs
+
+Ekorn fører én slags tilbakebetaling: generalforsamlingen vedtar å betale tilbake innbetalt overkurs, og pengene går ut av kontoen samme år. Selskapsrettslig er det en utdeling som følger reglene om utbytte (aksjeloven §§ 3-6 og 8-1), og generalforsamlingen vedtar den (§ 8-2). For aksjonæren er det ikke utbytte: det de har betalt for aksjene, går ned like mye fra dagen pengene er betalt tilbake (skatteloven § 10-11 andre ledd og § 10-35).
+
+Vedtaket skrives inn i `selskap.yaml` under `kapitalendringer`, med typen `overkurs_tilbakebetalt`, datoen generalforsamlingen vedtok det, og beløpet i alt. `selskap.example.yaml` viser hvordan. `innbetalt_overkurs` øverst i fila blir stående slik den var før: Ekorn trekker fra det som er betalt tilbake. I veiviseren svarer du «Tilbakebetaling av innbetalt overkurs» på hver utbetaling som gjelder den, og summen skal være det som ble vedtatt. Protokollen fra generalforsamlingen er påkrevd bilag. Den skal si at det er innbetalt overkurs som betales tilbake.
+
+Det som kan betales tilbake, er overkursen i sist godkjente balanse. Hadde selskapet et udekket tap der, binder tapet like mye av overkursen. Det er også det høyeste beløpet som kan betales tilbake som innbetalt overkurs i alt: det aksjonærene har betalt inn (`innbetalt_overkurs` og overkursen i kapitalforhøyelsene) uten det som er betalt tilbake før. Det som går utover det, er utbytte. Et år der overkurs er betalt tilbake, kan ikke avsluttes med et udekket tap som er større enn overkursen som står igjen.
+
+Aksjonærregisteroppgaven for året har innbetalt overkurs før og etter (post 6), det som er betalt tilbake i alt med dagen pengene gikk ut (post 13), og hver aksjonærs del (post 28). Delen regnes likt per aksje. Ekorn ser ikke hva som er betalt inn på hver enkelt aksje: har aksjonærene betalt ulik overkurs for aksjene sine, må regnskapsføreren se på fordelingen. Skattemeldingen forklarer nedgangen i egenkapitalen som utdeling av overkurs. `config.yaml` har seksjonen `overkurs_tilbakebetalt`.
+
+Dette stopper Ekorn: en tilbakebetaling som er vedtatt ett år og betalt et annet, en tilbakebetaling i året selskapet ble stiftet eller i et år der aksjekapitalen er forhøyet, flere tilbakebetalinger i samme år, utbetalinger som går ut på ulike dager (da lages ikke filene til myndighetene, men regnskapet er ført), en avsetning ved årets slutt som skal dekkes av overkursen, og nedsetting av aksjekapitalen (aksjeloven kapittel 12).
 
 ### Nedskrivning av aksjer
 
@@ -175,7 +188,7 @@ Er selskapet stiftet samme år som kapitalen forhøyes, lager Ekorn ikke filene 
 
 Aksjonærenes formuesverdi av aksjene settes etter en kapitalforhøyelse ut fra verdien 1. januar året etter (skatteloven § 4-13). Det gjør Skatteetaten ut fra oppgaven og skattemeldingen: selskapet oppgir ikke noe eget for det.
 
-Dette stopper Ekorn: en forhøyelse som ikke er registrert i året den er betalt, nye aksjonærer, høyere pålydende på aksjene, innskudd i annet enn penger, gjeld som gjøres om til aksjer, tilleggsinnbetaling uten nye aksjer, flere forhøyelser i samme år, og tilbakebetaling av innskutt kapital.
+Dette stopper Ekorn: en forhøyelse som ikke er registrert i året den er betalt, nye aksjonærer, høyere pålydende på aksjene, innskudd i annet enn penger, gjeld som gjøres om til aksjer, tilleggsinnbetaling uten nye aksjer, flere forhøyelser i samme år, og en forhøyelse i et år der overkurs er betalt tilbake.
 
 ## Lån fra selskap
 

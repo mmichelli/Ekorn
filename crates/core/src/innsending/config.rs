@@ -239,6 +239,8 @@ pub struct Aarsregnskap {
     /// Det aksjonærene betalte inn i penger ved en kapitalforhøyelse registrert i året:
     /// aksjekapital og overkurs.
     pub innskutt_ved_kapitalforhoyelse: f64,
+    /// Innbetalt overkurs som ble betalt tilbake til aksjonærene i året.
+    pub overkurs_tilbakebetalt: f64,
 }
 
 impl Aarsregnskap {
@@ -306,6 +308,17 @@ impl Utdeling {
     }
 }
 
+/// Innbetalt overkurs som ble betalt tilbake til aksjonærene i året.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OverkursTilbakebetalt {
+    /// Dagen pengene gikk ut av kontoen. Aksjenes inngangsverdi går ned fra da (skatteloven § 10-35).
+    pub betalt: NaiveDate,
+    /// Det som ble betalt tilbake i alt.
+    pub belop: f64,
+    /// Delene i samme rekkefølge som aksjonærene.
+    pub per_aksjonaer: Vec<f64>,
+}
+
 /// En kapitalforhøyelse med nye aksjer, betalt i penger, som ble registrert i året.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Kapitalforhoyelse {
@@ -335,6 +348,8 @@ pub struct Aksjonaerregisteroppgave {
     pub utdelinger: Vec<Utdeling>,
     /// Kapitalforhøyelsen som ble registrert i året, når det var en.
     pub kapitalforhoyelse: Option<Kapitalforhoyelse>,
+    /// Innbetalt overkurs som ble betalt tilbake i året, når noe ble det.
+    pub overkurs_tilbakebetalt: Option<OverkursTilbakebetalt>,
 }
 
 impl Aksjonaerregisteroppgave {
@@ -656,6 +671,7 @@ fn aarsregnskap_fra(rot: &Yaml) -> Result<Aarsregnskap, KonfigFeil> {
         regnskapsslutt: dato(hent(rot, "regnskapsslutt"), "regnskapsslutt")?,
         antall_ansatte: heltall(hent(noter, "antall_ansatte"), "noter.antall_ansatte")?,
         innskutt_ved_kapitalforhoyelse: les_kapitalforhoyelse(rot)?.map_or(0.0, |k| k.aksjekapital + k.overkurs),
+        overkurs_tilbakebetalt: les_overkurs_tilbakebetalt(rot)?.map_or(0.0, |t| t.belop),
     };
     if NaiveDate::from_ymd_opt(r.regnskapsaar, 1, 1).is_none() || !(1000..=9999).contains(&r.periode_slutt().year()) {
         return feil(tr!("Regnskapsår må være et tall (fikk «{verdi}»).", verdi = r.regnskapsaar), "regnskapsaar");
@@ -742,7 +758,27 @@ pub fn les_aksjonaerregisteroppgave(yaml: &str) -> Result<Aksjonaerregisteroppga
     let aksjonaerer = les_aksjonaerer(&rot)?;
     let utdelinger = les_utdelinger(&rot, Some(aksjonaerer.len()))?;
     let kapitalforhoyelse = les_kapitalforhoyelse(&rot)?;
-    Ok(Aksjonaerregisteroppgave { selskap, regnskapsaar, aksjonaerer, utdelinger, kapitalforhoyelse })
+    let overkurs_tilbakebetalt = les_overkurs_tilbakebetalt(&rot)?;
+    Ok(Aksjonaerregisteroppgave { selskap, regnskapsaar, aksjonaerer, utdelinger, kapitalforhoyelse, overkurs_tilbakebetalt })
+}
+
+/// Tilbakebetalingen i `overkurs_tilbakebetalt`, når configen har en.
+fn les_overkurs_tilbakebetalt(rot: &Yaml) -> Result<Option<OverkursTilbakebetalt>, KonfigFeil> {
+    let t = hent(rot, "overkurs_tilbakebetalt");
+    if er_tom(t) {
+        return Ok(None);
+    }
+    if t.as_hash().is_none() {
+        return feil(ikke_seksjon("overkurs_tilbakebetalt"), "overkurs_tilbakebetalt");
+    }
+    let Some(betalt) = dato(hent(t, "betalt"), "overkurs_tilbakebetalt.betalt")? else {
+        return feil(tr!("overkurs_tilbakebetalt i configen mangler betalt: dagen pengene gikk ut av kontoen."), "overkurs_tilbakebetalt.betalt");
+    };
+    let Some(deler) = hent(t, "per_aksjonaer").as_vec() else {
+        return feil(tr!("overkurs_tilbakebetalt.per_aksjonaer i configen må være en liste med ett beløp per aksjonær."), "overkurs_tilbakebetalt.per_aksjonaer");
+    };
+    let per_aksjonaer = deler.iter().map(|d| tall(d, "overkurs_tilbakebetalt.per_aksjonaer")).collect::<Result<Vec<_>, _>>()?;
+    Ok(Some(OverkursTilbakebetalt { betalt, belop: tall(hent(t, "belop"), "overkurs_tilbakebetalt.belop")?, per_aksjonaer }))
 }
 
 /// Kapitalforhøyelsen i `kapitalforhoyelse`, når configen har en.

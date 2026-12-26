@@ -1702,9 +1702,6 @@ en: selskap.yaml: capital change {nr} gives {nye} new shares for {okning} in sha
 nb: selskap.yaml: kapitalendring {nr} har negativ overkurs. Skriv det som er betalt utover aksjenes pålydende, eller ta feltet bort.
 en: selskap.yaml: capital change {nr} has a negative share premium. Write what was paid above the nominal value of the shares, or remove the field.
 
-nb: selskap.yaml: kapitalendring {nr} har typen «{slag}». Ekorn fører bare «nye_aksjer»: en kapitalforhøyelse med nye aksjer, betalt i penger av aksjonærene. Andre kapitalendringer må en regnskapsfører føre.
-en: selskap.yaml: capital change {nr} has the type "{slag}". Ekorn can only do "nye_aksjer": a share capital increase with new shares, paid for in money by the shareholders. Your accountant must do other capital changes.
-
 nb: selskap.yaml: kapitalendring {nr} mangler «aksjekapital»: beløpet aksjekapitalen er forhøyet med.
 en: selskap.yaml: capital change {nr} has no "aksjekapital": the amount the share capital was increased by.
 
@@ -1722,3 +1719,45 @@ en: selskap.yaml: the capital changes must be listed in the order they were regi
 
 nb: selskap.yaml har en kapitalforhøyelse som ble registrert {registrert}, før {aar}, som er det første året du fører i Ekorn. Åpningsbalansen har den alt med. Skriv aksjekapitalen og aksjene øverst i fila slik de var ved inngangen til {aar}, og ta forhøyelsen ut av kapitalendringer.
 en: selskap.yaml has a share capital increase registered on {registrert}, before {aar}, which is the first year you keep in Ekorn. The opening balance already includes it. Write the share capital and the shares at the top of the file as they were at the start of {aar}, and take the increase out of kapitalendringer.
+
+nb: Tilbakebetalingen har ikke dekning i overkursen i sist godkjente balanse (aksjeloven § 8-1): et udekket tap binder like mye av overkursen, og overkursen fra en kapitalforhøyelse i året kan ikke betales tilbake før året er avsluttet.
+en: The repayment is not covered by the share premium in the last approved balance sheet (aksjeloven § 8-1): an uncovered loss ties up the same amount of share premium, and the share premium from a share capital increase during the year can't be repaid until the year is closed.
+
+nb: Transaksjonsloggen fører {sum} som tilbakebetaling av innbetalt overkurs i {aar}, men selskap.yaml har ingen tilbakebetaling av overkurs som er vedtatt i {aar} (kapitalendringer).
+en: The transaction log books {sum} as repayment of paid-in share premium in {aar}, but selskap.yaml has no repayment of share premium decided in {aar} (kapitalendringer).
+
+nb: Transaksjonsloggen fører {sum} som tilbakebetaling av innbetalt overkurs, men generalforsamlingen vedtok {vedtatt} å betale tilbake {belop} etter selskap.yaml.
+en: The transaction log books {sum} as repayment of paid-in share premium, but according to selskap.yaml the general meeting decided on {vedtatt} to repay {belop}.
+
+nb: Utbetalingen {dato} er ført som tilbakebetaling av innbetalt overkurs, men tilbakebetalingen ble vedtatt {vedtatt}. En utdeling må være vedtatt av generalforsamlingen før den betales ut (aksjeloven § 8-2).
+en: The payment on {dato} is booked as repayment of paid-in share premium, but the repayment was decided on {vedtatt}. A distribution must be decided by the general meeting before it is paid (aksjeloven § 8-2).
+
+nb: selskap.yaml har både en kapitalforhøyelse og en tilbakebetaling av overkurs i {aar}. Ekorn fører ikke begge i samme år. En regnskapsfører må føre {aar}.
+en: selskap.yaml has both a share capital increase and a repayment of share premium in {aar}. Ekorn can't do both in the same year. Your accountant must do the books for {aar}.
+
+nb: selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt {vedtatt}, før {aar}, som er det første året du fører i Ekorn. Åpningsbalansen har den alt med. Skriv overkursfond og innbetalt_overkurs slik de var ved inngangen til {aar}, og ta tilbakebetalingen ut av kapitalendringer.
+en: selskap.yaml has a repayment of share premium decided on {vedtatt}, before {aar}, which is the first year you keep in Ekorn. The opening balance already includes it. Write overkursfond and innbetalt_overkurs as they stood at the start of {aar}, and take the repayment out of kapitalendringer.
+
+nb: selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt {vedtatt}, men ingen utbetaling i transaksjonsloggen er ført som tilbakebetaling av innbetalt overkurs i {aar}.
+en: selskap.yaml has a repayment of share premium decided on {vedtatt}, but no payment in the transaction log is booked as repayment of paid-in share premium in {aar}.
+
+nb: selskap.yaml har flere tilbakebetalinger av overkurs vedtatt i {aar}. Ekorn fører én i året. En regnskapsfører må føre {aar}.
+en: selskap.yaml has several repayments of share premium decided in {aar}. Ekorn can do one a year. Your accountant must do the books for {aar}.
+
+nb: selskap.yaml: kapitalendring {nr} har typen «{slag}». Ekorn fører «nye_aksjer», en kapitalforhøyelse med nye aksjer betalt i penger av aksjonærene, og «overkurs_tilbakebetalt», innbetalt overkurs som betales tilbake til aksjonærene. Andre kapitalendringer må en regnskapsfører føre.
+en: selskap.yaml: capital change {nr} has the type "{slag}". Ekorn can do "nye_aksjer", a share capital increase with new shares paid for in money by the shareholders, and "overkurs_tilbakebetalt", paid-in share premium repaid to the shareholders. Your accountant must do other capital changes.
+
+nb: selskap.yaml: kapitalendring {nr} mangler «belop»: det generalforsamlingen vedtok å betale tilbake av overkursen, i alt.
+en: selskap.yaml: capital change {nr} has no "belop": the total the general meeting decided to repay of the share premium.
+
+nb: selskap.yaml: tilbakebetalingen som ble vedtatt {vedtatt}, er på {belop}, men aksjonærene har betalt inn {innbetalt} i overkurs (innbetalt_overkurs under selskap, og overkursen i kapitalforhøyelsene). Det som går utover det aksjonærene har betalt inn, er ikke tilbakebetaling av innbetalt kapital, men utbytte (skatteloven § 10-11 andre ledd). Rett beløpet, eller innbetalt_overkurs hvis det mangler.
+en: selskap.yaml: the repayment decided on {vedtatt} is {belop}, but the shareholders have paid in {innbetalt} of share premium (innbetalt_overkurs under selskap, and the share premium in the share capital increases). What goes beyond what the shareholders have paid in is not a repayment of paid-in capital, but a dividend (skatteloven § 10-11, second paragraph). Correct the amount, or innbetalt_overkurs if it is missing.
+
+nb: selskap.yaml: tilbakebetalingene av overkurs skal stå i den rekkefølgen de ble vedtatt, eldste først.
+en: selskap.yaml: the repayments of share premium must be listed in the order they were decided, oldest first.
+
+nb: Overkursen som er betalt tilbake i {aar}, gikk ut av kontoen på flere dager ({dager}). Aksjonærregisteroppgaven skal ha hver aksjonærs del per utbetaling, og Ekorn vet ikke hvem som fikk hva hvilken dag. Regnskapet for {aar} er ført og kontrollert. En regnskapsfører må sende inn {aar}. Gi dem det Ekorn har kommet fram til: ekorn regnskapsforer {aar}
+en: The share premium repaid in {aar} left the account on several days ({dager}). The shareholder register return needs each shareholder's part per payment, and Ekorn can't tell who got what on which day. The books for {aar} are done and checked. Your accountant must file {aar}. Give them what Ekorn has worked out: ekorn regnskapsforer {aar}
+
+nb: selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt {vedtatt}, samme år som selskapet ble stiftet. Da har selskapet ikke noe godkjent årsregnskap å dele ut på grunnlag av (aksjeloven § 8-1), og en utdeling på grunnlag av en mellombalanse (§ 8-2 a) fører ikke Ekorn. En regnskapsfører må føre {aar}.
+en: selskap.yaml has a repayment of share premium decided on {vedtatt}, the same year the company was incorporated. The company then has no approved annual accounts to base a distribution on (aksjeloven § 8-1), and a distribution based on an interim balance sheet (§ 8-2 a) is outside what Ekorn can do. Your accountant must do the books for {aar}.

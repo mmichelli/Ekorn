@@ -156,3 +156,11 @@ eierposter:
 #     nye_aksjer:
 #       - aksjonaer: "Navn"          # Navnet slik det står under aksjonaerer
 #         antall: 100
+#
+# Har generalforsamlingen vedtatt å betale tilbake innbetalt overkurs til aksjonærene, og gikk
+# pengene ut samme år, skriv vedtaket i den samme lista. innbetalt_overkurs øverst i fila blir
+# stående slik den var før: Ekorn trekker fra det som er betalt tilbake. Protokollen er bilag.
+# Se docs/modellen.md, «Tilbakebetaling av innbetalt overkurs».
+#   - type: overkurs_tilbakebetalt
+#     vedtatt: 2026-06-10            # Dagen generalforsamlingen vedtok tilbakebetalingen
+#     belop: 60000                   # Det som betales tilbake til aksjonærene, i alt

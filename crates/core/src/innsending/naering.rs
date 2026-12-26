@@ -183,6 +183,12 @@ pub fn egenkapitalavstemming(r: &Aarsregnskap) -> (i64, i64, Vec<(&'static str, 
         if kontant > 0 {
             tillegg.push(("kontantinnskudd", kontant));
         }
+        // Innbetalt overkurs som er betalt tilbake til aksjonærene, høyst det innskutt
+        // egenkapital har falt med.
+        let tilbakebetalt = heltall(r.overkurs_tilbakebetalt).min(-innskudd);
+        if tilbakebetalt > 0 {
+            fradrag.push(("nedsettelseAvAksjekapitalOgUtdelingAvOverkursKontanter", tilbakebetalt));
+        }
     }
 
     let aarsresultat = heltall(r.resultat.aarsresultat());

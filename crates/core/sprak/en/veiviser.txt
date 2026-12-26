@@ -324,12 +324,6 @@ en: A loan from the company to you
 nb: Et lån til aksjonær er utenfor det Ekorn fører, og har egne skatteregler. Året stopper, og en regnskapsfører må føre det.
 en: A loan to a shareholder is outside what Ekorn can do, and has its own tax rules. The year stops here, and your accountant must do the books for it.
 
-nb: Tilbakebetaling av innbetalt kapital
-en: Repayment of paid-in capital
-
-nb: Krever egne vedtak og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: Needs its own decisions and is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
-
 nb: Inn {belop} {dato}
 en: Payment in: {belop} on {dato}
 
@@ -2288,3 +2282,51 @@ en: selskap.yaml has a share capital increase of {i_alt} that was registered in 
 
 nb: selskap.yaml har ingen kapitalforhøyelse som er registrert i Foretaksregisteret i {aar}. Legg den inn under kapitalendringer (selskap.example.yaml viser hvordan), så kan innbetalingen føres. Er forhøyelsen ikke registrert i {aar}, er den utenfor det Ekorn fører.
 en: selskap.yaml has no share capital increase registered in the Register of Business Enterprises (Foretaksregisteret) in {aar}. Add it under kapitalendringer (selskap.example.en.yaml shows how), and the payment can be booked. If the increase was not registered in {aar}, it is outside what Ekorn can do.
+
+nb: Aksjekapitalen er forhøyet i {aar}. Overkursen fra forhøyelsen står ikke i sist godkjente balanse, og forhøyelsen binder mer aksjekapital (aksjeloven § 8-1). Etter en kapitalforhøyelse fører Ekorn derfor ingen tilbakebetaling av overkurs før året er avsluttet. Avklar med regnskapsfører.
+en: The share capital was increased in {aar}. The share premium from the increase is not in the last approved balance sheet, and the increase ties up more share capital (aksjeloven § 8-1). After a share capital increase, Ekorn therefore books no repayment of share premium until the year is closed. Check with your accountant.
+
+nb: Annen tilbakebetaling av innbetalt kapital
+en: Another repayment of paid-in capital
+
+nb: Balansen har ingen overkurs å betale tilbake. Har aksjonærene betalt inn overkurs, skal den stå som overkursfond i åpningsbalansen.
+en: The balance sheet has no share premium to repay. If the shareholders have paid in share premium, it belongs in the opening balance as overkursfond.
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk ut, men ikke hva de var. En tilbakebetaling av overkurs er en utdeling som generalforsamlingen vedtar etter reglene om utbytte (aksjeloven §§ 3-6 og 8-2). Protokollen skal si at det er innbetalt overkurs som betales tilbake: det er forskjellen på utbytte og tilbakebetaling av innbetalt kapital for aksjonærene (skatteloven § 10-11 andre ledd).
+en: What is booked must be documented (bokføringsloven § 10). The bank statement shows that the money went out, but not what it was. A repayment of share premium is a distribution that the general meeting decides under the rules for dividends (aksjeloven §§ 3-6 and 8-2). The minutes must say that it is paid-in share premium being repaid: for the shareholders, that is the difference between a dividend and a repayment of paid-in capital (skatteloven § 10-11, second paragraph).
+
+nb: Det står {overkurs} igjen i overkurs, og beløpet er {belop}. Mer enn overkursen kan ikke betales tilbake som innbetalt overkurs. Er resten utbytte, avklar med regnskapsfører.
+en: There is {overkurs} of share premium left, and the amount is {belop}. More than the share premium can't be repaid as paid-in share premium. If the rest is a dividend, check with your accountant.
+
+nb: Det står {overkurs} igjen i overkurs, og selskapet hadde et udekket tap på {udekket} i sist godkjente balanse. Tapet binder like mye av overkursen (aksjeloven § 8-1), så {fri} kan betales tilbake, og beløpet er {belop}.
+en: There is {overkurs} of share premium left, and the company had an uncovered loss of {udekket} in the last approved balance sheet. The loss ties up the same amount of share premium (aksjeloven § 8-1), so {fri} can be repaid, and the amount is {belop}.
+
+nb: For eksempel en nedsetting av aksjekapitalen. Det krever egne vedtak og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
+en: A reduction of the share capital, for example. It needs its own decisions and is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
+
+nb: Generalforsamlingen vedtok {vedtatt} å betale tilbake {vedtak} av overkursen. Med denne utbetalingen blir {sum} ført som tilbakebetaling. Det som er betalt utover vedtaket, er noe annet: avklar med regnskapsfører.
+en: On {vedtatt} the general meeting decided to repay {vedtak} of the share premium. With this payment, {sum} would be booked as repayment. What was paid beyond the decision is something else: check with your accountant.
+
+nb: Protokollen fra generalforsamlingen som vedtok å betale tilbake overkursen
+en: The minutes of the general meeting that decided to repay the share premium
+
+nb: Reduserer overkursen, etter vedtaket i selskap.yaml. Det er ikke utbytte for deg, men inngangsverdien på aksjene dine går ned like mye (skatteloven § 10-11 andre ledd og § 10-35). Generalforsamlingen må ha vedtatt tilbakebetalingen før pengene gikk ut, og protokollen fra det møtet er bilaget.
+en: Reduces the share premium, following the decision in selskap.yaml. It is not a dividend for you, but the tax cost price of your shares goes down by the same amount (skatteloven § 10-11, second paragraph, and § 10-35). The general meeting must have decided the repayment before the money went out, and the minutes of that meeting are the document that supports it.
+
+nb: Tilbakebetaling av innbetalt overkurs
+en: Repayment of paid-in share premium
+
+nb: Tilbakebetalingen ble vedtatt {vedtatt}, og denne utbetalingen gikk ut {dato}. En utdeling må være vedtatt av generalforsamlingen før den betales ut (aksjeloven § 8-2), så en utbetaling før vedtaket er ikke tilbakebetaling etter det.
+en: The repayment was decided on {vedtatt}, and this payment went out on {dato}. A distribution must be decided by the general meeting before it is paid (aksjeloven § 8-2), so a payment made before the decision is not a repayment under it.
+
+nb: en tilbakebetaling av innbetalt overkurs
+en: a repayment of paid-in share premium
+
+nb: selskap.yaml har en tilbakebetaling av overkurs på {belop} som generalforsamlingen vedtok {vedtatt}, men utbetalingene som er ført som tilbakebetaling av overkurs i {aar}, er {sum}. Gå tilbake og svar «Tilbakebetaling av innbetalt overkurs» på utbetalingene som gjelder den. Gikk ikke alt ut av kontoen i {aar}, er resten gjeld til aksjonærene ved årsskiftet. Det er utenfor det Ekorn fører, og en regnskapsfører må føre {aar}.
+en: selskap.yaml has a repayment of share premium of {belop} that the general meeting decided on {vedtatt}, but the payments booked as repayment of share premium in {aar} come to {sum}. Go back and answer "Repayment of paid-in share premium" for the payments that belong to it. If not all of it left the account in {aar}, the rest is a debt to the shareholders at the year end. That is outside what Ekorn can do, and your accountant must do the books for {aar}.
+
+nb: selskap.yaml har en tilbakebetaling av overkurs på {belop}, vedtatt {vedtatt}. Er utbetalingen en del av den, velg det: den er ikke utbytte.
+en: selskap.yaml has a repayment of share premium of {belop}, decided on {vedtatt}. If the payment is part of it, choose that: it is not a dividend.
+
+nb: selskap.yaml har ingen tilbakebetaling av overkurs som er vedtatt i {aar}. Legg vedtaket inn under kapitalendringer med typen overkurs_tilbakebetalt (selskap.example.yaml viser hvordan), så kan utbetalingen føres. Er tilbakebetalingen vedtatt et annet år enn den er betalt, er den utenfor det Ekorn fører.
+en: selskap.yaml has no repayment of share premium decided in {aar}. Add the decision under kapitalendringer with the type overkurs_tilbakebetalt (selskap.example.en.yaml shows how), and the payment can be booked. If the repayment was decided in a different year from the one it was paid in, it is outside what Ekorn can do.

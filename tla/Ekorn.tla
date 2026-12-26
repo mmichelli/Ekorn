@@ -89,7 +89,8 @@ RenteTerskel == 5000000
 NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
             fin |-> 0, renteKonsern |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
-            nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0]
+            nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0,
+            forhoyet |-> 0, tilbakebetalt |-> 0]
 
 NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonsern |-> 0,
              rente |-> 0,
@@ -97,7 +98,8 @@ NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonse
              sklUtbytte |-> 0, sklInntekt |-> 0,
              anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, kildeskatt |-> 0,
              aarsresultat |-> 0,
-             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, avsetning |-> 0]
+             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, tilbakebetalt |-> 0,
+             avsetning |-> 0]
 
 Min(a, b) == IF a < b THEN a ELSE b
 Max(a, b) == IF a > b THEN a ELSE b
@@ -239,6 +241,8 @@ Bilag(h) ==
             <<(1920 :> h.belop) @@ (2250 :> -h.belop)>>
       [] h.type = "kapitalforhoyelse" ->
             <<(1920 :> h.belop) @@ (2000 :> h.overkurs - h.belop) @@ (2020 :> -h.overkurs)>>
+      [] h.type = "overkurs_tilbakebetalt" ->
+            <<(2020 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "nedbetaling_laan" ->
             <<(2250 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "utbetaling_avsetning" ->
@@ -412,7 +416,23 @@ Kapitalforhoyelse(h) ==
     \* (asl. § 8-1 første ledd annet punktum): rommet etter sist godkjente balanse går ned
     \* med økningen, men aldri under det som alt er vedtatt i året.
     /\ friEKSist' = Min(friEKSist, Max(res.vedtatt, friEKSist - (h.belop - h.overkurs)))
-    /\ UNCHANGED <<res, fremfoert, skattIB, fjor, aarNr>>
+    /\ res' = [res EXCEPT !.forhoyet = @ + h.belop - h.overkurs]
+    /\ UNCHANGED <<fremfoert, skattIB, fjor, aarNr>>
+
+\* Innbetalt overkurs betalt tilbake til aksjonærene fra kontoen. Selskapsrettslig er det en
+\* utdeling etter reglene om utbytte (asl. §§ 3-6 og 8-1), skatterettslig er det ikke utbytte
+\* (sktl. § 10-11 andre ledd). Dekningen regnes etter sist godkjente balanse: et udekket tap
+\* binder like mye av overkursen. Overkursen fra en forhøyelse i året står ikke i den
+\* balansen, og forhøyelsen binder mer aksjekapital, så etter en forhøyelse betales
+\* ingenting tilbake før året er avsluttet.
+OverkursTilbakebetalt(h) ==
+    /\ h.type = "overkurs_tilbakebetalt"
+    /\ h.belop > 0
+    /\ res.forhoyet = 0
+    /\ h.belop <= bal.overkurs + Min(0, friEKSist)
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.overkurs = @ - h.belop]
+    /\ res' = [res EXCEPT !.tilbakebetalt = @ + h.belop]
+    /\ UNCHANGED <<fremfoert, friEKSist, skattIB, fjor, aarNr>>
 
 \* Nedbetaling av lån fra aksjonær, høyst utestående lån.
 NedbetalingLaan(h) ==
@@ -837,9 +857,10 @@ Aarsslutt(h) ==
            nyEK    == bal.annenEK + Aarsresultat(u) - h.avsetning - res.vedtatt
        IN  \* Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1). En avsetning
            \* dekkes ikke av overkursen. Et utbytte vedtatt i året hadde dekning da
-           \* det ble vedtatt: et tap etterpå kan stå mot overkursen.
+           \* det ble vedtatt: et tap etterpå kan stå mot overkursen. Det samme gjelder
+           \* overkurs som er betalt tilbake i året.
            /\ h.avsetning > 0 => nyEK >= 0
-           /\ res.vedtatt > 0 => bal.overkurs + nyEK >= 0
+           /\ (res.vedtatt > 0 \/ res.tilbakebetalt > 0) => bal.overkurs + nyEK >= 0
            /\ bal' = [bal EXCEPT !.annenEK = nyEK,
                                  !.lev = @ + u,
                                  !.skatt = @ + skatt,
@@ -863,6 +884,7 @@ Aarsslutt(h) ==
                        vedtatt |-> res.vedtatt,
                        vedtattUbetalt |-> res.vedtattUbetalt,
                        utbetalt |-> res.utbetalt,
+                       tilbakebetalt |-> res.tilbakebetalt,
                        avsetning |-> h.avsetning]
     /\ res' = NullRes
     /\ aarNr' = aarNr + 1
@@ -872,6 +894,7 @@ Aarsslutt(h) ==
 Modell(h) ==
     \/ InnskuddEier(h)
     \/ Kapitalforhoyelse(h)
+    \/ OverkursTilbakebetalt(h)
     \/ NedbetalingLaan(h)
     \/ UtbetalingAvsetning(h)
     \/ UtbytteVedtatt(h)
@@ -1009,7 +1032,7 @@ VedtattHarDekning == res.vedtatt > 0 => res.vedtatt <= friEKSist
 \* i året er fri EK, med overkursen, >= 0.
 UtdelingHarDekning ==
     /\ fjor.avsetning > 0 => friEKSist >= 0
-    /\ fjor.vedtatt > 0 => bal.overkurs + friEKSist >= 0
+    /\ (fjor.vedtatt > 0 \/ fjor.tilbakebetalt > 0) => bal.overkurs + friEKSist >= 0
 
 \* Norsk skatt betales ikke så lenge det står fremførbart underskudd igjen.
 \* Kildeskatten er trukket i utlandet uansett.
@@ -1152,24 +1175,41 @@ SalgMaalesMotKostpris ==
              /\ Egenkapital' - Egenkapital
                   = (bal'.bank - bal.bank) + (bal'.salgssum - bal.salgssum) - ut]_vars
 
-\* Aksjekapital og overkurs faller aldri (tilbakebetaling av innskutt kapital er utenfor
-\* modellen), og de øker bare med aksjeinnskudd som er betalt inn på kontoen: økningen er
-\* lik det som kom inn, og en økning har alltid aksjekapital i seg. Innskuddet er verken
-\* inntekt, annen egenkapital eller dekning for utbytte: det som kan vedtas av utbytte
-\* resten av året, går ned med økningen i aksjekapitalen (asl. § 8-1 første ledd).
+\* Aksjekapitalen faller aldri (kapitalnedsetting er utenfor modellen). Aksjekapital og
+\* overkurs øker bare med aksjeinnskudd som er betalt inn på kontoen: økningen er lik det
+\* som kom inn, og en økning har alltid aksjekapital i seg. Innskuddet er verken inntekt,
+\* annen egenkapital eller dekning for utbytte: det som kan vedtas av utbytte resten av
+\* året, går ned med økningen i aksjekapitalen (asl. § 8-1 første ledd).
 InnskuttKapitalBareInnbetalt ==
     [][LET okt == (bal'.aksjekapital - bal.aksjekapital) + (bal'.overkurs - bal.overkurs)
        IN  /\ bal'.aksjekapital >= bal.aksjekapital
-           /\ bal'.overkurs >= bal.overkurs
            /\ okt > 0 =>
                  /\ bal'.aksjekapital > bal.aksjekapital
+                 /\ bal'.overkurs >= bal.overkurs
                  /\ bal'.bank - bal.bank = okt
-                 /\ res' = res
+                 /\ res' = [res EXCEPT !.forhoyet = @ + bal'.aksjekapital - bal.aksjekapital]
                  /\ bal'.annenEK = bal.annenEK
                  /\ friEKSist' <= friEKSist
                  /\ friEKSist >= 0 =>
                        friEKSist' - res.vedtatt =
                            Max(0, friEKSist - res.vedtatt - (bal'.aksjekapital - bal.aksjekapital))
                  /\ Gjeld' = Gjeld]_vars
+
+\* Overkursen faller bare når den betales tilbake til aksjonærene fra kontoen: like mye går
+\* ut av banken, og verken resultat, annen egenkapital, aksjekapital eller gjeld endres.
+\* Tilbakebetalingen har dekning i sist godkjente balanse (asl. § 8-1): et udekket tap
+\* binder like mye av overkursen, og etter en kapitalforhøyelse i året betales ingenting
+\* tilbake. Det som kan vedtas av utbytte, er det samme som før.
+OverkursBareTilbakebetalt ==
+    [][bal'.overkurs < bal.overkurs =>
+         LET belop == bal.overkurs - bal'.overkurs
+         IN  /\ bal.bank - bal'.bank = belop
+             /\ bal'.aksjekapital = bal.aksjekapital
+             /\ bal'.annenEK = bal.annenEK
+             /\ Gjeld' = Gjeld
+             /\ res.forhoyet = 0
+             /\ belop <= bal.overkurs + Min(0, friEKSist)
+             /\ res' = [res EXCEPT !.tilbakebetalt = @ + belop]
+             /\ friEKSist' = friEKSist]_vars
 
 =============================================================================

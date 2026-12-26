@@ -683,6 +683,11 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         SalgPaaKreditt { .. } | SalgssumInnbetalt { .. } => return None,
         SkattBetalt { .. } => (tr!("Skatteoppgjøret eller kravet fra Skatteetaten"), b10(), true),
         Kapitalforhoyelse { .. } => (tr!("Protokollen fra generalforsamlingen som vedtok kapitalforhøyelsen, og bekreftelsen fra Foretaksregisteret på at den er registrert"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene kom inn, men ikke at de er aksjeinnskudd. Protokollen viser hvor mye aksjekapitalen forhøyes med og hva som betales for hver aksje (aksjeloven § 10-1), og aksjekapitalen er først forhøyet når forhøyelsen er registrert i Foretaksregisteret (§ 10-10). De samme dokumentene dekker alle innbetalingene i forhøyelsen."), true),
+        OverkursTilbakebetalt { .. } => (
+            tr!("Protokollen fra generalforsamlingen som vedtok å betale tilbake overkursen"),
+            tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk ut, men ikke hva de var. En tilbakebetaling av overkurs er en utdeling som generalforsamlingen vedtar etter reglene om utbytte (aksjeloven §§ 3-6 og 8-2). Protokollen skal si at det er innbetalt overkurs som betales tilbake: det er forskjellen på utbytte og tilbakebetaling av innbetalt kapital for aksjonærene (skatteloven § 10-11 andre ledd)."),
+            true,
+        ),
         InnskuddEier { .. } | NedbetalingLaan { .. } => (tr!("Låneavtale mellom deg og selskapet"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk inn eller ut, men ikke at de er et lån. Avtalen viser det, og vilkårene: rente, og når lånet skal betales tilbake. Én avtale kan dekke alle linjene om lånet. Finnes det ingen skriftlig avtale, skriv den nå, slik lånet faktisk er avtalt, og dater den dagen du signerer. Ikke dater den tilbake."), true),
         RenterSelskapslaan { .. } => (tr!("Renteoppgaven eller fakturaen fra långiveren"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk ut, men ikke at de var renter på lånet. Oppgaven fra långiveren viser det."), true),
         // Låneavtalen kreves én gang, i steget om lånet ved årets slutt. Rentene som er
@@ -1004,6 +1009,7 @@ fn betegnelse(h: &Hendelse) -> String {
     match *h {
         InnskuddEier { .. } => tr!("Lån fra aksjonær (innskudd)"),
         Kapitalforhoyelse { belop, overkurs } => tr!("Kapitalforhøyelse (aksjekapital {aksjekapital}, overkurs {overkurs})", aksjekapital = t(belop - overkurs).replace(' ', ""), overkurs = t(overkurs).replace(' ', "")),
+        OverkursTilbakebetalt { .. } => tr!("Tilbakebetaling av innbetalt overkurs"),
         NedbetalingLaan { .. } => tr!("Lån fra aksjonær (nedbetaling)"),
         UtbetalingAvsetning { .. } => tr!("Avsatt utbytte (utbetaling)"),
         UtbytteVedtatt { .. } => tr!("Utbytte vedtatt i året"),
@@ -1255,6 +1261,22 @@ impl Regler<'_> {
     }
 
     /// Hendelsene et svar gir. `Err` er en melding til brukeren.
+    /// Tilbakebetaling av innbetalt overkurs etter vedtaket som står i selskap.yaml for året
+    /// linjen hører til. `foer` er det som alt er ført som tilbakebetaling i året.
+    fn overkurs_tilbake(&self, l: &Banklinje, foer: i64) -> Result<Hendelse, String> {
+        let (aar, belop) = (aar_i(&l.dato), l.belop.abs());
+        let Some(t) = self.selskap.tilbakebetaling_i(aar) else {
+            return Err(tr!("selskap.yaml har ingen tilbakebetaling av overkurs som er vedtatt i {aar}. Legg vedtaket inn under kapitalendringer med typen overkurs_tilbakebetalt (selskap.example.yaml viser hvordan), så kan utbetalingen føres. Er tilbakebetalingen vedtatt et annet år enn den er betalt, er den utenfor det Ekorn fører.", aar));
+        };
+        if l.dato < t.vedtatt {
+            return Err(tr!("Tilbakebetalingen ble vedtatt {vedtatt}, og denne utbetalingen gikk ut {dato}. En utdeling må være vedtatt av generalforsamlingen før den betales ut (aksjeloven § 8-2), så en utbetaling før vedtaket er ikke tilbakebetaling etter det.", vedtatt = dato_no(&t.vedtatt), dato = dato_no(&l.dato)));
+        }
+        if foer + belop > t.belop {
+            return Err(tr!("Generalforsamlingen vedtok {vedtatt} å betale tilbake {vedtak} av overkursen. Med denne utbetalingen blir {sum} ført som tilbakebetaling. Det som er betalt utover vedtaket, er noe annet: avklar med regnskapsfører.", vedtatt = dato_no(&t.vedtatt), vedtak = kr(t.belop), sum = kr(foer + belop)));
+        }
+        Ok(Hendelse::OverkursTilbakebetalt { belop })
+    }
+
     /// Aksjeinnskudd ved kapitalforhøyelsen som er registrert i året linjen hører til. `foer` er
     /// det som alt er ført som aksjeinnskudd i året. Hver innbetaling deles mellom aksjekapital
     /// og overkurs som forhøyelsen i alt, slik at summen går opp på øret når alt er betalt.
@@ -1315,6 +1337,7 @@ impl Regler<'_> {
         Ok(match valgt {
             "laan_inn" => vec![InnskuddEier { belop }],
             "aksjeinnskudd" => vec![self.aksjeinnskudd(l, 0)?],
+            "overkurs_tilbake" => vec![self.overkurs_tilbake(l, 0)?],
             "til_gode" => vec![FordringInnbetalt { belop }],
             "rente_inn" => vec![Renteinntekt { belop }],
             "salg" => {
@@ -1373,6 +1396,12 @@ impl Regler<'_> {
         }
         match valgt {
             "aksjeinnskudd" => return self.aksjeinnskudd(l, 0).err(),
+            "overkurs_tilbake" if b.overkurs == 0 && tilstand.res.tilbakebetalt == 0 => return Some(tr!("Balansen har ingen overkurs å betale tilbake. Har aksjonærene betalt inn overkurs, skal den stå som overkursfond i åpningsbalansen.")),
+            "overkurs_tilbake" => {
+                if let Err(feil) = self.overkurs_tilbake(l, tilstand.res.tilbakebetalt) {
+                    return Some(feil);
+                }
+            }
             "salg" if b.datter + b.tilknyttet + b.andre == 0 => return Some(tr!("Selskapet har ingen aksjer i balansen å selge.")),
             "vedtatt" if b.avsatt > 0 && belop > b.avsatt => return Some(tr!("Selskapet skylder fortsatt {avsatt} av utbyttet som sto avsatt 01.01, og utbetalingen er større enn det. Velg «Delt: noe gjelder det avsatte utbyttet, resten er vedtatt i år», også når alt er vedtatt i år: skriv da 0 på det avsatte.", avsatt = kr(b.avsatt))),
             "salg" | "kjop" | "delt" | "delt_vedtatt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
@@ -1393,6 +1422,16 @@ impl Regler<'_> {
             "salgssum_inn" => tr!("Selskapet har {salgssum} til gode for aksjer det har solgt, og beløpet er {belop}. Innbetalingen kan ikke være større enn det selskapet har til gode. Er noe av beløpet renter eller noe annet, avklar med regnskapsfører.", salgssum = kr(b.salgssum), belop),
             "til_gode" => tr!("Selskapet har {fordring} i utbytte til gode, og beløpet er {belop}. Innbetalingen kan ikke være større enn det selskapet har til gode. Er noe av beløpet et nytt utbytte, avklar med regnskapsfører.", fordring = kr(b.fordring), belop),
             "avsetning" => tr!("Utestående avsatt utbytte er {avsatt}, og beløpet er {belop}. Utbetalingen kan ikke være større enn avsetningen.", avsatt = kr(b.avsatt), belop),
+            "overkurs_tilbake" => {
+                let udekket = (-tilstand.fri_ek_sist).max(0);
+                if tilstand.res.forhoyet > 0 {
+                    tr!("Aksjekapitalen er forhøyet i {aar}. Overkursen fra forhøyelsen står ikke i sist godkjente balanse, og forhøyelsen binder mer aksjekapital (aksjeloven § 8-1). Etter en kapitalforhøyelse fører Ekorn derfor ingen tilbakebetaling av overkurs før året er avsluttet. Avklar med regnskapsfører.", aar = aar_i(&l.dato))
+                } else if udekket > 0 {
+                    tr!("Det står {overkurs} igjen i overkurs, og selskapet hadde et udekket tap på {udekket} i sist godkjente balanse. Tapet binder like mye av overkursen (aksjeloven § 8-1), så {fri} kan betales tilbake, og beløpet er {belop}.", overkurs = kr(b.overkurs), udekket = kr(udekket), fri = kr((b.overkurs - udekket).max(0)), belop)
+                } else {
+                    tr!("Det står {overkurs} igjen i overkurs, og beløpet er {belop}. Mer enn overkursen kan ikke betales tilbake som innbetalt overkurs. Er resten utbytte, avklar med regnskapsfører.", overkurs = kr(b.overkurs), belop)
+                }
+            }
             "vedtatt" => {
                 let fri = kr(tilstand.fri_ek_sist);
                 let aar = aar_i(&l.dato);
@@ -1461,8 +1500,9 @@ impl Regler<'_> {
             }
             alle.push(utenfor("vedtak_ukjent", &tr!("Utbytte, men jeg finner ikke vedtaket eller protokollen er ikke skrevet"), &tr!("Et utbytte må være vedtatt av generalforsamlingen før det betales ut (aksjeloven § 8-2), og protokollen fra det møtet er bilaget. Finn protokollen og datoen, og svar på nytt. Skriv ikke en protokoll nå med en tidligere dato. Ble det ikke vedtatt noe, er utbetalingen ikke et lovlig utbytte: avklar med regnskapsfører. Året stopper til dette er avklart.")));
             alle.push(utenfor("laan_til_eier", &tr!("Lån fra selskapet til deg"), &tr!("Et lån til aksjonær er utenfor det Ekorn fører, og har egne skatteregler. Året stopper, og en regnskapsfører må føre det.")));
-            alle.push(utenfor("kapital_tilbake", &tr!("Tilbakebetaling av innbetalt kapital"), &tr!("Krever egne vedtak og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
-            lov.extend(["asl 8-1".to_string(), "asl 8-2".to_string(), "asl 5-5".to_string(), "asl 3-7".to_string()]);
+            alle.push(valg("overkurs_tilbake", &tr!("Tilbakebetaling av innbetalt overkurs"), &tr!("Reduserer overkursen, etter vedtaket i selskap.yaml. Det er ikke utbytte for deg, men inngangsverdien på aksjene dine går ned like mye (skatteloven § 10-11 andre ledd og § 10-35). Generalforsamlingen må ha vedtatt tilbakebetalingen før pengene gikk ut, og protokollen fra det møtet er bilaget.")));
+            alle.push(utenfor("kapital_tilbake", &tr!("Annen tilbakebetaling av innbetalt kapital"), &tr!("For eksempel en nedsetting av aksjekapitalen. Det krever egne vedtak og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
+            lov.extend(["asl 8-1".to_string(), "asl 8-2".to_string(), "asl 5-5".to_string(), "asl 3-7".to_string(), "sktl 10-11".to_string(), "sktl 10-35".to_string()]);
         };
 
         let (tittel, spm);
@@ -1574,6 +1614,14 @@ impl Regler<'_> {
                     auto = Some(("avsetning", tr!("Penger ut til eier, opp til utestående avsatt utbytte, gjør opp avsetningen. Selskapet har ikke lån fra aksjonær.")));
                 } else {
                     hjelp.push(tr!("Pengene gikk til deg, og ikke noe utbytte vedtatt i fjor dekker dem. Bare du vet hva utbetalingen er, så Ekorn gjetter ikke."));
+                }
+                // Er det vedtatt en tilbakebetaling av overkurs i året, kan utbetalingen være den.
+                if let Some(t) = self.selskap.tilbakebetaling_i(aar_i(&l.dato)) {
+                    auto = None;
+                    hjelp.push(tr!("selskap.yaml har en tilbakebetaling av overkurs på {belop}, vedtatt {vedtatt}. Er utbetalingen en del av den, velg det: den er ikke utbytte.", belop = kr(t.belop), vedtatt = dato_no(&t.vedtatt)));
+                    if tekst.contains("overkurs") {
+                        tyder = Some(("overkurs_tilbake".into(), tr!("en tilbakebetaling av innbetalt overkurs")));
+                    }
                 }
             } else {
                 alle.push(kostnad);
@@ -2173,7 +2221,13 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             vv.merknader = merknader.vist;
             return Ok(vv);
         }
-        let hendelser = match if valgt == "aksjeinnskudd" { regler.aksjeinnskudd(l, aksjeinnskudd).map(|h| vec![h]) } else { regler.hendelser(l, &valgt, svar.as_ref()) } {
+        // Innskudd og tilbakebetaling av kapital holdes mot det som alt er ført i året.
+        let foert = match valgt.as_str() {
+            "aksjeinnskudd" => regler.aksjeinnskudd(l, aksjeinnskudd).map(|h| vec![h]),
+            "overkurs_tilbake" => regler.overkurs_tilbake(l, tilstand.res.tilbakebetalt).map(|h| vec![h]),
+            _ => regler.hendelser(l, &valgt, svar.as_ref()),
+        };
+        let hendelser = match foert {
             Ok(h) => h,
             Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
         };
@@ -2296,6 +2350,13 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     }
 
     salgsmerknader(g, &salg, &tilstand, &mut merknader);
+
+    // Overkursen generalforsamlingen vedtok å betale tilbake i året, skal være betalt i året.
+    if let Some(t) = g.selskap.tilbakebetaling_i(aar).filter(|t| t.belop != tilstand.res.tilbakebetalt) {
+        vv.utenfor = Some(tr!("selskap.yaml har en tilbakebetaling av overkurs på {belop} som generalforsamlingen vedtok {vedtatt}, men utbetalingene som er ført som tilbakebetaling av overkurs i {aar}, er {sum}. Gå tilbake og svar «Tilbakebetaling av innbetalt overkurs» på utbetalingene som gjelder den. Gikk ikke alt ut av kontoen i {aar}, er resten gjeld til aksjonærene ved årsskiftet. Det er utenfor det Ekorn fører, og en regnskapsfører må føre {aar}.", belop = kr(t.belop), vedtatt = dato_no(&t.vedtatt), aar, sum = kr(tilstand.res.tilbakebetalt)));
+        vv.merknader = merknader.vist;
+        return Ok(vv);
+    }
 
     // Kapitalforhøyelsen som er registrert i året, skal være betalt inn i året, alt sammen.
     if let Some(k) = kapitalendring.filter(|k| k.aksjekapital + k.overkurs != aksjeinnskudd) {
@@ -3917,12 +3978,17 @@ Lånene er ført til pålydende. Hele beløpet forfaller senere enn ett år ette
         ),
         None => String::new(),
     };
+    // Det aksjonærene har fått tilbake i året: innbetalt overkurs, etter vedtak på generalforsamlingen.
+    let tilbakebetalt = match g.selskap.tilbakebetaling_i(g.aar).filter(|_| f.tilbakebetalt > 0) {
+        Some(t) => format!(" Innbetalt overkurs på {} er betalt tilbake til aksjonærene etter vedtak på generalforsamlingen {}.", kr(f.tilbakebetalt), dato_no(&t.vedtatt)),
+        None => String::new(),
+    };
     note(
         "Egenkapital",
         format!(
-            "Aksjekapitalen er {}. Egenkapitalen var {} ved inngangen til året.{forhoyelse} Årsresultatet er {}, og utbytte vedtatt i året og avsatt for året er {}. Egenkapitalen er {} per 31.12.{aar}.",
+            "Aksjekapitalen er {}. Egenkapitalen var {} ved inngangen til året.{forhoyelse}{tilbakebetalt} Årsresultatet er {}, og utbytte vedtatt i året og avsatt for året er {}. Egenkapitalen er {} per 31.12.{aar}.",
             kr(b.aksjekapital),
-            kr(ek_slutt - f.aarsresultat + utdelt - innskutt),
+            kr(ek_slutt - f.aarsresultat + utdelt - innskutt + f.tilbakebetalt),
             kr(f.aarsresultat),
             kr(utdelt),
             kr(ek_slutt)

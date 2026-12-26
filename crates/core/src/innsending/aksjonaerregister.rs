@@ -2,13 +2,14 @@
 //! (RF-1086-U) per aksjonær. Portet fra `wenche.aksjonaerregister` (MIT). Filene følger
 //! Skatteetatens skjema i `skjema/rf-1086/`.
 //!
-//! Støtter én aksjeklasse, én kapitalforhøyelse i året med nye aksjer betalt i penger, og
-//! ingen kjøp og salg av aksjer i selskapet. Fristen er 31. januar året etter inntektsåret.
+//! Støtter én aksjeklasse, én kapitalforhøyelse i året med nye aksjer betalt i penger, innbetalt
+//! overkurs som betales tilbake til aksjonærene, og ingen kjøp og salg av aksjer i selskapet.
+//! Fristen er 31. januar året etter inntektsåret.
 
 use chrono::Datelike;
 
 use super::aarsregnskap::heltall;
-use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Kapitalforhoyelse, Selskap, Utdeling};
+use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Kapitalforhoyelse, OverkursTilbakebetalt, Selskap, Utdeling};
 use crate::tr;
 
 const HOVEDSKJEMA: &str = include_str!("rf1086_hovedskjema.xml.mal");
@@ -111,6 +112,11 @@ fn registreringstidspunkt(k: &Kapitalforhoyelse) -> String {
     k.registrert.format("%Y-%m-%dT00:00:00").to_string()
 }
 
+/// Dagen overkursen ble betalt tilbake, som tidspunktet i postene 13 og 28.
+fn tilbakebetalingstidspunkt(t: &OverkursTilbakebetalt) -> String {
+    t.betalt.format("%Y-%m-%dT00:00:00").to_string()
+}
+
 /// Det hver aksjonær betalte for sine nye aksjer: aksjekapitalen og overkursen i forhøyelsen,
 /// fordelt etter antall nye aksjer. Summen er alltid hele innskuddet, øre for øre, så post 23
 /// går opp med post 9 (MAKH_053).
@@ -151,7 +157,20 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
     let overkurs = beloep(s.innbetalt_overkurs);
     let fjor_ak = heltall(s.aksjekapital - okt_ak).to_string();
     let fjor_innbetalt = heltall(innbetalt_aksjekapital(s) - okt_ak).to_string();
-    let fjor_overkurs = beloep(s.innbetalt_overkurs - okt_overkurs);
+    // Innbetalt overkurs ved inngangen: uten årets forhøyelse, og med det som er betalt tilbake i året.
+    let tilbake = o.overkurs_tilbakebetalt.as_ref();
+    let fjor_overkurs = beloep(s.innbetalt_overkurs - okt_overkurs + tilbake.map_or(0.0, |t| t.belop));
+    // Post 13: det som er betalt tilbake til aksjonærene i alt, og dagen pengene gikk ut.
+    let overkurs_tilbake = tilbake.map_or(String::new(), |t| {
+        format!(
+            r#"
+            <AksjerOverkursNedsettelse-datadef-17707 orid="17707">{belop}</AksjerOverkursNedsettelse-datadef-17707>
+            <AksjerOverkursNedsettelseTidspunkt-datadef-17708 orid="17708">{tid}</AksjerOverkursNedsettelseTidspunkt-datadef-17708>
+        "#,
+            belop = beloep(t.belop),
+            tid = tilbakebetalingstidspunkt(t)
+        )
+    });
 
     let stiftelse = if stiftet_i_aar {
         // Post 9 må ha overkurs per aksje når selskapet har overkurs (MAKH_053, MAKJ_040).
@@ -226,6 +245,7 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
             ("overkurs", overkurs),
             ("utbytte", utbytte),
             ("stiftelse", stiftelse),
+            ("overkurs_tilbake", overkurs_tilbake),
         ],
     )
 }
@@ -259,6 +279,17 @@ fn underskjema(nr: usize, a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String
     } else {
         String::new()
     };
+    // Post 28: aksjonærens del av overkursen som er betalt tilbake (post 13), med samme tidspunkt.
+    let overkurs_tilbake = o.overkurs_tilbakebetalt.as_ref().filter(|t| t.per_aksjonaer[nr] > 0.0).map_or(String::new(), |t| {
+        format!(
+            r#"
+            <OverkursTilbakebetalt-datadef-17765 orid="17765">{del}</OverkursTilbakebetalt-datadef-17765>
+            <OverkursTilbakebetaltTidspunkt-datadef-17766 orid="17766">{tid}</OverkursTilbakebetaltTidspunkt-datadef-17766>
+        "#,
+            del = beloep(t.per_aksjonaer[nr]),
+            tid = tilbakebetalingstidspunkt(t)
+        )
+    });
     // Post 21: aksjonærens del av hver utdeling i post 8, med samme tidspunkt.
     const MOTREGNING: &str = "\n            <AutomatiskMotregningOnskerIkke-datadef-37159 orid=\"37159\">0</AutomatiskMotregningOnskerIkke-datadef-37159>\n        ";
     let utbytte = grupper(o.utdelinger.iter().filter(|u| u.per_aksjonaer[nr] > 0.0).collect(), UTBYTTEGRUPPE_UNDERSKJEMA, MOTREGNING, |u| {
@@ -282,6 +313,7 @@ fn underskjema(nr: usize, a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String
             ("aksjer", antall.to_string()),
             ("utbytte", utbytte),
             ("tilgang", tilgang),
+            ("overkurs_tilbake", overkurs_tilbake),
         ],
     )
 }
@@ -368,8 +400,62 @@ pub fn valider(o: &Aksjonaerregisteroppgave) -> Vec<String> {
             return feil;
         }
     }
+    if let Some(t) = &o.overkurs_tilbakebetalt {
+        let om_tilbakebetalingen = valider_tilbakebetaling(o, t);
+        if !om_tilbakebetalingen.is_empty() {
+            // Underskjemaene slår opp hver aksjonærs del, så delene må stemme først.
+            feil.extend(om_tilbakebetalingen);
+            return feil;
+        }
+    }
     for u in &o.utdelinger {
         feil.extend(valider_utdeling(o, u));
+    }
+    feil
+}
+
+/// Overkursen skal være betalt tilbake i inntektsåret, likt per aksje, og delene til
+/// aksjonærene (post 28) skal til sammen være beløpet i post 13.
+fn valider_tilbakebetaling(o: &Aksjonaerregisteroppgave, t: &OverkursTilbakebetalt) -> Vec<String> {
+    let mut feil = Vec::new();
+    let (s, aar) = (&o.selskap, o.regnskapsaar);
+    if s.stiftelsesaar == aar {
+        feil.push(tr!("Selskapet er stiftet i {aar} og har betalt tilbake overkurs samme år. Det lager ikke Ekorn oppgaven for.", aar));
+    }
+    if o.kapitalforhoyelse.is_some() {
+        feil.push(tr!("Configen har både en kapitalforhøyelse og en tilbakebetaling av overkurs i {aar}. Ekorn lager ikke oppgaven for et år med begge.", aar));
+    }
+    if t.betalt.year() != aar {
+        feil.push(tr!("Overkursen ble betalt tilbake {dato}, som ikke ligger i inntektsåret ({aar}). Tilbakebetalingen hører til oppgaven for året pengene gikk ut.", dato = t.betalt.format("%Y-%m-%d"), aar));
+    }
+    if t.belop <= 0.0 {
+        feil.push(tr!("Tilbakebetalingen av overkurs må ha et beløp over 0."));
+    }
+    if t.per_aksjonaer.len() != o.aksjonaerer.len() {
+        feil.push(tr!("overkurs_tilbakebetalt.per_aksjonaer skal ha ett beløp per aksjonær ({aksjonaerer}), men har {antall}.", aksjonaerer = o.aksjonaerer.len(), antall = t.per_aksjonaer.len()));
+        return feil;
+    }
+    let sum: f64 = t.per_aksjonaer.iter().sum();
+    if (sum - t.belop).abs() > 0.005 {
+        feil.push(tr!("Delene i overkurs_tilbakebetalt.per_aksjonaer er til sammen {sum} kr, men beløpet er {belop} kr. Postene 13 og 28 i oppgaven skal stemme med hverandre.", sum = med_tusenskille(sum, 2), belop = med_tusenskille(t.belop, 2)));
+    }
+    let aksjer = o.totalt_antall_aksjer();
+    if aksjer <= 0 || !feil.is_empty() {
+        return feil;
+    }
+    for (a, del) in o.aksjonaerer.iter().zip(&t.per_aksjonaer) {
+        let forventet = t.belop * a.antall_aksjer as f64 / aksjer as f64;
+        // Ett øre slingringsmonn: beløpet fordeles på øret, og resten går til noen av aksjonærene.
+        if (del - forventet).abs() > 0.011 {
+            feil.push(tr!(
+                "{navn} har {antall} av {aksjer} aksjer og skal ha {forventet} kr av overkursen som er betalt tilbake, men per_aksjonaer sier {del} kr. Ekorn støtter én aksjeklasse, så overkursen betales tilbake likt per aksje.",
+                navn = a.navn,
+                antall = a.antall_aksjer,
+                aksjer,
+                forventet = med_tusenskille(forventet, 2),
+                del = med_tusenskille(*del, 2)
+            ));
+        }
     }
     feil
 }

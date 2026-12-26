@@ -73,6 +73,31 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   utbytte (skatteloven § 10-11). Tidligere førte Ekorn det som utbytte og viste et udekket tap ved
   siden av overkursen. Nå stopper veiviseren og forklarer hvorfor.
 - **Et feltnavn Ekorn ikke kjenner** under `aapningsbalanse` nevnes når balansen ikke går opp.
+- **Innbetalt overkurs som betales tilbake til aksjonærene, føres.** Generalforsamlingen vedtar
+  tilbakebetalingen, og pengene går ut av kontoen samme år. Vedtaket skrives i `selskap.yaml` under
+  `kapitalendringer` med typen `overkurs_tilbakebetalt` (`selskap.example.yaml` viser hvordan), og
+  i veiviseren svarer du «Tilbakebetaling av innbetalt overkurs» på utbetalingene. De går mot
+  overkursen, ikke mot resultatet eller opptjent egenkapital, og summen skal være det som ble
+  vedtatt. Protokollen fra generalforsamlingen er påkrevd bilag.
+- **Dekning:** det som kan betales tilbake, er overkursen i sist godkjente balanse uten det et
+  udekket tap binder (aksjeloven § 8-1), og høyst det aksjonærene har betalt inn. Det som går
+  utover det, er utbytte, og da stopper Ekorn. Et år med tilbakebetalt overkurs kan ikke avsluttes
+  med et udekket tap som er større enn overkursen som står igjen.
+- **Aksjonærregisteroppgaven** for året har innbetalt overkurs før og etter (post 6), det som er
+  betalt tilbake i alt med dagen pengene gikk ut (post 13), og hver aksjonærs del, likt per aksje
+  (post 28). **Skattemeldingen** forklarer nedgangen i egenkapitalen som utdeling av overkurs.
+  `config.yaml` har den nye seksjonen `overkurs_tilbakebetalt`. Gikk utbetalingene ut på ulike
+  dager, lages ikke filene til myndighetene: regnskapet er ført og kontrollert, og en
+  regnskapsfører må sende inn.
+- **Utenfor fortsatt:** en tilbakebetaling som er vedtatt ett år og betalt et annet, en
+  tilbakebetaling i året selskapet ble stiftet eller i et år der aksjekapitalen er forhøyet, flere
+  tilbakebetalinger i samme år, en avsetning ved årets slutt som skal dekkes av overkursen, og
+  nedsetting av aksjekapitalen. Svaret for det siste heter nå «Annen tilbakebetaling av innbetalt
+  kapital», og stopper året som før.
+- I modellen er dette hendelsen `overkurs_tilbakebetalt`, med egenskapen
+  `OverkursBareTilbakebetalt` i `tla/Ekorn.tla` og modellsjekken `tla/MCOverkurs.cfg`.
+  `UtdelingHarDekning` gjelder nå også et år med tilbakebetalt overkurs. Med `selskap.yaml` holder
+  kontrollen det som er ført, opp mot vedtaket i fila.
 
 ### Børsnoterte aksjer
 
@@ -267,7 +292,7 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   kontrollert, og en regnskapsfører må sende inn.
 - **Utenfor fortsatt:** en forhøyelse som ikke er registrert i året den er betalt, nye
   aksjonærer, høyere pålydende, innskudd i annet enn penger, gjeld som gjøres om til aksjer,
-  tilleggsinnbetaling uten nye aksjer, og tilbakebetaling av innskutt kapital. Svaret heter nå
+  tilleggsinnbetaling uten nye aksjer, og en forhøyelse i et år der overkurs er betalt tilbake. Svaret heter nå
   «Annet innskudd av egenkapital», og stopper året som før.
 - I modellen er dette hendelsen `kapitalforhoyelse`, med egenskapen
   `InnskuttKapitalBareInnbetalt` i `tla/Ekorn.tla` (den erstatter `InnskuttKapitalFast`) og

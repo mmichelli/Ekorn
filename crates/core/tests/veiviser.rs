@@ -119,10 +119,12 @@ fn utbetaling_til_eier_uten_avsetning_gir_de_fire_svarene() {
     let s = vv.neste.unwrap();
     assert!(s.tekst.contains("10 000 kr") && s.tekst.contains("15.06.2025"), "{}", s.tekst);
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(valg, ["nedbetaling", "vedtatt", "vedtak_ukjent", "laan_til_eier", "kapital_tilbake", "kostnad", "loenn"]);
+    assert_eq!(valg, ["nedbetaling", "vedtatt", "vedtak_ukjent", "laan_til_eier", "overkurs_tilbake", "kapital_tilbake", "kostnad", "loenn"]);
     assert!(s.lov.contains(&"asl 8-1".to_string()), "{:?}", s.lov);
-    // Et vedtak som ikke finnes, utlån til eier og tilbakebetaling av kapital er utenfor modellen.
-    assert!(s.valg[2].utenfor && s.valg[3].utenfor && s.valg[4].utenfor);
+    // Et vedtak som ikke finnes, utlån til eier og annen tilbakebetaling av kapital er utenfor modellen.
+    assert!(s.valg[2].utenfor && s.valg[3].utenfor && s.valg[5].utenfor);
+    // Selskapet har ingen overkurs, så den kan ikke betales tilbake.
+    assert!(!s.valg[4].utenfor && s.valg[4].sperret.as_deref().is_some_and(|g| g.contains("ingen overkurs")), "{:?}", s.valg[4].sperret);
     assert!(s.valg[2].forklaring.contains("Skriv ikke en protokoll nå med en tidligere dato"), "{}", s.valg[2].forklaring);
     assert!(s.valg.iter().all(|x| !x.tekst.is_empty() && !x.forklaring.is_empty()));
 }

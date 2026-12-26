@@ -95,7 +95,7 @@ BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "u
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
                  "rente_megler", "kostnad_megler", "fordring_innbetalt", "laan_gitt",
                  "utlaan_nedbetalt", "renter_utlaan", "salg_delvis_betalt",
-                 "salgssum_innbetalt", "kapitalforhoyelse"}
+                 "salgssum_innbetalt", "kapitalforhoyelse", "overkurs_tilbakebetalt"}
 # Lån selskapet har gitt et annet selskap: forholdet til låntakeren slik det står i
 # betegnelsene og under «Lån til selskap», kategorien i modellen, linjen i balansen og
 # feltet i åpningsbalansen.
@@ -114,6 +114,10 @@ KOSTPRIS_UT = ("Kostprisen som går ut er større enn det som står på balansel
 HVORFOR = {
     "kapitalforhoyelse": "En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen "
                          "kan ikke være overkurs.",
+    "overkurs_tilbakebetalt": "Tilbakebetalingen har ikke dekning i overkursen i sist godkjente "
+                              "balanse (aksjeloven § 8-1): et udekket tap binder like mye av "
+                              "overkursen, og overkursen fra en kapitalforhøyelse i året kan "
+                              "ikke betales tilbake før året er avsluttet.",
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
     "utbytte_vedtatt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
@@ -320,10 +324,21 @@ def kapitalendringer(selskap: dict | None) -> list[dict]:
     aksjekapital og overkurs i øre. Appen kontrollerer resten av det som står der."""
     ut = []
     for k in (selskap or {}).get("kapitalendringer") or []:
+        if str(k.get("type") or "") == "overkurs_tilbakebetalt":
+            continue
         ut.append({"registrert": str(k.get("registrert") or ""),
                    "aksjekapital": int(Decimal(str(k.get("aksjekapital") or 0)) * ORE),
                    "overkurs": int(Decimal(str(k.get("overkurs") or 0)) * ORE)})
     return ut
+
+
+def tilbakebetalinger(selskap: dict | None) -> list[dict]:
+    """Innbetalt overkurs som er betalt tilbake etter selskap.yaml: datoen generalforsamlingen
+    vedtok det, og beløpet i øre."""
+    return [{"vedtatt": str(k.get("vedtatt") or ""),
+             "belop": int(Decimal(str(k.get("belop") or 0)) * ORE)}
+            for k in (selskap or {}).get("kapitalendringer") or []
+            if str(k.get("type") or "") == "overkurs_tilbakebetalt"]
 
 
 def dato_no(iso: str) -> str:
@@ -366,6 +381,44 @@ def kapitalforhoyelse_mot_selskap(r: dict, spor: list[dict], selskap: dict | Non
                      f"kapitalforhøyelsen, men forhøyelsen ble registrert {registrert}. "
                      "Aksjeinnskuddet skal være betalt før forhøyelsen meldes til "
                      "Foretaksregisteret (aksjeloven § 10-9).")
+    return avvik
+
+
+def tilbakebetaling_mot_selskap(r: dict, spor: list[dict], selskap: dict | None) -> list[str]:
+    """Det som er ført som tilbakebetaling av overkurs i året, skal være det
+    generalforsamlingen vedtok etter selskap.yaml: samme beløp, betalt etter vedtaket."""
+    if selskap is None:
+        return []
+    aar = r["aar"]
+    foert = [h for h in spor if h["type"] == "overkurs_tilbakebetalt"]
+    betalt = sum(h["belop"] for h in foert)
+    i_aaret = [t for t in tilbakebetalinger(selskap) if t["vedtatt"].startswith(str(aar))]
+    if len(i_aaret) > 1:
+        raise Feil(f"selskap.yaml har flere tilbakebetalinger av overkurs vedtatt i {aar}. Ekorn "
+                   f"fører én i året. En regnskapsfører må føre {aar}.")
+    if not i_aaret:
+        if not foert:
+            return []
+        return [f"Transaksjonsloggen fører {kr(betalt)} som tilbakebetaling av innbetalt overkurs "
+                f"i {aar}, men selskap.yaml har ingen tilbakebetaling av overkurs som er vedtatt "
+                f"i {aar} (kapitalendringer)."]
+    t = i_aaret[0]
+    vedtatt = dato_no(t["vedtatt"])
+    if not foert:
+        return [f"selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt {vedtatt}, men "
+                "ingen utbetaling i transaksjonsloggen er ført som tilbakebetaling av innbetalt "
+                f"overkurs i {aar}."]
+    avvik = []
+    if t["belop"] != betalt:
+        avvik.append(f"Transaksjonsloggen fører {kr(betalt)} som tilbakebetaling av innbetalt "
+                     f"overkurs, men generalforsamlingen vedtok {vedtatt} å betale tilbake "
+                     f"{kr(t['belop'])} etter selskap.yaml.")
+    tidlig = next((h for h in foert if h["dato"] < t["vedtatt"]), None)
+    if tidlig:
+        avvik.append(f"Utbetalingen {dato_no(tidlig['dato'])} er ført som tilbakebetaling av "
+                     f"innbetalt overkurs, men tilbakebetalingen ble vedtatt {vedtatt}. En "
+                     "utdeling må være vedtatt av generalforsamlingen før den betales ut "
+                     "(aksjeloven § 8-2).")
     return avvik
 
 
@@ -489,6 +542,13 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
                            "i Ekorn starter fra selskap.yaml.")
         merknader.append("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall "
                          "i regnskap.md).")
+        betalt_foer = [t for t in tilbakebetalinger(selskap) if t["vedtatt"][:4] < str(r["aar"])]
+        if betalt_foer:
+            raise Feil("selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt "
+                       f"{dato_no(betalt_foer[0]['vedtatt'])}, før {r['aar']}, som er det første "
+                       "året du fører i Ekorn. Åpningsbalansen har den alt med. Skriv "
+                       "overkursfond og innbetalt_overkurs slik de var ved inngangen til "
+                       f"{r['aar']}, og ta tilbakebetalingen ut av kapitalendringer.")
         tidligere = [k for k in kapitalendringer(selskap) if k["registrert"][:4] < str(r["aar"])]
         if tidligere:
             raise Feil("selskap.yaml har en kapitalforhøyelse som ble registrert "
@@ -588,6 +648,8 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return {"type": "laan_fra_selskap" if inn else "nedbetaling_selskapslaan", "belop": b}
     if "lån fra aksjonær" in k:
         return {"type": "innskudd_eier" if inn else "nedbetaling_laan", "belop": b}
+    if "tilbakebetaling av innbetalt overkurs" in k:
+        return krev(False, "overkurs_tilbakebetalt")
     # Aksjeinnskudd ved en kapitalforhøyelse: delingen mellom aksjekapital og overkurs står i
     # betegnelsen, og skal gå opp med beløpet.
     if k.startswith("kapitalforhøyelse"):
@@ -1323,6 +1385,7 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
 EIERTYPER = {
     "innskudd_eier": "Lån fra aksjonær, innskudd",
     "kapitalforhoyelse": "Kapitalforhøyelse, innbetalt aksjeinnskudd",
+    "overkurs_tilbakebetalt": "Overkurs, tilbakebetalt til aksjonærene",
     "nedbetaling_laan": "Lån fra aksjonær, nedbetaling",
     "utbetaling_avsetning": "Utbytte, utbetaling av avsetning",
     "utbytte_vedtatt": "Utbytte, vedtatt og utbetalt i året",
@@ -1423,7 +1486,8 @@ def sjekk(regnskap_sti: Path, selskap_sti: Path, jar: Path, toleranse_kr: int = 
     selskap = les_selskap(selskap_sti)
     aap, merknader = aapningsbalanse(r, selskap)
     spor = bygg_spor(r, selskap)
-    avvik = egenkontroll(r, aap) + kapitalforhoyelse_mot_selskap(r, spor, selskap)
+    avvik = (egenkontroll(r, aap) + kapitalforhoyelse_mot_selskap(r, spor, selskap)
+             + tilbakebetaling_mot_selskap(r, spor, selskap))
     with tempfile.TemporaryDirectory(prefix="ekorn-tla-") as tmp:
         skriv_modul(Path(tmp), aap, spor)
         res = tolk_tlc(kjor_tlc(jar, Path(tmp)), spor)

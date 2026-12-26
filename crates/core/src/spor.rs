@@ -63,6 +63,7 @@ fn etikett(felt: &str) -> String {
 fn hvorfor(h: &Hendelse) -> String {
     match h {
         Hendelse::Kapitalforhoyelse { .. } => tr!("En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen kan ikke være overkurs."),
+        Hendelse::OverkursTilbakebetalt { .. } => tr!("Tilbakebetalingen har ikke dekning i overkursen i sist godkjente balanse (aksjeloven § 8-1): et udekket tap binder like mye av overkursen, og overkursen fra en kapitalforhøyelse i året kan ikke betales tilbake før året er avsluttet."),
         Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
         Hendelse::UtbetalingAvsetning { .. } => tr!("Utbetalingen er større enn utestående avsatt utbytte."),
         Hendelse::UtbytteVedtatt { .. } | Hendelse::UtbytteVedtattUbetalt { .. } => tr!("Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år. Utbytte av overkurs fører ikke Ekorn."),
@@ -168,6 +169,25 @@ pub struct Selskap {
     /// Kapitalforhøyelsene i årene Ekorn fører, eldste først. `aksjekapital` og `aksjer` over er
     /// slik de var før den første av dem.
     pub kapitalendringer: Vec<Kapitalendring>,
+    /// Innbetalt overkurs som er betalt tilbake til aksjonærene i årene Ekorn fører, eldste først.
+    pub tilbakebetalinger: Vec<Tilbakebetaling>,
+}
+
+/// Innbetalt overkurs som generalforsamlingen har vedtatt å betale tilbake til aksjonærene.
+/// Selskapsrettslig er det en utdeling etter reglene om utbytte (aksjeloven §§ 3-6 og 8-1),
+/// skatterettslig er det ikke utbytte (skatteloven § 10-11 andre ledd).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tilbakebetaling {
+    /// Datoen generalforsamlingen vedtok tilbakebetalingen (ÅÅÅÅ-MM-DD).
+    pub vedtatt: String,
+    /// Det som betales tilbake i alt, i øre.
+    pub belop: i64,
+}
+
+impl Tilbakebetaling {
+    pub fn aar(&self) -> i32 {
+        self.vedtatt[..4].parse().unwrap_or(0)
+    }
 }
 
 /// En kapitalforhøyelse med nye aksjer, betalt i penger av aksjonærene (aksjeloven kapittel 10).
@@ -192,19 +212,36 @@ impl Kapitalendring {
     }
 }
 
-/// `kapitalendringer` i selskap.yaml. Aksjene skal ha samme pålydende som de som finnes fra før,
-/// og tegnes av aksjonærene i fila.
-fn les_kapitalendringer(rot: &Yaml, aksjekapital: i64, eiere: &[(String, String)], aksjer: &[i64]) -> Result<Vec<Kapitalendring>, String> {
+/// `kapitalendringer` i selskap.yaml: kapitalforhøyelser med nye aksjer, og innbetalt overkurs
+/// som er betalt tilbake. Aksjene skal ha samme pålydende som de som finnes fra før, og tegnes
+/// av aksjonærene i fila.
+fn les_kapitalendringer(rot: &Yaml, aksjekapital: i64, eiere: &[(String, String)], aksjer: &[i64]) -> Result<(Vec<Kapitalendring>, Vec<Tilbakebetaling>), String> {
     let dato = |y: &Yaml, felt: &str, nr: usize| {
         let d = tekst(y);
         chrono::NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").map(|_| d.trim().to_string()).map_err(|_| tr!("selskap.yaml: kapitalendring {nr} mangler «{felt}», eller datoen kan ikke leses. Skriv den som ÅÅÅÅ-MM-DD, for eksempel 2026-05-12.", nr, felt))
     };
     let mut ut: Vec<Kapitalendring> = Vec::new();
+    let mut tilbake: Vec<Tilbakebetaling> = Vec::new();
     for (i, k) in rot["kapitalendringer"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().enumerate() {
         let nr = i + 1;
         let slag = tekst(&k["type"]);
+        if slag == "overkurs_tilbakebetalt" {
+            let vedtatt = dato(&k["vedtatt"], "vedtatt", nr)?;
+            let belop = hundredeler(&k["belop"]).filter(|v| *v != i64::MAX).unwrap_or(0);
+            if belop > crate::regnskap::MAKS_ORE {
+                return Err(for_stort_beloep());
+            }
+            if belop <= 0 {
+                return Err(tr!("selskap.yaml: kapitalendring {nr} mangler «belop»: det generalforsamlingen vedtok å betale tilbake av overkursen, i alt.", nr));
+            }
+            if tilbake.last().is_some_and(|forrige| forrige.vedtatt > vedtatt) {
+                return Err(tr!("selskap.yaml: tilbakebetalingene av overkurs skal stå i den rekkefølgen de ble vedtatt, eldste først."));
+            }
+            tilbake.push(Tilbakebetaling { vedtatt, belop });
+            continue;
+        }
         if slag != "nye_aksjer" {
-            return Err(tr!("selskap.yaml: kapitalendring {nr} har typen «{slag}». Ekorn fører bare «nye_aksjer»: en kapitalforhøyelse med nye aksjer, betalt i penger av aksjonærene. Andre kapitalendringer må en regnskapsfører føre.", nr, slag));
+            return Err(tr!("selskap.yaml: kapitalendring {nr} har typen «{slag}». Ekorn fører «nye_aksjer», en kapitalforhøyelse med nye aksjer betalt i penger av aksjonærene, og «overkurs_tilbakebetalt», innbetalt overkurs som betales tilbake til aksjonærene. Andre kapitalendringer må en regnskapsfører føre.", nr, slag));
         }
         let (vedtatt, registrert) = (dato(&k["vedtatt"], "vedtatt", nr)?, dato(&k["registrert"], "registrert", nr)?);
         if registrert < vedtatt {
@@ -248,7 +285,26 @@ fn les_kapitalendringer(rot: &Yaml, aksjekapital: i64, eiere: &[(String, String)
         }
         ut.push(Kapitalendring { vedtatt, registrert, aksjekapital: okning, overkurs, nye_aksjer: nye });
     }
-    Ok(ut)
+    // Det aksjonærene har betalt inn i overkurs, er taket for det som kan betales tilbake som
+    // innbetalt kapital (skatteloven § 10-11 andre ledd). Resten av en utdeling er utbytte.
+    let mut innbetalt = rot["selskap"]["innbetalt_overkurs"].as_i64().unwrap_or(0).saturating_mul(100);
+    let mut forrige_aar = i32::MIN;
+    for t in &tilbake {
+        let aar = t.aar();
+        if aar == forrige_aar {
+            return Err(tr!("selskap.yaml har flere tilbakebetalinger av overkurs vedtatt i {aar}. Ekorn fører én i året. En regnskapsfører må føre {aar}.", aar));
+        }
+        if ut.iter().any(|k| k.aar() == aar) {
+            return Err(tr!("selskap.yaml har både en kapitalforhøyelse og en tilbakebetaling av overkurs i {aar}. Ekorn fører ikke begge i samme år. En regnskapsfører må føre {aar}.", aar));
+        }
+        innbetalt += ut.iter().filter(|k| k.aar() > forrige_aar && k.aar() < aar).map(|k| k.overkurs).sum::<i64>();
+        if t.belop > innbetalt {
+            return Err(tr!("selskap.yaml: tilbakebetalingen som ble vedtatt {vedtatt}, er på {belop}, men aksjonærene har betalt inn {innbetalt} i overkurs (innbetalt_overkurs under selskap, og overkursen i kapitalforhøyelsene). Det som går utover det aksjonærene har betalt inn, er ikke tilbakebetaling av innbetalt kapital, men utbytte (skatteloven § 10-11 andre ledd). Rett beløpet, eller innbetalt_overkurs hvis det mangler.", vedtatt = crate::veiviser::dato_no(&t.vedtatt), belop = kr(t.belop), innbetalt = kr(innbetalt)));
+        }
+        innbetalt -= t.belop;
+        forrige_aar = aar;
+    }
+    Ok((ut, tilbake))
 }
 
 /// `bare_sammenligning`: ett år eller en liste. Et merke som ikke kan leses, er en feil: ble det
@@ -315,9 +371,18 @@ impl Selskap {
         Ok(foerste)
     }
 
+    /// Tilbakebetalingen av overkurs som ble vedtatt i året. Ekorn fører én i året.
+    pub fn tilbakebetaling_i(&self, aar: i32) -> Option<&Tilbakebetaling> {
+        self.tilbakebetalinger.iter().find(|t| t.aar() == aar)
+    }
+
     /// `aar` er det første året i Ekorn. En kapitalforhøyelse registrert før det står alt i
-    /// åpningsbalansen, og kan ikke også stå i lista: da ville den blitt regnet to ganger.
+    /// åpningsbalansen, og kan ikke også stå i lista: da ville den blitt regnet to ganger. Det
+    /// samme gjelder overkurs som er betalt tilbake før det.
     pub fn uten_kapitalendring_foer(&self, aar: i32) -> Result<(), String> {
+        if let Some(t) = self.tilbakebetalinger.iter().find(|t| t.aar() < aar) {
+            return Err(tr!("selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt {vedtatt}, før {aar}, som er det første året du fører i Ekorn. Åpningsbalansen har den alt med. Skriv overkursfond og innbetalt_overkurs slik de var ved inngangen til {aar}, og ta tilbakebetalingen ut av kapitalendringer.", vedtatt = crate::veiviser::dato_no(&t.vedtatt), aar));
+        }
         match self.kapitalendringer.iter().find(|k| k.aar() < aar) {
             None => Ok(()),
             Some(k) => Err(tr!("selskap.yaml har en kapitalforhøyelse som ble registrert {registrert}, før {aar}, som er det første året du fører i Ekorn. Åpningsbalansen har den alt med. Skriv aksjekapitalen og aksjene øverst i fila slik de var ved inngangen til {aar}, og ta forhøyelsen ut av kapitalendringer.", registrert = crate::veiviser::dato_no(&k.registrert), aar)),
@@ -527,9 +592,18 @@ impl Selskap {
             boers,
             boers_nedskrevet,
             kapitalendringer: Vec::new(),
+            tilbakebetalinger: Vec::new(),
         };
-        let kapitalendringer = les_kapitalendringer(rot, selskap.aksjekapital, &selskap.eiere, &selskap.aksjer)?;
-        let selskap = Selskap { kapitalendringer, ..selskap };
+        let (kapitalendringer, tilbakebetalinger) = les_kapitalendringer(rot, selskap.aksjekapital, &selskap.eiere, &selskap.aksjer)?;
+        // I stiftelsesåret finnes det ikke noe godkjent årsregnskap å dele ut på grunnlag av.
+        if let Some(t) = tilbakebetalinger.iter().find(|t| Some(t.aar()) == selskap.stiftelsesaar) {
+            return Err(tr!(
+                "selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt {vedtatt}, samme år som selskapet ble stiftet. Da har selskapet ikke noe godkjent årsregnskap å dele ut på grunnlag av (aksjeloven § 8-1), og en utdeling på grunnlag av en mellombalanse (§ 8-2 a) fører ikke Ekorn. En regnskapsfører må føre {aar}.",
+                vedtatt = crate::veiviser::dato_no(&t.vedtatt),
+                aar = t.aar()
+            ));
+        }
+        let selskap = Selskap { kapitalendringer, tilbakebetalinger, ..selskap };
         if for_stort.get() { Err(for_stort_beloep()) } else { Ok(selskap) }
     }
 }
@@ -903,6 +977,9 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
             return Err(tr!("Kapitalforhøyelsen «{beskrivelse}» er på {belop}, men aksjekapital {aksjekapital} og overkurs {overkurs} er til sammen {sum}.", beskrivelse, belop = kr(b), aksjekapital = kr(aksjekapital), overkurs = kr(overkurs), sum = kr(aksjekapital + overkurs)));
         }
         return krev(true, Kapitalforhoyelse { belop: b, overkurs });
+    }
+    if k.contains("tilbakebetaling av innbetalt overkurs") {
+        return krev(false, OverkursTilbakebetalt { belop: b });
     }
     // Salgssum selskapet hadde til gode er oppgjør for et salg som alt er ført.
     if k.contains("salgssum selskapet hadde til gode") {
@@ -1337,6 +1414,28 @@ fn kapitalforhoyelse_mot_selskap(aar: i32, spor: &[Post], selskap: &Selskap) -> 
     Ok(avvik)
 }
 
+/// Det som er ført som tilbakebetaling av overkurs i året, skal være det generalforsamlingen
+/// vedtok etter selskap.yaml: samme beløp, betalt etter vedtaket.
+fn tilbakebetaling_mot_selskap(aar: i32, spor: &[Post], selskap: &Selskap) -> Vec<String> {
+    let foert: Vec<(&Post, i64)> = spor.iter().filter_map(|p| if let Hendelse::OverkursTilbakebetalt { belop } = p.hendelse { Some((p, belop)) } else { None }).collect();
+    let sum: i64 = foert.iter().map(|(_, b)| b).sum();
+    let mut avvik = Vec::new();
+    match selskap.tilbakebetaling_i(aar) {
+        None if foert.is_empty() => {}
+        None => avvik.push(tr!("Transaksjonsloggen fører {sum} som tilbakebetaling av innbetalt overkurs i {aar}, men selskap.yaml har ingen tilbakebetaling av overkurs som er vedtatt i {aar} (kapitalendringer).", sum = kr(sum), aar)),
+        Some(t) if foert.is_empty() => avvik.push(tr!("selskap.yaml har en tilbakebetaling av overkurs som ble vedtatt {vedtatt}, men ingen utbetaling i transaksjonsloggen er ført som tilbakebetaling av innbetalt overkurs i {aar}.", vedtatt = crate::veiviser::dato_no(&t.vedtatt), aar)),
+        Some(t) => {
+            if t.belop != sum {
+                avvik.push(tr!("Transaksjonsloggen fører {sum} som tilbakebetaling av innbetalt overkurs, men generalforsamlingen vedtok {vedtatt} å betale tilbake {belop} etter selskap.yaml.", sum = kr(sum), vedtatt = crate::veiviser::dato_no(&t.vedtatt), belop = kr(t.belop)));
+            }
+            if let Some((p, _)) = foert.iter().find(|(p, _)| p.dato < t.vedtatt) {
+                avvik.push(tr!("Utbetalingen {dato} er ført som tilbakebetaling av innbetalt overkurs, men tilbakebetalingen ble vedtatt {vedtatt}. En utdeling må være vedtatt av generalforsamlingen før den betales ut (aksjeloven § 8-2).", dato = crate::veiviser::dato_no(&p.dato), vedtatt = crate::veiviser::dato_no(&t.vedtatt)));
+            }
+        }
+    }
+    avvik
+}
+
 pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, String> {
     let r = les_regnskap(regnskap_md)?;
     let (aapning, merknader) = aapningsbalanse(&r, selskap)?;
@@ -1345,6 +1444,7 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     if let Some(selskap) = selskap {
         avvik.extend(nedskrivning_mot_eierposter(&r, selskap)?);
         avvik.extend(kapitalforhoyelse_mot_selskap(r.aar, &spor, selskap)?);
+        avvik.extend(tilbakebetaling_mot_selskap(r.aar, &spor, selskap));
     }
     let mut tilstander = vec![Tilstand::ny(&aapning)];
     let mut journal = Vec::new();
