@@ -162,6 +162,22 @@ MCKapitalAapning == [bank |-> 60, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
                      aksjekapital |-> 30, overkurs |-> 10, annenEK |-> 10, laan |-> 10,
                      andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
+\* Tilbakebetaling av innbetalt overkurs (MCOverkurs.cfg): hele overkursen og en del av den,
+\* før og etter en kapitalforhøyelse, ved siden av et utbytte, og etter et tap som gir et
+\* udekket tap og binder en del av overkursen året etter.
+MCOverkursHendelser ==
+         [type : {"overkurs_tilbakebetalt"}, belop : {4, 10}]
+    \cup [type : {"kapitalforhoyelse"}, belop : {10}, overkurs : {0, 4}]
+    \cup [type : {"utbytte_vedtatt", "driftskostnad", "renteinntekt"}, belop : {10}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCOverkursAapning == [bank |-> 54, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
+                      marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
+                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                      aksjekapital |-> 30, overkurs |-> 14, annenEK |-> 10, laan |-> 0,
+                      andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+
 MCInit == Init /\ steg = 0
 
 \* Grensene står først: TLC leser leddene i rekkefølge, og regner da ikke ut

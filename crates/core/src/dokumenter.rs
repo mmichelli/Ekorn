@@ -458,12 +458,14 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     ut += &format!("  aksjekapital: {}\n", k(g.tall("aksjekapital")));
     // Innbetalt overkurs (post 6 i aksjonærregisteroppgaven) står ikke i regnskapet: overkursfondet
     // kan være brukt til noe siden. Har balansen overkurs, må eieren oppgi tallet.
-    // Overkursen i kapitalforhøyelsene som står i selskap.yaml, kommer i tillegg til det tallet.
+    // Overkursen i kapitalforhøyelsene som står i selskap.yaml, kommer i tillegg til det tallet,
+    // og det som er betalt tilbake til aksjonærene, går fra.
     let innbetalt_overkurs = &g.yaml["selskap"]["innbetalt_overkurs"];
     let fra_forhoyelser: i64 = g.selskap.kapitalendringer.iter().filter(|k| k.aar() <= aar).map(|k| k.overkurs).sum();
+    let betalt_tilbake: i64 = g.selskap.tilbakebetalinger.iter().filter(|t| t.aar() <= aar).map(|t| t.belop).sum();
     let overkursfond = (g.tall("overkursfond") - fra_forhoyelser).max(g.selskap.aapning.overkurs);
     match innbetalt_overkurs.as_i64() {
-        Some(kroner) if kroner >= 0 => ut += &format!("  innbetalt_overkurs: {}\n", k(kroner * 100 + fra_forhoyelser)),
+        Some(kroner) if kroner >= 0 => ut += &format!("  innbetalt_overkurs: {}\n", k(kroner * 100 + fra_forhoyelser - betalt_tilbake)),
         Some(_) => return Err(tr!("selskap.yaml: selskap.innbetalt_overkurs kan ikke være negativ.")),
         None if !innbetalt_overkurs.is_badvalue() && !innbetalt_overkurs.is_null() => return Err(tr!("selskap.yaml: selskap.innbetalt_overkurs skal være hele kroner, med bare siffer.")),
         None if overkursfond > 0 => {
@@ -600,6 +602,28 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             k(e.aksjekapital),
             k(e.overkurs),
             nye.join(", ")
+        );
+    }
+    if let Some(t) = g.selskap.tilbakebetaling_i(aar) {
+        // Oppgaven skal ha hver aksjonærs del per utbetaling (postene 13 og 28). Ekorn vet hva som
+        // gikk ut hver dag, ikke til hvem, så utbetalingene må ha gått ut samme dag.
+        let mut dager: Vec<&str> = g.sjekk.spor.iter().filter(|p| matches!(p.hendelse, Hendelse::OverkursTilbakebetalt { .. })).map(|p| p.dato.as_str()).collect();
+        dager.sort_unstable();
+        dager.dedup();
+        let [dag] = dager[..] else {
+            let dager: Vec<String> = dager.iter().map(|d| crate::veiviser::dato_no(d)).collect();
+            return Err(tr!(
+                "Overkursen som er betalt tilbake i {aar}, gikk ut av kontoen på flere dager ({dager}). Aksjonærregisteroppgaven skal ha hver aksjonærs del per utbetaling, og Ekorn vet ikke hvem som fikk hva hvilken dag. Regnskapet for {aar} er ført og kontrollert. En regnskapsfører må sende inn {aar}. Gi dem det Ekorn har kommet fram til: ekorn regnskapsforer {aar}",
+                aar,
+                dager = dager.join(", ")
+            ));
+        };
+        // Likt per aksje, etter aksjene den dagen tilbakebetalingen ble vedtatt.
+        let deler: Vec<String> = fordel(t.belop, &g.selskap.aksjer_ved(&t.vedtatt)).into_iter().map(k).collect();
+        ut += &format!(
+            "\n# Innbetalt overkurs som ble betalt tilbake til aksjonærene i {aar}, etter vedtaket i selskap.yaml: dagen\n# pengene gikk ut, beløpet i alt, og hver aksjonærs del i samme rekkefølge som over.\noverkurs_tilbakebetalt:\n  betalt: {dag}\n  belop: {}\n  per_aksjonaer: [{}]\n",
+            k(t.belop),
+            deler.join(", ")
         );
     }
     if har_utbytte {

@@ -721,3 +721,30 @@ en: kapitalforhoyelse.nye_aksjer must have one number per shareholder ({aksjonae
 
 nb: {navn} har fått {nye} nye aksjer i kapitalforhøyelsen, men eier bare {antall} aksjer 31.12.
 en: {navn} got {nye} new shares in the share capital increase, but owns only {antall} shares at 31.12.
+
+nb: Configen har både en kapitalforhøyelse og en tilbakebetaling av overkurs i {aar}. Ekorn lager ikke oppgaven for et år med begge.
+en: The config has both a share capital increase and a repayment of share premium in {aar}. Ekorn does not make the return for a year with both.
+
+nb: Delene i overkurs_tilbakebetalt.per_aksjonaer er til sammen {sum} kr, men beløpet er {belop} kr. Postene 13 og 28 i oppgaven skal stemme med hverandre.
+en: The parts in overkurs_tilbakebetalt.per_aksjonaer come to {sum} kr, but the amount is {belop} kr. Items 13 and 28 in the return must agree.
+
+nb: Overkursen ble betalt tilbake {dato}, som ikke ligger i inntektsåret ({aar}). Tilbakebetalingen hører til oppgaven for året pengene gikk ut.
+en: The share premium was repaid on {dato}, which is not in the income year ({aar}). The repayment belongs in the return for the year the money went out.
+
+nb: Selskapet er stiftet i {aar} og har betalt tilbake overkurs samme år. Det lager ikke Ekorn oppgaven for.
+en: The company was incorporated in {aar} and repaid share premium the same year. Ekorn does not make the return for that.
+
+nb: Tilbakebetalingen av overkurs må ha et beløp over 0.
+en: The repayment of share premium must have an amount above 0.
+
+nb: overkurs_tilbakebetalt i configen mangler betalt: dagen pengene gikk ut av kontoen.
+en: overkurs_tilbakebetalt in the config is missing betalt: the day the money left the account.
+
+nb: overkurs_tilbakebetalt.per_aksjonaer i configen må være en liste med ett beløp per aksjonær.
+en: overkurs_tilbakebetalt.per_aksjonaer in the config must be a list with one amount per shareholder.
+
+nb: overkurs_tilbakebetalt.per_aksjonaer skal ha ett beløp per aksjonær ({aksjonaerer}), men har {antall}.
+en: overkurs_tilbakebetalt.per_aksjonaer must have one amount per shareholder ({aksjonaerer}), but has {antall}.
+
+nb: {navn} har {antall} av {aksjer} aksjer og skal ha {forventet} kr av overkursen som er betalt tilbake, men per_aksjonaer sier {del} kr. Ekorn støtter én aksjeklasse, så overkursen betales tilbake likt per aksje.
+en: {navn} has {antall} of {aksjer} shares and should have {forventet} kr of the share premium that was repaid, but per_aksjonaer says {del} kr. Ekorn supports one share class, so share premium is repaid equally per share.

@@ -84,7 +84,8 @@ Går det penger til eier uten at det står en avsetning fra i fjor å dekke dem 
 1. **Nedbetaling av lån fra aksjonær**, opp til utestående lån (inngående lån + årets innskudd − det som allerede er nedbetalt). Reduserer `laan_fra_aksjonaer` og rører ikke egenkapitalen. Er utbetalingen større enn utestående lån, er resten ikke en nedbetaling: spør om resten på nytt.
 2. **Utbytte vedtatt i løpet av året** på grunnlag av sist godkjente årsregnskap (aksjeloven § 8-2 andre ledd). Da føres beløpet som `utbytte_utbetalt` og reduserer egenkapitalen i utbetalingsåret. Krev at brukeren bekrefter at det finnes et vedtak datert senest på betalingsdagen. **Ekorn lager ikke det bilaget:** protokollen for dette året skrives våren etter og kan ikke tilbakedatere et vedtak. Mangler bilaget, si det rett ut i stedet for å produsere et. **Krev dekning i sist godkjente balanse:** utdelingsgrunnlaget er balansen i sist godkjente årsregnskap, ikke årets (aksjeloven § 8-1). Opptjent egenkapital (`annen_egenkapital`, uten overkursen) i fjorårets balanse per 31.12, minus andre utdelinger som allerede er vedtatt i år på grunnlag av samme balanse, må dekke beløpet. Årets resultat teller ikke med. Dekker den ikke, **stopp**: utdelingen kan være ulovlig (aksjeloven § 3-7), med mindre den bygger på en godkjent mellombalanse (§ 8-2 a). Be brukeren avklare med regnskapsfører.
 3. **Lån til aksjonær.** Da er det en fordring, ikke en utdeling. Utenfor den låste modellen: flagg og be brukeren avklare med regnskapsfører.
-4. **Tilbakebetaling av innbetalt kapital.** Også utenfor modellen. Flagg.
+4. **Tilbakebetaling av innbetalt overkurs.** Føres bare når generalforsamlingen vedtok tilbakebetalingen i året og vedtaket står i `selskap.yaml` under `kapitalendringer` (type `overkurs_tilbakebetalt`, datoen det ble vedtatt og beløpet i alt). Banklinjen klassifiseres som `Tilbakebetaling av innbetalt overkurs`, og reduserer `overkursfond`. Den rører verken resultatet eller `annen_egenkapital`, og er ikke utbytte for aksjonæren (skatteloven § 10-11 andre ledd): det de har betalt for aksjene, går ned like mye (§ 10-35). Selskapsrettslig er det en utdeling etter reglene om utbytte (aksjeloven §§ 3-6 og 8-1). **Krev** at utbetalingen er datert på eller etter vedtaket (§ 8-2), at summen av utbetalingene er det som ble vedtatt, og at beløpet har dekning: høyst overkursen i sist godkjente balanse, minus et udekket tap der, og høyst det aksjonærene har betalt inn (`innbetalt_overkurs` pluss overkursen i kapitalforhøyelsene, minus det som er betalt tilbake før). Protokollen fra generalforsamlingen er bilaget. Flagg og stopp når tilbakebetalingen er vedtatt ett år og betalt et annet, når aksjekapitalen er forhøyet samme år, når selskapet ble stiftet samme år, og når året ville sluttet med et udekket tap større enn overkursen som står igjen. `ekorn config` tar tilbakebetalingen med i tallgrunnlaget (`overkurs_tilbakebetalt`), så aksjonærregisteroppgaven viser den i postene 6, 13 og 28, fordelt likt per aksje. Gikk utbetalingene ut på ulike dager, lager `ekorn config` ikke tallgrunnlaget, og en regnskapsfører må sende inn.
+5. **Annen tilbakebetaling av innbetalt kapital,** for eksempel en nedsetting av aksjekapitalen (aksjeloven kapittel 12). Utenfor modellen. Flagg.
 
 Dette er den vanligste situasjonen det året et selskap går over fra utbetalingsmodellen (Ekorn ≤ 0.6.0) til avsetningsmodellen, siden det ikke finnes noen inngående avsetning å dekke utbetalingen med.
 
@@ -249,14 +250,14 @@ Aksjene er realisert når eiendomsretten går over til kjøperen: «Realisasjon 
 4. **Årsresultat** = `utbytte_fra_datterselskap + utbytte_fra_andre_aksjer + andre_finansinntekter + gevinst_ved_realisasjon_av_aksjer − tap_ved_realisasjon_av_aksjer − andre_driftskostnader − rentekostnader − skattekostnad`
 5. **Utbytte for året.** Dette er en beslutning, ikke en transaksjon, så den kommer ikke fra bankeksporten. Spør brukeren om styret foreslår utbytte for dette regnskapsåret. Blir svaret ja:
    - `avsatt_utbytte_i_aar` = beløpet. Det avsettes som kortsiktig gjeld per 31.12 og reduserer egenkapitalen i **dette** året, ikke i året det utbetales (rskl. § 6-2, aksjeloven § 8-2 første ledd).
-   - **Krev dekning.** `annen_egenkapital` etter avsetningen må være ≥ 0 (aksjeloven § 8-1). Overkursen regnes ikke med: tilbakebetaling av den er ikke utbytte (skatteloven § 10-11), og er utenfor modellen. En avsetning er en utdeling og kan gjøre egenkapitalen negativ helt alene. Er den negativ, stopp og be brukeren redusere beløpet.
+   - **Krev dekning.** `annen_egenkapital` etter avsetningen må være ≥ 0 (aksjeloven § 8-1). Overkursen regnes ikke med: tilbakebetaling av den er ikke utbytte (skatteloven § 10-11), og en avsetning som skal dekkes av overkursen, er utenfor modellen. En avsetning er en utdeling og kan gjøre egenkapitalen negativ helt alene. Er den negativ, stopp og be brukeren redusere beløpet.
    - Generalforsamlingen vedtar avsetningen når den godkjenner årsregnskapet, altså i `protokoll`-skillen. Ekorn foregriper ikke vedtaket, den fører styrets forslag.
 6. **Balanse per 31.12:**
    - `bankinnskudd` = åpningssaldo + sum alle transaksjoner (skal stemme med faktisk saldo 31.12, sjekk mot bankutskrift)
    - `aksjer_i_datterselskap` = sum kostpris for eierposter som er datterselskap (se «Datterselskap, tilknyttet selskap eller andre aksjer») per 31.12, etter eventuelle kjøp og salg i året (se «Salg av eierpost»)
    - `investeringer_i_tilknyttet_selskap` = sum kostpris for eierposter som er tilknyttet selskap per 31.12
    - `andre_aksjer` = sum kostpris for øvrige eierposter per 31.12
-   - `aksjekapital` = fra `selskap.yaml`, pluss kapitalforhøyelsene som er registrert til og med året (`kapitalendringer`). `overkursfond` øker med overkursen i dem
+   - `aksjekapital` = fra `selskap.yaml`, pluss kapitalforhøyelsene som er registrert til og med året (`kapitalendringer`). `overkursfond` øker med overkursen i dem, og går ned med innbetalt overkurs som er betalt tilbake til aksjonærene i året
    - `annen_egenkapital` = inngående annen egenkapital + årsresultat − `avsatt_utbytte_i_aar` − eventuelt utbytte vedtatt og utbetalt i året (steget «Utbetaling uten avsetning»). Merk at et utbytte utbetalt i år som gjør opp fjorårets avsetning **ikke** står her: det traff egenkapitalen i fjor.
    - `avsatt_utbytte` = inngående avsatt utbytte − utbetalt i år mot den avsetningen + `avsatt_utbytte_i_aar`
    - `laan_fra_aksjonaer` = inngående lån + årets innskudd fra eier − årets nedbetaling. Kan ikke bli negativ: da er noe feilklassifisert
@@ -410,7 +411,7 @@ Radene gjentas for `tilknyttet selskap` og `annet selskap` når selskapet har sl
 
 ## Merknader
 - Balansekontroll: sum eiendeler = sum EK og gjeld (✓/avvik)
-- Eventuelle flagg (salg av eierpost, utbytte uten dekning, utbetaling til eier uten avsetning, utbytte eller nedbetaling av lån, innskudd av egenkapital som ikke er en kapitalforhøyelse i `selskap.yaml`, renter til eier, Skatteetaten eller på lån i banken, betaling som ikke kan knyttes til leverandørgjeld, uklare transaksjoner, store poster)
+- Eventuelle flagg (salg av eierpost, utbytte uten dekning, utbetaling til eier uten avsetning, utbytte eller nedbetaling av lån, innskudd av egenkapital som ikke er en kapitalforhøyelse i `selskap.yaml`, tilbakebetaling av overkurs uten vedtak i `selskap.yaml` eller uten dekning, renter til eier, Skatteetaten eller på lån i banken, betaling som ikke kan knyttes til leverandørgjeld, uklare transaksjoner, store poster)
 ```
 
 ### Betegnelser i transaksjonsloggen
@@ -429,6 +430,7 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Renter på lån til datterselskap` | Renter låntakeren har betalt inn på kontoen. Samme tre forhold |
 | `Avsatt utbytte (utbetaling)` | Penger ut til eier mot utestående avsatt utbytte |
 | `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året, uten forutgående avsetning |
+| `Tilbakebetaling av innbetalt overkurs` | Innbetalt overkurs betalt tilbake til aksjonærene etter vedtak i året (`kapitalendringer` i `selskap.yaml`) |
 | `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer. NN er eierandelen |
 | `Utbytte fra andre aksjer (NN %)` | Mottatt utbytte, eierandel under 20 % |
 | `Utbytte selskapet hadde til gode` | Betaling av et utbytte som ble vedtatt og inntektsført et tidligere år |

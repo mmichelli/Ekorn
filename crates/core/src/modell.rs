@@ -138,6 +138,10 @@ pub struct Lopende {
     pub reversert: i64,
     /// Kildeskatt trukket i utlandet på utbytte. Skattekostnad, uten fradrag i norsk skatt.
     pub kildeskatt: i64,
+    /// Det aksjekapitalen er forhøyet med i året.
+    pub forhoyet: i64,
+    /// Innbetalt overkurs som er betalt tilbake til aksjonærene i året.
+    pub tilbakebetalt: i64,
 }
 
 /// Tallene fra sist avsluttede år.
@@ -164,6 +168,8 @@ pub struct Fjor {
     pub vedtatt: i64,
     pub vedtatt_ubetalt: i64,
     pub utbetalt: i64,
+    /// Innbetalt overkurs betalt tilbake til aksjonærene.
+    pub tilbakebetalt: i64,
     pub avsetning: i64,
 }
 
@@ -406,6 +412,10 @@ pub enum Hendelse {
     /// kapittel 10). `belop` er det som er betalt inn, og `overkurs` den delen som er betalt
     /// utover aksjenes pålydende. Resten er økningen i aksjekapitalen.
     Kapitalforhoyelse { belop: i64, overkurs: i64 },
+    /// Innbetalt overkurs betalt tilbake til aksjonærene fra kontoen. Selskapsrettslig er det en
+    /// utdeling etter reglene om utbytte (aksjeloven §§ 3-6 og 8-1), skatterettslig er det ikke
+    /// utbytte (skatteloven § 10-11 andre ledd).
+    OverkursTilbakebetalt { belop: i64 },
     Aarsslutt { ubetalt: i64, avsetning: i64 },
 }
 
@@ -415,6 +425,7 @@ impl Hendelse {
         match self {
             Self::InnskuddEier { .. } => "innskudd_eier",
             Self::Kapitalforhoyelse { .. } => "kapitalforhoyelse",
+            Self::OverkursTilbakebetalt { .. } => "overkurs_tilbakebetalt",
             Self::NedbetalingLaan { .. } => "nedbetaling_laan",
             Self::UtbetalingAvsetning { .. } => "utbetaling_avsetning",
             Self::UtbytteVedtatt { .. } => "utbytte_vedtatt",
@@ -463,6 +474,7 @@ impl Hendelse {
         match self {
             Self::InnskuddEier { belop }
             | Self::Kapitalforhoyelse { belop, .. }
+            | Self::OverkursTilbakebetalt { belop }
             | Self::NedbetalingLaan { belop }
             | Self::UtbetalingAvsetning { belop }
             | Self::UtbytteVedtatt { belop }
@@ -645,6 +657,7 @@ impl Tilstand {
         match *h {
             InnskuddEier { belop } => vec![vec![(1920, belop), (2250, -belop)]],
             Kapitalforhoyelse { belop, overkurs } => vec![vec![(1920, belop), (2000, overkurs - belop), (2020, -overkurs)]],
+            OverkursTilbakebetalt { belop } => vec![vec![(2020, belop), (1920, -belop)]],
             NedbetalingLaan { belop } => vec![vec![(2250, belop), (1920, -belop)]],
             UtbetalingAvsetning { belop } => vec![vec![(2800, belop), (1920, -belop)]],
             UtbytteVedtatt { belop } => vec![vec![(2050, belop), (1920, -belop)]],
@@ -722,10 +735,23 @@ impl Tilstand {
                 bal.bank += belop;
                 bal.aksjekapital += belop - overkurs;
                 bal.overkurs += overkurs;
+                res.forhoyet += belop - overkurs;
                 // Et utbytte vedtatt senere i året skal også gi dekning for den nye
                 // aksjekapitalen (aksjeloven § 8-1 første ledd annet punktum): rommet etter sist
                 // godkjente balanse går ned med økningen, men aldri under det som alt er vedtatt.
                 t.fri_ek_sist = t.fri_ek_sist.min(res.vedtatt.max(t.fri_ek_sist - (belop - overkurs)));
+            }
+            OverkursTilbakebetalt { belop } => {
+                // Dekningen regnes etter sist godkjente balanse (aksjeloven § 8-1): et udekket
+                // tap binder like mye av overkursen. Overkursen fra en forhøyelse i året står
+                // ikke i den balansen, og forhøyelsen binder mer aksjekapital, så etter en
+                // forhøyelse betales ingenting tilbake før året er avsluttet.
+                if res.forhoyet != 0 || belop > bal.overkurs + self.fri_ek_sist.min(0) {
+                    return None;
+                }
+                bal.bank -= belop;
+                bal.overkurs -= belop;
+                res.tilbakebetalt += belop;
             }
             NedbetalingLaan { belop } => {
                 if belop > bal.laan {
@@ -1038,8 +1064,9 @@ impl Tilstand {
                 let ny_ek = self.bal.annen_ek + self.aarsresultat(u) - avsetning - self.res.vedtatt;
                 // Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1). En avsetning dekkes
                 // ikke av overkursen. Et utbytte vedtatt i året hadde dekning da det ble vedtatt:
-                // et tap etterpå kan stå mot overkursen.
-                if (avsetning > 0 && ny_ek < 0) || (self.res.vedtatt > 0 && self.bal.overkurs + ny_ek < 0) {
+                // et tap etterpå kan stå mot overkursen. Det samme gjelder overkurs som er betalt
+                // tilbake i året.
+                if (avsetning > 0 && ny_ek < 0) || ((self.res.vedtatt > 0 || self.res.tilbakebetalt > 0) && self.bal.overkurs + ny_ek < 0) {
                     return None;
                 }
                 let s = self.skl_inntekt(u);
@@ -1064,6 +1091,7 @@ impl Tilstand {
                     vedtatt: self.res.vedtatt,
                     vedtatt_ubetalt: self.res.vedtatt_ubetalt,
                     utbetalt: self.res.utbetalt,
+                    tilbakebetalt: self.res.tilbakebetalt,
                     avsetning,
                 };
                 t.fremfoert = self.fremfoert_kroner() - if s < 0 { s } else { self.anvendt(u) };
@@ -1143,7 +1171,7 @@ impl Tilstand {
             ("MarkedTilLavesteVerdi", b.marked_ned >= 0 && b.marked_ned <= b.marked),
             ("EierposterHoeystTilKostpris", b.ned_datter >= 0 && b.ned_datter <= b.datter && b.ned_tilknyttet >= 0 && b.ned_tilknyttet <= b.tilknyttet && b.ned_andre >= 0 && b.ned_andre <= b.andre),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
-            ("UtdelingHarDekning", (f.avsetning <= 0 || self.fri_ek_sist >= 0) && (f.vedtatt <= 0 || b.overkurs + self.fri_ek_sist >= 0)),
+            ("UtdelingHarDekning", (f.avsetning <= 0 || self.fri_ek_sist >= 0) && ((f.vedtatt <= 0 && f.tilbakebetalt <= 0) || b.overkurs + self.fri_ek_sist >= 0)),
             ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt <= 0 || self.fremfoert == 0),
             ("SkattKreverInntekt", f.skattekostnad - f.kildeskatt <= 0 || f.skl_inntekt > f.anvendt),
             ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),

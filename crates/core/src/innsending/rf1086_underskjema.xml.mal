@@ -41,7 +41,7 @@
     </SpleisSkattefriFusjonOgSkattefriFisjon-grp-3996>
     <EndringerIAksjekapitalOgOverkurs-grp-3997 gruppeid="3997">
         <TilbakebetaltInnbetaltOgFondsemittertAKVedReduksjonAvPalydende-grp-4000 gruppeid="4000"></TilbakebetaltInnbetaltOgFondsemittertAKVedReduksjonAvPalydende-grp-4000>
-        <TilbakebetaltTidligereInnbetaltOverkursForAksjen-grp-4001 gruppeid="4001"></TilbakebetaltTidligereInnbetaltOverkursForAksjen-grp-4001>
+        <TilbakebetaltTidligereInnbetaltOverkursForAksjen-grp-4001 gruppeid="4001">{overkurs_tilbake}</TilbakebetaltTidligereInnbetaltOverkursForAksjen-grp-4001>
         <ForhoyelseAvInnbetaltAksjekapitalVedOkning-grp-4987 gruppeid="4987"></ForhoyelseAvInnbetaltAksjekapitalVedOkning-grp-4987>
         <ReduksjonInnbetaltAksjekapital-grp-9857 gruppeid="9857"></ReduksjonInnbetaltAksjekapital-grp-9857>
     </EndringerIAksjekapitalOgOverkurs-grp-3997>

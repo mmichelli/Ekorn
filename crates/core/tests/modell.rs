@@ -1100,6 +1100,107 @@ fn kapitalforhoyelse_uten_overkurs_og_i_flere_innbetalinger() {
     assert_eq!((t.bal.bank, t.bal.aksjekapital, t.bal.overkurs), (6_500_000, 5_000_000, 0));
 }
 
+/// Åpningsbalansen med 20 000 kr i overkurs, og like mye mer i banken.
+fn overkurs_20() -> Aapning {
+    Aapning { bank: 6_500_000, overkurs: 2_000_000, ..aapning() }
+}
+
+fn kjor_fra(a: &Aapning, hendelser: &[H]) -> Tilstand {
+    let mut t = Tilstand::ny(a);
+    assert_eq!(t.brutt_invariant(), None);
+    for h in hendelser {
+        let (neste, bilag) = t.utfoer(h).unwrap_or_else(|| panic!("nektet: {h:?}"));
+        for b in &bilag {
+            assert_eq!(b.iter().map(|(_, v)| v).sum::<i64>(), 0, "bilaget går ikke i null: {b:?}");
+        }
+        t = neste;
+        assert_eq!(t.brutt_invariant(), None, "etter {h:?}");
+    }
+    t
+}
+
+/// Aksjonærene får tilbake overkurs de har betalt inn (skatteloven § 10-11 andre ledd). Pengene
+/// går fra banken og overkursen: det er verken utbytte, kostnad eller annen egenkapital.
+#[test]
+fn tilbakebetalt_overkurs_gaar_fra_banken_og_overkursen() {
+    let t = kjor_fra(&overkurs_20(), &[H::OverkursTilbakebetalt { belop: 1_500_000 }]);
+    assert_eq!((t.bal.bank, t.bal.overkurs, t.bal.aksjekapital, t.bal.annen_ek), (5_000_000, 500_000, 3_000_000, 1_500_000));
+    assert_eq!((t.res.vedtatt, t.res.utbetalt, t.res.drift, t.fri_ek_sist), (0, 0, 0, 1_500_000));
+    assert_eq!((t.saldo[&1920], t.saldo[&2020]), (5_000_000, -500_000));
+    assert_eq!(t.eiendeler(), t.egenkapital() + t.gjeld());
+    // Ikke mer enn overkursen som står igjen, og aldri null eller et negativt beløp.
+    for belop in [500_001, 0, -1] {
+        assert!(t.utfoer(&H::OverkursTilbakebetalt { belop }).is_none(), "{belop}");
+    }
+    assert!(t.utfoer(&H::OverkursTilbakebetalt { belop: 500_000 }).is_some());
+    // Uten overkurs i balansen er det ingenting å betale tilbake.
+    assert!(Tilstand::ny(&aapning()).utfoer(&H::OverkursTilbakebetalt { belop: 1 }).is_none());
+    // Utbytte av det selskapet har tjent, står ved siden av: 15 000 kr kan fortsatt vedtas.
+    let t = kjor_fra(&overkurs_20(), &[H::OverkursTilbakebetalt { belop: 2_000_000 }, H::UtbytteVedtatt { belop: 1_500_000 }]);
+    assert_eq!((t.bal.overkurs, t.res.vedtatt), (0, 1_500_000));
+    // Året etter står overkursen som den ble.
+    let t = kjor_fra(&overkurs_20(), &[H::OverkursTilbakebetalt { belop: 1_500_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!((t.bal.overkurs, t.fri_ek_sist), (500_000, 1_500_000));
+}
+
+/// En tilbakebetaling er en utdeling, og skal ha dekning i sist godkjente balanse (aksjeloven
+/// § 8-1): har selskapet et udekket tap, står så mye av overkursen fast.
+#[test]
+fn tilbakebetalt_overkurs_maa_ha_dekning_etter_et_udekket_tap() {
+    // 20 000 kr i overkurs og 5 000 kr i udekket tap: 15 000 kr kan betales tilbake.
+    let a = Aapning { bank: 4_500_000, overkurs: 2_000_000, annen_ek: -500_000, ..aapning() };
+    let t = Tilstand::ny(&a);
+    assert_eq!(t.brutt_invariant(), None);
+    assert!(t.utfoer(&H::OverkursTilbakebetalt { belop: 1_500_001 }).is_none());
+    let t = kjor_fra(&a, &[H::OverkursTilbakebetalt { belop: 1_000_000 }]);
+    assert!(t.utfoer(&H::OverkursTilbakebetalt { belop: 500_001 }).is_none());
+    let t = kjor_fra(&a, &[H::OverkursTilbakebetalt { belop: 1_000_000 }, H::OverkursTilbakebetalt { belop: 500_000 }]);
+    assert_eq!((t.bal.overkurs, t.bal.annen_ek), (500_000, -500_000));
+}
+
+/// Overkursen fra en kapitalforhøyelse i året står ikke i sist godkjente balanse, og
+/// forhøyelsen binder mer aksjekapital. Etter en forhøyelse betales derfor ingen overkurs
+/// tilbake før året er avsluttet.
+#[test]
+fn tilbakebetalt_overkurs_ikke_samme_aar_som_en_kapitalforhoyelse() {
+    let forhoyelse = H::Kapitalforhoyelse { belop: 2_000_000, overkurs: 1_500_000 };
+    let t = kjor_fra(&overkurs_20(), &[forhoyelse.clone()]);
+    assert_eq!(t.res.forhoyet, 500_000);
+    assert!(t.utfoer(&H::OverkursTilbakebetalt { belop: 1 }).is_none());
+    // Omvendt rekkefølge går: forhøyelsen kommer etter tilbakebetalingen. Mer betales ikke tilbake.
+    let t = kjor_fra(&overkurs_20(), &[H::OverkursTilbakebetalt { belop: 1_000_000 }, forhoyelse.clone()]);
+    assert_eq!((t.bal.overkurs, t.bal.aksjekapital), (2_500_000, 3_500_000));
+    assert!(t.utfoer(&H::OverkursTilbakebetalt { belop: 1 }).is_none());
+    // Året etter står overkursen i en godkjent balanse, og kan betales tilbake.
+    let t = kjor_fra(&overkurs_20(), &[forhoyelse, H::Aarsslutt { ubetalt: 0, avsetning: 0 }, H::OverkursTilbakebetalt { belop: 3_500_000 }]);
+    assert_eq!((t.bal.overkurs, t.res.forhoyet), (0, 0));
+}
+
+/// Et tap etter tilbakebetalingen kan stå mot overkursen som er igjen, men ikke mer: året
+/// avsluttes ikke med negativ fri egenkapital etter en utdeling (aksjeloven § 8-1).
+#[test]
+fn tilbakebetalt_overkurs_og_et_tap_stoerre_enn_det_som_er_igjen() {
+    // 20 000 kr i overkurs og 15 000 kr opptjent. 10 000 kr betales tilbake.
+    let t = kjor_fra(&overkurs_20(), &[H::OverkursTilbakebetalt { belop: 1_000_000 }, H::Driftskostnad { belop: 2_500_000 }]);
+    assert!(t.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 0 }).is_some());
+    let t = kjor_fra(&overkurs_20(), &[H::OverkursTilbakebetalt { belop: 1_000_000 }, H::Driftskostnad { belop: 2_500_001 }]);
+    assert!(t.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 0 }).is_none());
+    // Uten tilbakebetalingen er det samme tapet bare et udekket tap.
+    let t = kjor_fra(&overkurs_20(), &[H::Driftskostnad { belop: 4_000_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!((t.bal.annen_ek, t.fjor.tilbakebetalt), (-2_500_000, 0));
+    let t = kjor_fra(&overkurs_20(), &[H::OverkursTilbakebetalt { belop: 1_000_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!((t.fjor.tilbakebetalt, t.res.tilbakebetalt), (1_000_000, 0));
+}
+
+/// Bilaget: overkursen (konto 2020) debiteres og banken krediteres.
+#[test]
+fn tilbakebetalt_overkurs_har_bilag_mot_overkursen() {
+    let t = Tilstand::ny(&overkurs_20());
+    let (_, bilag) = t.utfoer(&H::OverkursTilbakebetalt { belop: 1_500_000 }).unwrap();
+    assert_eq!(bilag, vec![vec![(2020, 1_500_000), (1920, -1_500_000)]]);
+    assert_eq!(H::OverkursTilbakebetalt { belop: 1 }.navn(), "overkurs_tilbakebetalt");
+}
+
 /// En kapitalforhøyelse har alltid aksjekapital i seg, og overkursen er aldri negativ.
 #[test]
 fn kapitalforhoyelse_uten_aksjekapital_nektes() {

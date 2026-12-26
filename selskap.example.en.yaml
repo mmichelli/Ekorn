@@ -184,3 +184,11 @@ eierposter:
 #     nye_aksjer:
 #       - aksjonaer: "Name"          # the name as written under aksjonaerer
 #         antall: 100
+#
+# If the general meeting decided to repay paid-in share premium to the shareholders, and the
+# money went out the same year, write the decision in the same list. innbetalt_overkurs at the
+# top of the file stays as it was before: Ekorn subtracts what has been repaid. The minutes
+# are a voucher. See docs/modellen.md, "Tilbakebetaling av innbetalt overkurs".
+#   - type: overkurs_tilbakebetalt
+#     vedtatt: 2026-06-10            # the day the general meeting decided the repayment
+#     belop: 60000                   # what is repaid to the shareholders, in all

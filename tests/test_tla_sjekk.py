@@ -824,6 +824,73 @@ def test_kapitalforhoyelse() -> None:
     assert any("Aksjekapital" in a for a in feil) and any("Overkurs" in a for a in feil), feil
 
 
+SELSKAP_OVERKURS = """
+selskap:
+  navn: "Test Holding AS"
+  org_nummer: "999999999"
+  aksjekapital: 30000
+  innbetalt_overkurs: 100000
+aksjonaerer:
+  - navn: "Kari Eier"
+    antall_aksjer: 60
+  - navn: "Ola Eier"
+    antall_aksjer: 40
+aapningsbalanse:
+  bankinnskudd: 150000
+  overkursfond: 100000
+  annen_egenkapital: 20000
+kapitalendringer:
+  - type: overkurs_tilbakebetalt
+    vedtatt: 2026-06-10
+    belop: 60000
+"""
+
+
+def _overkurs(selskap: str = SELSKAP_OVERKURS, endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der overkurs er betalt tilbake, mot selskap.yaml."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.overkurs.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(selskap, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_overkurs_tilbakebetalt() -> None:
+    k = t.klassifiser
+    h = k(-3600000, "Tilbakebetaling av innbetalt overkurs", "x", None)
+    assert (h["type"], h["belop"]) == ("overkurs_tilbakebetalt", 3600000), h
+    try:
+        k(3600000, "Tilbakebetaling av innbetalt overkurs", "x", None)
+    except t.Feil as e:
+        assert "går inn" in str(e), e
+    else:
+        raise AssertionError("en innbetaling ble godtatt som tilbakebetaling av overkurs")
+    ut = _overkurs()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Pengene går fra banken og overkursen. Resultatet og annen egenkapital merker det ikke.
+    assert (b["aksjekapital"], b["overkursfond"], b["annen_egenkapital"], b["aarsresultat"], b["bankinnskudd"]) == (
+        3000000, 4000000, 1910000, -90000, 8910000), b
+    assert ut["res"]["ub"][2020] == -4000000 and ut["res"]["ub"][1920] == 8910000, ut["res"]["ub"]
+    # selskap.yaml og regnskapet må si det samme om tilbakebetalingen.
+    uten = SELSKAP_OVERKURS.split("kapitalendringer:")[0]
+    assert any("selskap.yaml har ingen tilbakebetaling" in a for a in _overkurs(uten)["avvik"])
+    annen = SELSKAP_OVERKURS.replace("belop: 60000", "belop: 70000")
+    assert any("60 000 kr" in a and "70 000 kr" in a for a in _overkurs(annen)["avvik"])
+    sent = SELSKAP_OVERKURS.replace("vedtatt: 2026-06-10", "vedtatt: 2026-06-20")
+    assert any("§ 8-2" in a and "15.06.2026" in a for a in _overkurs(sent)["avvik"])
+    # Mer enn overkursen i sist godkjente balanse kan ikke betales tilbake: modellen nekter.
+    rad = "| 2026-06-15 | Tilbakebetaling overkurs Kari Eier | -36 000 |"
+    try:
+        feil = _overkurs(endringer=[(rad, rad.replace("-36 000", "-136 000"))])["avvik"]
+    except t.Feil as e:
+        feil = [str(e)]
+    assert any("§ 8-1" in a and "overkurs" in a.lower() for a in feil), feil
+
+
 def test_utlaan_leses() -> None:
     r = t.les_regnskap(UTLAAN)
     spor = t.bygg_spor(r, None)
@@ -956,7 +1023,8 @@ def main() -> int:
                test_nedskrivning_av_aksjer_er_kostnad_uten_fradrag,
                test_nedskrivning_som_ikke_stemmer_fanges,
                test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
-               test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse]
+               test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse,
+               test_overkurs_tilbakebetalt]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc
