@@ -32,6 +32,8 @@ pub struct Skjema {
     pub antall_aksjer: i64,
     pub aksjonaerer: Vec<Aksjonaer>,
     pub bankinnskudd: i64,
+    /// Utsatt skattefordel av underskudd til fremføring, slik den står i balansen.
+    pub utsatt_skattefordel: i64,
     /// Overkurs: det aksjonærene har skutt inn utover aksjekapitalen, slik det står i balansen.
     pub overkursfond: i64,
     /// Overkursen aksjonærene har betalt inn i alt, til aksjonærregisteroppgaven. 0 når eieren
@@ -144,6 +146,7 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
         antall_aksjer: aksjonaerer.iter().map(|a| a.antall_aksjer).sum(),
         aksjonaerer,
         bankinnskudd: tall(&aap["bankinnskudd"]),
+        utsatt_skattefordel: tall(&aap["utsatt_skattefordel"]),
         overkursfond: tall(&aap["overkursfond"]),
         innbetalt_overkurs: tall(&sel["innbetalt_overkurs"]),
         annen_egenkapital: tall(&aap["annen_egenkapital"]),
@@ -332,6 +335,9 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
     if s.andre_langsiktige_laan < 0 {
         legg("andre_langsiktige_laan", tr!("Lånet kan ikke være mindre enn 0."));
     }
+    if s.utsatt_skattefordel < 0 {
+        legg("utsatt_skattefordel", tr!("Utsatt skattefordel kan ikke være mindre enn 0. Står det utsatt skatt under gjelden i balansen, er det utenfor det Ekorn kan føre."));
+    }
     if s.gjeld_til_kredittinstitusjoner < 0 {
         legg("gjeld_til_kredittinstitusjoner", tr!("Lånet kan ikke være mindre enn 0."));
     }
@@ -364,11 +370,12 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
 }
 
 /// Eiendelene og egenkapital og gjeld i åpningsbalansen, i øre. Eiendelene er bankinnskuddet,
+/// utsatt skattefordel,
 /// eierpostene som ikke er kjøpt i et år Ekorn fører, til det de sto til i balansen (kostprisen
 /// minus det de var skrevet ned med), og det som står hos megler, som utbytte til gode og som
 /// lån til andre selskaper i fila.
 pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
-    let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris - p.nedskrevet).sum::<i64>();
+    let eiendeler = s.bankinnskudd + s.utsatt_skattefordel + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris - p.nedskrevet).sum::<i64>();
     let ek_gjeld = s.aksjekapital + s.overkursfond + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.gjeld_til_kredittinstitusjoner + s.paaloepte_renter + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
     (eiendeler * 100 + s.hos_megler + s.til_gode + s.salgssum + s.utlaan, ek_gjeld * 100)
 }
@@ -475,6 +482,8 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     for (k, v) in [("bankinnskudd", s.bankinnskudd), ("annen_egenkapital", s.annen_egenkapital), ("laan_fra_aksjonaer", s.laan_fra_aksjonaer), ("andre_langsiktige_laan", s.andre_langsiktige_laan), ("avsatt_utbytte", s.avsatt_utbytte), ("betalbar_skatt", s.betalbar_skatt), ("leverandoergjeld", s.leverandoergjeld)] {
         sett(&mut linjer, "aapningsbalanse", k, &v.to_string(), None);
     }
+    // Utsatt skattefordel står i fila bare når selskapet har en.
+    sett_eller_legg(&mut linjer, "aapningsbalanse", "utsatt_skattefordel", "overkursfond", (s.utsatt_skattefordel != 0).then_some(s.utsatt_skattefordel));
     // Lånet i banken står i fila bare når selskapet har et.
     sett_eller_legg(&mut linjer, "aapningsbalanse", "gjeld_til_kredittinstitusjoner", "leverandoergjeld", (s.gjeld_til_kredittinstitusjoner != 0).then_some(s.gjeld_til_kredittinstitusjoner));
     sett_eller_legg(&mut linjer, "aapningsbalanse", "paaloepte_renter", "leverandoergjeld", (s.paaloepte_renter != 0).then_some(s.paaloepte_renter));

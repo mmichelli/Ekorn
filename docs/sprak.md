@@ -83,6 +83,7 @@ Ett ord for én ting, overalt.
 | lån i banken, gjeld til kredittinstitusjoner | bank loan, debt to credit institutions |
 | terminbeløp, avdrag, restgjeld | regular payment, instalment, remaining balance |
 | påløpte renter, pant | accrued interest, pledge |
+| utsatt skattefordel, utsatt skatt | deferred tax asset, deferred tax |
 | egenkapital, aksjekapital, overkurs | equity, share capital, share premium |
 | eierpost, aksjer | shareholding, shares |
 | datterselskap | subsidiary |

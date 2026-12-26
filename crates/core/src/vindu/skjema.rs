@@ -67,6 +67,7 @@ pub fn grupper() -> Vec<Gruppe> {
             beskrivelse: tr!("Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Årsregnskapet er offentlig hos Brønnøysundregistrene, så tallene kan hentes derfra, eller du kan spørre regnskapsføreren som sendte det inn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0. Har du ikke tallene nå, kan du lagre likevel og fylle dem inn senere."),
             felt: vec![
                 felt("bankinnskudd", tr!("Bankinnskudd"), "tall"),
+                felt("utsatt_skattefordel", tr!("Utsatt skattefordel (tomt hvis ingen)"), "tall"),
                 felt("overkursfond", tr!("Overkurs, skutt inn utover aksjekapitalen (tomt hvis ingen)"), "tall"),
                 felt("innbetalt_overkurs", tr!("Overkurs aksjonærene har betalt inn i alt (post 6 i aksjonærregisteroppgaven for i fjor)"), "tall"),
                 felt("annen_egenkapital", tr!("Annen egenkapital (minus ved underskudd)"), "tall"),
@@ -198,6 +199,7 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
         antall_aksjer: tall(verdi("antall_aksjer"), "antall_aksjer".into()),
         aksjonaerer: Vec::new(),
         bankinnskudd: tall(verdi("bankinnskudd"), "bankinnskudd".into()),
+        utsatt_skattefordel: tall(verdi("utsatt_skattefordel"), "utsatt_skattefordel".into()),
         overkursfond: tall(verdi("overkursfond"), "overkursfond".into()),
         innbetalt_overkurs: tall(verdi("innbetalt_overkurs"), "innbetalt_overkurs".into()),
         annen_egenkapital: tall(verdi("annen_egenkapital"), "annen_egenkapital".into()),
@@ -337,6 +339,7 @@ pub fn feltverdier(s: &Skjema) -> Vec<(&'static str, String)> {
         ("leder", s.leder.clone()),
         ("epost", s.epost.clone()),
         ("bankinnskudd", tall(s.bankinnskudd)),
+        ("utsatt_skattefordel", tall(s.utsatt_skattefordel)),
         ("overkursfond", tall(s.overkursfond)),
         ("innbetalt_overkurs", tall(s.innbetalt_overkurs)),
         ("annen_egenkapital", tall(s.annen_egenkapital)),
@@ -529,7 +532,7 @@ pub fn fyll_regnskap(s: &mut Skjema, r: &brreg::Aarsregnskap) -> FraRegnskap {
     match r.anleggsmidler.unwrap_or(0) {
         0 => {}
         a if s.eierposter.is_empty() => sjekk.push(tr!("Selskapet hadde anleggsmidler for {a}, trolig aksjer i andre selskaper. Legg dem inn under «Aksjer selskapet eier», én post per selskap med kostprisen. Hvilke selskaper det er, står i notene til årsregnskapet.", a = k(a))),
-        a if a != poster => sjekk.push(tr!("Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene. Sto aksjene til mindre enn de kostet, er de skrevet ned: skriv beløpet under «Skrevet ned».", p = k(poster), a = k(a))),
+        a if a != poster + s.utsatt_skattefordel => sjekk.push(tr!("Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene. Sto aksjene til mindre enn de kostet, er de skrevet ned: skriv beløpet under «Skrevet ned». Står det utsatt skattefordel i balansen, hører den også til anleggsmidlene: skriv den i feltet for det.", p = k(poster + s.utsatt_skattefordel), a = k(a))),
         _ => {}
     }
     if let Some(i) = r.investeringer.filter(|i| *i != 0) {

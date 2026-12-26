@@ -538,6 +538,8 @@ pub struct Veiviser {
     pub selskapslaansteg: bool,
     /// Om et av stegene til slutt er spørsmålet om lånet i banken.
     pub banklaansteg: bool,
+    /// Om et av stegene til slutt er spørsmålet om utsatt skattefordel.
+    pub skattefordelsteg: bool,
     /// Om et av stegene til slutt er spørsmålet om lån selskapet har gitt andre selskaper.
     pub utlaansteg: bool,
     /// Om et av stegene til slutt er spørsmålet om salgssum selskapet har til gode.
@@ -697,6 +699,8 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         LaanFraSelskap { .. } | NedbetalingSelskapslaan { .. } | RenterLagtTilLaan { .. } => return None,
         // Låneavtalen og årsoppgaven fra banken kreves én gang, i steget om lånet ved årets slutt.
         BanklaanOpptatt { .. } | BanklaanBetalt { .. } | RenterBanklaan { .. } | RenterPaaloept { .. } => return None,
+        // Beregningen står i regnskap.md, og underskuddet er dokumentert med skattemeldingen.
+        UtsattSkattefordel { .. } => return None,
         RenterUtlaan { .. } => (tr!("Renteberegningen eller fakturaen selskapet har sendt låntakeren"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene kom inn, men ikke at de var renter på lånet. Renteberegningen viser det."), true),
         // Låneavtalen kreves én gang, i steget om lånet ved årets slutt, og renteberegningen
         // for renter som er lagt til lånet, kreves der.
@@ -1063,6 +1067,7 @@ fn betegnelse(h: &Hendelse) -> String {
         BanklaanBetalt { .. } => tr!("Lån i banken (betaling)"),
         RenterBanklaan { .. } => tr!("Renter og gebyrer på lånet i banken"),
         RenterPaaloept { .. } => tr!("Påløpte renter på lånet i banken"),
+        UtsattSkattefordel { .. } => tr!("Endring i utsatt skattefordel"),
         LaanGitt { kategori, .. } => tr!("Lån til {laantaker} (utbetaling)", laantaker = laantakerslag(kategori)),
         UtlaanNedbetalt { kategori, .. } => tr!("Lån til {laantaker} (nedbetaling)", laantaker = laantakerslag(kategori)),
         RenterUtlaan { kategori, .. } => tr!("Renter på lån til {laantaker}", laantaker = laantakerslag(kategori)),
@@ -1905,7 +1910,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             for rad in spor::nedskrivningsrader(fjoraaret).map_err(|e| format!("{fjoraar}/regnskap.md: {e}"))? {
                 *ned.nedskrevet(rad.kategori) += rad.ut;
             }
-            crate::modell::Aapning { ned_datter: ned.ned_datter, ned_tilknyttet: ned.ned_tilknyttet, ned_andre: ned.ned_andre, bank: f("bankinnskudd"), fordring: f("kortsiktige_fordringer") - salgssum, salgssum, datter: f("aksjer_i_datterselskap") + ned.ned_datter, tilknyttet: f("investeringer_i_tilknyttet_selskap") + ned.ned_tilknyttet, andre: f("andre_aksjer") + ned.ned_andre, utlaan_datter: f("laan_til_foretak_i_samme_konsern"), utlaan_tilknyttet: f("laan_til_tilknyttet_selskap"), utlaan_andre: f("andre_langsiktige_fordringer"), aksjekapital: f("aksjekapital"), overkurs: f("overkursfond"), annen_ek: f("annen_egenkapital"), laan: f("laan_fra_aksjonaer"), andre_laan: f("andre_langsiktige_laan"), banklaan: f("gjeld_til_kredittinstitusjoner"), paalopt: f("paaloepte_renter"), lev: f("leverandoergjeld"), skatt: f("betalbar_skatt"), avsatt: f("avsatt_utbytte"), fremfoert: f("underskudd_til_fremfoering_neste_aar"), ..Default::default() }
+            crate::modell::Aapning { ned_datter: ned.ned_datter, ned_tilknyttet: ned.ned_tilknyttet, ned_andre: ned.ned_andre, bank: f("bankinnskudd"), fordring: f("kortsiktige_fordringer") - salgssum, salgssum, datter: f("aksjer_i_datterselskap") + ned.ned_datter, tilknyttet: f("investeringer_i_tilknyttet_selskap") + ned.ned_tilknyttet, andre: f("andre_aksjer") + ned.ned_andre, utlaan_datter: f("laan_til_foretak_i_samme_konsern"), utlaan_tilknyttet: f("laan_til_tilknyttet_selskap"), utlaan_andre: f("andre_langsiktige_fordringer"), skattefordel: f("utsatt_skattefordel"), aksjekapital: f("aksjekapital"), overkurs: f("overkursfond"), annen_ek: f("annen_egenkapital"), laan: f("laan_fra_aksjonaer"), andre_laan: f("andre_langsiktige_laan"), banklaan: f("gjeld_til_kredittinstitusjoner"), paalopt: f("paaloepte_renter"), lev: f("leverandoergjeld"), skatt: f("betalbar_skatt"), avsatt: f("avsatt_utbytte"), fremfoert: f("underskudd_til_fremfoering_neste_aar"), ..Default::default() }
         }
         None => {
             for p in &g.selskap.eierposter {
@@ -2020,6 +2025,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         vv.banklaansteg = true;
         vv.steg_i_alt += 1;
     }
+    // Utsatt skattefordel i balansen gir et spørsmål til slutt om den skal stå der.
+    if aapning.skattefordel > 0 {
+        vv.skattefordelsteg = true;
+        vv.steg_i_alt += 1;
+    }
     // Aksjer i andre selskaper gir et spørsmål til slutt om verdien av dem. Selges alle i året,
     // faller steget bort.
     if g.selskap.eierposter_31_12(aar, &[]).iter().any(|(_, rest)| *rest > 0) {
@@ -2096,6 +2106,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         } else {
             0
         };
+        // Utsatt skattefordel i åpningsbalansen skal komme av dette underskuddet.
+        if let Some(feil) = spor::skattefordel_uten_underskudd(&aapning) {
+            spoer!(Spoersmaal { feil: Some(feil), ..s })
+        }
         vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: tr!("Fremførbart underskudd 01.01: {belop}", belop = kr(aapning.fremfoert)), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
 
         let mut tall = valg("tall", &tr!("Selskapet hadde inntekter eller kostnader i fjor"), &tr!("Tallene står i fjorårets innsendte årsregnskap, som også finnes i Regnskapsregisteret."));
@@ -3519,6 +3533,63 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     };
     vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: "ubetalte".into(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
+    // Utsatt skattefordel av underskuddet til fremføring. Den kan stå i balansen så lenge
+    // selskapet venter skattepliktig overskudd å bruke underskuddet mot, og er aldri større enn
+    // 22 % av underskuddet etter året. Endringen er skattekostnad, uten at noe betales.
+    if vv.skattefordelsteg {
+        let inn = tilstand.bal.skattefordel;
+        let underskudd = tilstand.underskudd_neste(sum_ubetalt);
+        let tak = crate::modell::skattefordel_av(underskudd);
+        let folg = valg("folg", &tr!("Behold den, og la den følge underskuddet"), &tr!("Den settes til 22 % av underskuddet til fremføring etter {aar}: {tak}. Endringen fra {inn} føres som skattekostnad.", aar, tak = kr(tak), inn = kr(inn)));
+        let uendret = valg("uendret", &tr!("Behold den som den er, uten å øke den"), &tr!("Den blir stående med {inn}. Underskuddet som er kommet til i år, gir ingen ny skattefordel.", inn = kr(inn)));
+        let ut = valg("ut", &tr!("Før den ut av balansen"), &tr!("Hele beløpet, {inn}, føres som skattekostnad i {aar}. Underskuddet til fremføring står som før, og gir fortsatt fradrag når selskapet får skattepliktig inntekt.", inn = kr(inn), aar));
+        let annet = utenfor("annet", &tr!("Den kommer av noe annet enn underskudd til fremføring"), &tr!("Ekorn fører bare utsatt skattefordel av underskudd til fremføring. Andre forskjeller mellom regnskapet og skatten er utenfor det Ekorn kan føre. Året stopper, og en regnskapsfører må føre det."));
+        let mut hjelp = vec![
+            tr!("Utsatt skattefordel er skatten selskapet sparer når underskuddet til fremføring brukes mot senere overskudd: 22 % av underskuddet. Etter {aar} er underskuddet {underskudd}, og 22 % av det er {tak}.", aar, underskudd = kr(underskudd), tak = kr(tak)),
+            tr!("Den er en eiendel bare så lenge det er sannsynlig at selskapet får skattepliktig overskudd å bruke underskuddet mot. Utbytte og gevinst på aksjer er for det meste skattefrie (fritaksmetoden), så et holdingselskap som ellers bare har kostnader, får sjelden det. Er du i tvil, spør regnskapsføreren."),
+            tr!("Endringen føres som skattekostnad i resultatet (regnskapsloven § 4-2), uten at selskapet betaler eller får noe. Skattepliktig inntekt og underskuddet til fremføring er de samme uansett hva du velger."),
+            tr!("Skattefordelen teller med i egenkapitalen, og dermed i det loven lar selskapet dele ut. Den er ikke penger."),
+        ];
+        if tak < inn {
+            hjelp.insert(1, tr!("Underskuddet er brukt eller blitt mindre, så skattefordelen kan ikke stå med mer enn {tak}.", tak = kr(tak)));
+        }
+        let s = Spoersmaal {
+            lov: vec!["rskl 6-2".into(), "rskl 4-2".into(), "sktl 14-6".into()],
+            ..enkelt(
+                "skattefordel",
+                tr!("Utsatt skattefordel"),
+                tr!("Selskapet hadde {inn} i utsatt skattefordel i balansen ved inngangen til {aar}. Skal den stå der 31.12.{aar}?", inn = kr(inn), aar),
+                hjelp,
+                if tak > inn { vec![folg, uendret, ut, annet] } else { vec![folg, ut, annet] },
+            )
+        };
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+            vv.utenfor_svar = Some(s.id.clone());
+            vv.merknader = merknader.vist;
+            return Ok(vv);
+        }
+        let ny = match svar.valg.as_str() {
+            "folg" => tak,
+            "uendret" => inn.min(tak),
+            _ => 0,
+        };
+        if let Some((neste, _)) = tilstand.utfoer(&Hendelse::UtsattSkattefordel { belop: ny }) {
+            tilstand = neste;
+        }
+        let utfall = if ny == inn {
+            tr!("Utsatt skattefordel 31.12: {ny}, som ved inngangen til året.", ny = kr(ny))
+        } else if ny < inn {
+            tr!("Utsatt skattefordel 31.12: {ny}. Nedgangen, {endring}, er ført som skattekostnad.", ny = kr(ny), endring = kr(inn - ny))
+        } else {
+            tr!("Utsatt skattefordel 31.12: {ny}. Økningen, {endring}, er trukket fra skattekostnaden.", ny = kr(ny), endring = kr(ny - inn))
+        };
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: tr!("Ditt svar, regnet av underskuddet til fremføring."), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+    }
+
     let overkurs = tilstand.bal.overkurs;
     let fri_ek = tilstand.bal.annen_ek + tilstand.aarsresultat(sum_ubetalt) - tilstand.res.vedtatt;
     let mut belop = valg("belop", &tr!("Ja, styret foreslår utbytte"), &tr!("Avsettes som gjeld per 31.12 og reduserer egenkapitalen i år. Generalforsamlingen vedtar det når den godkjenner årsregnskapet."));
@@ -3544,6 +3615,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             tr!("Det er lovens øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.", bank = kr(b.bank)),
         ],
     };
+    if b.skattefordel > 0 {
+        hjelp.push(tr!("Av egenkapitalen er {fordel} utsatt skattefordel. Den teller med i grensen, men er ikke penger.", fordel = kr(b.skattefordel)));
+    }
     if tilstand.res.vedtatt > 0 {
         hjelp.insert(0, tr!("Utbyttet på {belop} som ble vedtatt i {aar}, er alt ført. Dette gjelder et nytt utbytte, som betales i {neste}.", belop = kr(tilstand.res.vedtatt), aar, neste = aar + 1));
     }
@@ -3722,6 +3796,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         }
         let r = |k: &str| fjor_resultat.get(k).copied().unwrap_or(0);
         match k {
+            "utsatt_skattefordel" => aap.skattefordel,
             "bankinnskudd" => aap.bank,
             "aksjer_i_datterselskap" => aap.datter - aap.ned_datter,
             "investeringer_i_tilknyttet_selskap" => aap.tilknyttet - aap.ned_tilknyttet,
@@ -3764,6 +3839,8 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     // Linjene for lånet i banken står der bare når selskapet har, eller i fjor hadde, et slikt lån.
     const BANKLAANSLINJER: [&str; 2] = ["gjeld_til_kredittinstitusjoner", "paaloepte_renter"];
     let med_banklaan = BANKLAANSLINJER.iter().any(|k| naa.get(k).copied().unwrap_or(0) != 0 || fjor(k) != 0) || banklaan.betalt != 0;
+    // Linjen og avsnittet for utsatt skattefordel står der bare når selskapet har, eller hadde, en.
+    let med_skattefordel = aap.skattefordel != 0 || b.skattefordel != 0 || fjor("utsatt_skattefordel") != 0;
     let vises = |k: Option<&str>| (med_megler || !k.is_some_and(|k| MEGLERLINJER.contains(&k))) && (med_nedskrivning || !k.is_some_and(|k| NEDSKRIVNINGSLINJER.contains(&k))) && (med_utlaan || !k.is_some_and(|k| UTLAANSLINJER.contains(&k)));
     let rad = |navn: &str, k: Option<&str>| match k {
         Some(k) => format!("| {navn} | {} | {} |\n", t(naa.get(k).copied().unwrap_or(0)), t(fjor(k))),
@@ -3795,6 +3872,9 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         }
     }
     ut += &format!("\n## Balanse per 31.12\n### Eiendeler\n{hode}");
+    if med_skattefordel {
+        ut += &rad("Utsatt skattefordel", Some("utsatt_skattefordel"));
+    }
     // «Langsiktige fordringer» er linjen for det Ekorn ikke fører. Den viker for linjene for lån.
     for (navn, k) in [("Aksjer i datterselskap", Some("aksjer_i_datterselskap")), ("Lån til foretak i samme konsern", Some("laan_til_foretak_i_samme_konsern")), ("Investeringer i tilknyttet selskap", Some("investeringer_i_tilknyttet_selskap")), ("Lån til tilknyttet selskap", Some("laan_til_tilknyttet_selskap")), ("Andre aksjer", Some("andre_aksjer")), ("Andre langsiktige fordringer", Some("andre_langsiktige_fordringer")), ("Langsiktige fordringer", None), ("Kortsiktige fordringer", Some("kortsiktige_fordringer")), ("Markedsbaserte aksjer", Some("markedsbaserte_aksjer")), ("Bankinnskudd", Some("bankinnskudd")), ("Innskudd hos megler", Some("innskudd_hos_megler")), ("**Sum eiendeler**", Some("sum_eiendeler"))] {
         if vises(k) && !(med_utlaan && navn == "Langsiktige fordringer") {
@@ -3841,7 +3921,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Skattepliktig inntekt før fradrag", f.skl_inntekt),
         ("Anvendt fremført underskudd", f.anvendt),
         ("Skattepliktig inntekt", f.skl_inntekt - f.anvendt),
-        ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd - f.kildeskatt),
+        ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd - f.kildeskatt - f.utsatt),
     ] {
         // Med aksjer i andre selskaper som er skrevet ned, gjelder raden mer enn de børsnoterte.
         if navn != NEDSKRIVNING_SKATT {
@@ -3860,7 +3940,25 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     if f.kildeskatt != 0 {
         ut += &en("Kildeskatt på utbytte fra utlandet, uten fradrag i norsk skatt (skatteloven § 16-20)", f.kildeskatt);
     }
+    // Endringen i utsatt skattefordel legges til skattekostnaden (spor::ENDRING_UTSATT_RAD).
+    if f.utsatt != 0 {
+        ut += &en("Endring i utsatt skattefordel (nedgang +, økning −), uten virkning for skattepliktig inntekt", f.utsatt);
+    }
     ut += &en("**Underskudd til fremføring neste år**", slutt.fremfoert);
+    // Utsatt skattefordel er ikke en banklinje: det den står med 31.12, leses herfra
+    // (spor::SKATTEFORDEL_RAD). Neste år starter fra balansen.
+    if med_skattefordel {
+        ut += &format!("\n## Utsatt skattefordel\n{hode1}");
+        for (navn, v) in [
+            ("Utsatt skattefordel 01.01", aap.skattefordel),
+            ("Underskudd til fremføring etter året", slutt.fremfoert),
+            ("22 % av underskuddet, rundet ned til hele kroner", crate::modell::skattefordel_av(slutt.fremfoert)),
+            ("Endring i året, ført som skattekostnad (nedgang +, økning −)", f.utsatt),
+            ("**Utsatt skattefordel 31.12**", b.skattefordel),
+        ] {
+            ut += &en(navn, v);
+        }
+    }
     ut += &format!("\n## Utbytte\n{hode1}");
     let vedtatt_betalt = f.vedtatt - f.vedtatt_ubetalt;
     for (navn, v) in [
@@ -4061,10 +4159,25 @@ fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool, renter_lagt_til:
         "Utbytte fra aksjene er inntektsført når det er mottatt."
     };
     let nedskrivningsprinsipp = if nedskrivninger.is_empty() { "" } else { " De skrives ned til virkelig verdi når verdien har falt og fallet ikke ventes å gå over, og nedskrivningen føres tilbake når grunnen til den er borte." };
+    let skatteprinsipp = if b.skattefordel > 0 {
+        "Skattekostnaden er betalbar skatt for året og endringen i utsatt skattefordel. Utsatt skattefordel er 22 % av underskudd til fremføring, og er balanseført i den grad selskapet venter skattepliktig overskudd å bruke underskuddet mot. Utsatt skatt er ikke regnskapsført."
+    } else if slutt.fjor.utsatt != 0 {
+        "Skattekostnaden er betalbar skatt for året og utsatt skattefordel som er ført ut av balansen i år. Utsatt skatt og utsatt skattefordel er ikke lenger regnskapsført."
+    } else {
+        "Skattekostnaden er betalbar skatt for året. Utsatt skatt og utsatt skattefordel er ikke regnskapsført."
+    };
     note(
         "Regnskapsprinsipper",
-        format!("Årsregnskapet er satt opp etter regnskapsloven og god regnskapsskikk for små foretak, under forutsetning om fortsatt drift. Aksjer i datterselskap, investeringer i tilknyttet selskap og andre aksjer er vurdert til kostpris.{nedskrivningsprinsipp} {utbytteprinsipp}{salgsprinsipp} Gjeld er ført til pålydende. Skattekostnaden er betalbar skatt for året. Utsatt skatt og utsatt skattefordel er ikke regnskapsført.{boers_prinsipp}"),
+        format!("Årsregnskapet er satt opp etter regnskapsloven og god regnskapsskikk for små foretak, under forutsetning om fortsatt drift. Aksjer i datterselskap, investeringer i tilknyttet selskap og andre aksjer er vurdert til kostpris.{nedskrivningsprinsipp} {utbytteprinsipp}{salgsprinsipp} Gjeld er ført til pålydende. {skatteprinsipp}{boers_prinsipp}"),
     );
+    if b.skattefordel > 0 || slutt.fjor.utsatt != 0 {
+        let endring = match slutt.fjor.utsatt {
+            0 => "Den er uendret fra i fjor.".to_string(),
+            e if e > 0 => format!("Den er redusert med {} i {aar}, og nedgangen inngår i skattekostnaden.", kr(e)),
+            e => format!("Den er økt med {} i {aar}, og økningen er trukket fra skattekostnaden.", kr(-e)),
+        };
+        note("Utsatt skattefordel", format!("Selskapet har {} i underskudd til fremføring per 31.12.{aar}. Utsatt skattefordel av underskuddet er balanseført med {}, og 22 % av hele underskuddet er {}. {endring}", kr(slutt.fremfoert), kr(b.skattefordel), kr(crate::modell::skattefordel_av(slutt.fremfoert))));
+    }
     note("Ansatte og godtgjørelser", format!("Selskapet har ikke hatt ansatte i {aar}, og har ikke betalt lønn eller annen godtgjørelse til daglig leder eller styret."));
     let mut laan = String::from("Selskapet har ikke gitt lån til eller stilt sikkerhet for daglig leder, styremedlemmer eller aksjonærer.");
     if b.laan > 0 {
@@ -4234,9 +4347,9 @@ pub fn til_json(vv: &Veiviser, avvist: Option<&str>) -> serde_json::Value {
 /// banklinje og stegene ved årsslutt.
 pub fn steg_forklaring(vv: &Veiviser) -> String {
     let (i_alt, n) = (vv.steg_i_alt, vv.banklinjer);
-    let (slutt, m) = (ARSSLUTT_STEG + usize::from(vv.laansteg) + usize::from(vv.skattesteg) + usize::from(vv.selskapslaansteg) + usize::from(vv.banklaansteg) + usize::from(vv.utlaansteg) + usize::from(vv.salgssumsteg) + usize::from(vv.verdifallsteg) + vv.meglersteg, vv.meglerlinjer);
+    let (slutt, m) = (ARSSLUTT_STEG + usize::from(vv.laansteg) + usize::from(vv.skattesteg) + usize::from(vv.selskapslaansteg) + usize::from(vv.banklaansteg) + usize::from(vv.skattefordelsteg) + usize::from(vv.utlaansteg) + usize::from(vv.salgssumsteg) + usize::from(vv.verdifallsteg) + vv.meglersteg, vv.meglerlinjer);
     let fjor = i_alt.saturating_sub(n + m + slutt);
-    let deler: Vec<String> = [(vv.skattesteg, tr!("skatteoppgjøret for fjoråret")), (true, tr!("andre bankkontoer")), (true, tr!("det Ekorn ikke fører")), (vv.salgssumsteg, tr!("salgssummen selskapet har til gode")), (vv.verdifallsteg, tr!("verdien av aksjene")), (vv.meglersteg > 0, tr!("kontoen hos megleren")), (vv.laansteg, tr!("lånet fra deg")), (vv.selskapslaansteg, tr!("lånet fra selskapet")), (vv.banklaansteg, tr!("lånet i banken")), (vv.utlaansteg, tr!("lånet til selskapet")), (true, tr!("saldoen 31.12")), (true, tr!("ubetalte regninger"))].into_iter().filter(|(med, _)| *med).map(|(_, del)| del).collect();
+    let deler: Vec<String> = [(vv.skattesteg, tr!("skatteoppgjøret for fjoråret")), (true, tr!("andre bankkontoer")), (true, tr!("det Ekorn ikke fører")), (vv.salgssumsteg, tr!("salgssummen selskapet har til gode")), (vv.verdifallsteg, tr!("verdien av aksjene")), (vv.meglersteg > 0, tr!("kontoen hos megleren")), (vv.laansteg, tr!("lånet fra deg")), (vv.selskapslaansteg, tr!("lånet fra selskapet")), (vv.banklaansteg, tr!("lånet i banken")), (vv.utlaansteg, tr!("lånet til selskapet")), (true, tr!("saldoen 31.12")), (true, tr!("ubetalte regninger")), (vv.skattefordelsteg, tr!("utsatt skattefordel"))].into_iter().filter(|(med, _)| *med).map(|(_, del)| del).collect();
     let liste = tr!("{foran} og {siste}", foran = deler.join(", "), siste = tr!("utbytte"));
     let steg = match (fjor, n) {
         (0, n) if m > 0 => tr!("Veiviseren har {i_alt} steg: {n} fra bankeksporten, {m} fra megleren, og {slutt} til slutt ({liste}).", i_alt, n, m, slutt, liste),

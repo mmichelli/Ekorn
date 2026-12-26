@@ -44,6 +44,8 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Salg av aksjer som er skrevet ned | Nedskrivningen på aksjene som selges, går ut ved salget, som reversering av nedskrivning: samme del av nedskrivningen som av kostprisen, og alt når resten selges. Gevinst eller tap regnes mot kostprisen, så summen er den samme som mot det aksjene sto til. Ingen av delene virker på skatten. Kan det ikke avgjøres om aksjene som selges, er de som er skrevet ned: flagg og stopp |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
+| Utsatt skattefordel av underskudd til fremføring, som sto i balansen 01.01 (ikke en banktransaksjon) | Eieren velger ved årets slutt: la den følge underskuddet (22 % av underskuddet til fremføring neste år, rundet ned til hele kroner), la den stå uendret, eller føre den ut av balansen. Endringen er skattekostnad, som kan bli negativ, med utsatt skattefordel som motpost. Den rører verken skattepliktig inntekt eller betalbar skatt. Utsatt skattefordel er aldri større enn 22 % av underskuddet til fremføring neste år. Ekorn balansefører ikke en skattefordel selskapet ikke hadde fra før |
+| Utsatt skatt (gjeld), og utsatt skattefordel av andre forskjeller enn underskudd til fremføring | Flagg og stopp. Utenfor modellen |
 
 Ingen andre kontoer, ingen inntekter utover utbytte fra eierposter, renter fra banken og på lån selskapet har gitt, og gevinst ved salg av aksjer. Resultatet blir normalt et lite underskudd lik driftskostnadene og rentekostnadene minus bankrentene, med mindre det er mottatt utbytte.
 
@@ -247,6 +249,22 @@ Renteinntekter fra banken er vanlig kapitalinntekt for selskapet. De omfattes ik
 Skatten fastsettes og betales året etter, så den står som **betalbar skatt** i balansen per 31.12. Betalingen året etter reduserer den gjelden og er ikke en ny kostnad. Ved eierandel over 90 % er utbyttet fullt skattefritt, og skattekostnaden blir 0. Grensen er *mer enn* 90 % (konsern etter sktl. § 10-4), så nøyaktig 90 % gir 3 %-sjablon. Grensen gjelder uavhengig av om eierposten er datterselskap i balansen.
 
 Selges en eierpost, er gevinsten skattefri og tapet ikke fradragsberettiget under fritaksmetoden, og 3 %-sjablonen gjelder ikke gevinst. Gevinst og tap står derfor i resultatet, men holdes utenfor skatteberegningen. Ekorn regner selskapene du eier som norske. Ved årets slutt spør veiviseren om selskapet eier, eller har eid i året, aksjer i et utenlandsk selskap, og stopper året når svaret er ja: da må en regnskapsfører føre det. `ekorn config` fører beløpene til egne felt for gevinst og tap ved realisasjon av aksjer, og skatteberegningen for skattemeldingen holder dem utenfor på samme måte. Eierposten blir stående i `selskap.yaml`, for åpningsbalansen bygger på den: er hele posten solgt, settes `solgt_aar` på den.
+
+### Utsatt skattefordel
+
+Et underskudd til fremføring gir lavere skatt når selskapet senere får skattepliktig inntekt. Noen regnskapsførere fører den framtidige besparelsen som en eiendel, utsatt skattefordel: 22 % av underskuddet. Hadde selskapet en slik eiendel i balansen før det første året i Ekorn, står den under `aapningsbalanse` i `selskap.yaml`, som `utsatt_skattefordel`. Den kan ikke være større enn 22 % av underskuddet til fremføring 01.01.
+
+Ved årets slutt spør veiviseren hva som skal skje med den:
+
+- **Den følger underskuddet.** Den settes til 22 % av underskuddet til fremføring neste år, rundet ned til hele kroner. Et år med underskudd øker den, og et år der underskuddet brukes, senker den.
+- **Den står som den er.** Underskuddet som er kommet til i år, gir ingen ny skattefordel. Valget finnes bare når underskuddet er stort nok til å dekke den.
+- **Den føres ut av balansen.** Hele beløpet blir skattekostnad i år, og spørsmålet kommer ikke igjen.
+
+Endringen er skattekostnad i resultatet (regnskapsloven § 4-2), og utsatt skattefordel står som egen linje øverst blant eiendelene (regnskapsloven § 6-2). Ingenting betales, og skattepliktig inntekt og underskuddet til fremføring er de samme uansett valg. `regnskap.md` viser regnestykket under «Utsatt skattefordel», og en note sier hva underskuddet og skattefordelen er.
+
+En utsatt skattefordel er en eiendel bare så lenge det er sannsynlig at selskapet får skattepliktig overskudd å bruke underskuddet mot. Utbytte og gevinst på aksjer er for det meste skattefrie etter fritaksmetoden, så et holdingselskap som ellers bare har kostnader, får sjelden det. Vurderingen er eierens, og regnskapsføreren bør se over den. Skattefordelen teller med i egenkapitalen, og dermed i det aksjeloven § 8-1 lar selskapet dele ut, men den er ikke penger.
+
+Ekorn balansefører ikke en skattefordel selskapet ikke hadde fra før. Utsatt skatt (gjeld) og utsatt skattefordel av andre forskjeller mellom regnskapet og skatten enn underskudd til fremføring er utenfor modellen: da stopper året.
 
 ## Flagg, ikke gjett
 

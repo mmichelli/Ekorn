@@ -2471,3 +2471,69 @@ en: the remaining balance
 
 nb: verdien av det som er pantsatt
 en: the value of what is pledged
+
+nb: Utsatt skattefordel
+en: Deferred tax asset
+
+nb: utsatt skattefordel
+en: the deferred tax asset
+
+nb: Endring i utsatt skattefordel
+en: Change in the deferred tax asset
+
+nb: Selskapet hadde {inn} i utsatt skattefordel i balansen ved inngangen til {aar}. Skal den stå der 31.12.{aar}?
+en: The company had a deferred tax asset of {inn} in its balance sheet at the start of {aar}. Should it still be there at 31 December {aar}?
+
+nb: Behold den, og la den følge underskuddet
+en: Keep it, and let it follow the loss
+
+nb: Den settes til 22 % av underskuddet til fremføring etter {aar}: {tak}. Endringen fra {inn} føres som skattekostnad.
+en: It is set to 22% of the loss carried forward after {aar}: {tak}. The change from {inn} is booked as tax expense.
+
+nb: Behold den som den er, uten å øke den
+en: Keep it as it is, without increasing it
+
+nb: Den blir stående med {inn}. Underskuddet som er kommet til i år, gir ingen ny skattefordel.
+en: It stays at {inn}. This year's addition to the loss gives no new deferred tax asset.
+
+nb: Før den ut av balansen
+en: Take it out of the balance sheet
+
+nb: Hele beløpet, {inn}, føres som skattekostnad i {aar}. Underskuddet til fremføring står som før, og gir fortsatt fradrag når selskapet får skattepliktig inntekt.
+en: The whole amount, {inn}, is booked as tax expense in {aar}. The loss carried forward stands as before, and still reduces the tax when the company has taxable income.
+
+nb: Den kommer av noe annet enn underskudd til fremføring
+en: It comes from something other than a loss carried forward
+
+nb: Ekorn fører bare utsatt skattefordel av underskudd til fremføring. Andre forskjeller mellom regnskapet og skatten er utenfor det Ekorn kan føre. Året stopper, og en regnskapsfører må føre det.
+en: Ekorn only handles a deferred tax asset that comes from the loss carried forward. Other differences between the accounts and the tax return are outside what Ekorn can do. The year stops here, and an accountant has to do the books.
+
+nb: Utsatt skattefordel er skatten selskapet sparer når underskuddet til fremføring brukes mot senere overskudd: 22 % av underskuddet. Etter {aar} er underskuddet {underskudd}, og 22 % av det er {tak}.
+en: A deferred tax asset is the tax the company saves when the loss carried forward is used against later profits: 22% of the loss. After {aar} the loss is {underskudd}, and 22% of that is {tak}.
+
+nb: Den er en eiendel bare så lenge det er sannsynlig at selskapet får skattepliktig overskudd å bruke underskuddet mot. Utbytte og gevinst på aksjer er for det meste skattefrie (fritaksmetoden), så et holdingselskap som ellers bare har kostnader, får sjelden det. Er du i tvil, spør regnskapsføreren.
+en: It is an asset only for as long as the company is likely to have taxable profit to use the loss against. Dividends and gains on shares are mostly tax-free (the exemption method), so a holding company that otherwise only has costs seldom gets one. If you are unsure, ask your accountant.
+
+nb: Endringen føres som skattekostnad i resultatet (regnskapsloven § 4-2), uten at selskapet betaler eller får noe. Skattepliktig inntekt og underskuddet til fremføring er de samme uansett hva du velger.
+en: The change is booked as tax expense in the income statement (regnskapsloven § 4-2), without the company paying or receiving anything. Taxable income and the loss carried forward are the same whatever you choose.
+
+nb: Skattefordelen teller med i egenkapitalen, og dermed i det loven lar selskapet dele ut. Den er ikke penger.
+en: The deferred tax asset counts towards equity, and so towards what the law lets the company pay out. It is not money.
+
+nb: Underskuddet er brukt eller blitt mindre, så skattefordelen kan ikke stå med mer enn {tak}.
+en: The loss has been used or has become smaller, so the deferred tax asset can't stand at more than {tak}.
+
+nb: Utsatt skattefordel 31.12: {ny}, som ved inngangen til året.
+en: Deferred tax asset at 31 December: {ny}, the same as at the start of the year.
+
+nb: Utsatt skattefordel 31.12: {ny}. Nedgangen, {endring}, er ført som skattekostnad.
+en: Deferred tax asset at 31 December: {ny}. The decrease, {endring}, is booked as tax expense.
+
+nb: Utsatt skattefordel 31.12: {ny}. Økningen, {endring}, er trukket fra skattekostnaden.
+en: Deferred tax asset at 31 December: {ny}. The increase, {endring}, is taken off the tax expense.
+
+nb: Ditt svar, regnet av underskuddet til fremføring.
+en: Your answer, worked out from the loss carried forward.
+
+nb: Av egenkapitalen er {fordel} utsatt skattefordel. Den teller med i grensen, men er ikke penger.
+en: Of the equity, {fordel} is the deferred tax asset. It counts towards the limit, but it is not money.

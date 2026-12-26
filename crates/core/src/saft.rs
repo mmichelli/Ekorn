@@ -6,7 +6,8 @@ use crate::spor::{Selskap, Sjekk};
 
 /// (konto, navn, GroupingCategory, GroupingCode). Kodene er fra Skatteetatens
 /// kodeliste for næringsspesifikasjonen (`skjema/saf-t/`).
-pub const KONTOPLAN: [(u16, &str, &str, &str); 35] = [
+pub const KONTOPLAN: [(u16, &str, &str, &str); 37] = [
+    (1070, "Utsatt skattefordel", "balanseverdiForAnleggsmiddel", "1070"),
     (1300, "Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
     (1320, "Lån til foretak i samme konsern", "balanseverdiForAnleggsmiddel", "1320"),
     (1330, "Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
@@ -40,6 +41,7 @@ pub const KONTOPLAN: [(u16, &str, &str, &str); 35] = [
     (8150, "Rentekostnader", "finanskostnad", "8150"),
     (8178, "Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     (8300, "Skattekostnad", "skattekostnad", "8300"),
+    (8320, "Endring i utsatt skattefordel", "skattekostnad", "8321"),
     (8920, "Avsatt utbytte (disponering)", "resultatDisponeringForSAF-T", "8800"),
     (8960, "Overført annen egenkapital", "resultatDisponeringForSAF-T", "8800"),
 ];
@@ -178,6 +180,8 @@ pub fn bygg(s: &Sjekk, selskap: &Selskap, versjon: &str, i_dag: &str) -> Result<
         let (_, navn, kategori, kode) = KONTOPLAN.iter().find(|p| p.0 == *k).expect("kontoen står i kontoplanen");
         // Negativ egenkapital (udekket tap) har egen kode.
         let kode = if *k == 2050 && saldo(ub, *k) > 0 { "2080" } else { kode };
+        // En økning i utsatt skattefordel trekker skattekostnaden ned, og har egen kode.
+        let kode = if *k == 8320 && saldo(ub, *k) < 0 { "8322" } else { kode };
         // Lån fra aksjonær: kortsiktig eller langsiktig etter vilkårene, og til personlige
         // eiere eller «annen» gjeld når et selskap er blant eierne (konsern vet Ekorn ikke).
         let (kategori, kode) = if *k == 2250 {

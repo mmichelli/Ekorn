@@ -309,6 +309,9 @@ pub fn moetedato_i(protokoll: &str) -> Option<String> {
 /// Linjene for lån til datterselskap og tilknyttet selskap er bare med når de har et beløp.
 const UTLAANSLINJER: [&str; 3] = ["laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "renteinntekt_fra_foretak_i_samme_konsern"];
 
+/// Linjene for utsatt skattefordel og endringen i den er bare med når de har et beløp.
+const SKATTEFORDELSLINJER: [&str; 2] = ["utsatt_skattefordel", "endring_utsatt_skatt"];
+
 /// Linjene for lån i banken og påløpte renter er bare med når de har et beløp.
 const BANKLAANSLINJER: [&str; 2] = ["gjeld_til_kredittinstitusjoner", "paaloepte_renter"];
 
@@ -337,8 +340,10 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         ("  reversering_av_nedskrivning: ", Some("reversering_av_nedskrivning")),
         ("  nedskrivning_av_finansielle_eiendeler: ", Some("nedskrivning_av_finansielle_eiendeler")),
         ("skattekostnad: ", Some("skattekostnad")),
+        // Den delen av skattekostnaden som er endring i utsatt skattefordel.
+        ("endring_utsatt_skattefordel: ", Some("endring_utsatt_skatt")),
     ];
-    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| UTLAANSLINJER.contains(&x) && f(x) == 0);
+    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x)) && f(x) == 0);
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
@@ -354,6 +359,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool, megler
     let linjer = [
         ("eiendeler:", None),
         ("  anleggsmidler:", None),
+        ("    utsatt_skattefordel: ", Some("utsatt_skattefordel")),
         ("    aksjer_i_datterselskap: ", Some("aksjer_i_datterselskap")),
         ("    laan_til_foretak_i_samme_konsern: ", Some("laan_til_foretak_i_samme_konsern")),
         ("    investeringer_i_tilknyttet_selskap: ", Some("investeringer_i_tilknyttet_selskap")),
@@ -384,7 +390,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool, megler
         ("    annen_kortsiktig_gjeld: ", Some("annen_kortsiktig_gjeld")),
     ];
     // Linja for tilknyttet selskap er bare med når selskapet har slike aksjer.
-    let tom = |felt: Option<&str>| (felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || BANKLAANSLINJER.contains(&x)) && f(x) == 0) || (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x)));
+    let tom = |felt: Option<&str>| (felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || BANKLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x)) && f(x) == 0) || (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x)));
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
@@ -511,6 +517,7 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         let fjor_resultat = |felt: &str| RESULTATLINJER.iter().find(|(f, _)| *f == felt).and_then(|(_, post)| tall(&r.resultat, 2, post)).unwrap_or(0);
         let a = &g.sjekk.aapning;
         let fjor_balanse = |felt: &str| match felt {
+            "utsatt_skattefordel" => a.skattefordel,
             "aksjer_i_datterselskap" => a.datter,
             "investeringer_i_tilknyttet_selskap" => a.tilknyttet,
             "andre_aksjer" => a.andre,

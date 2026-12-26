@@ -73,9 +73,11 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*   2950 Påløpte renter (på lånet i banken, ikke forfalt)
 \*   1580 Betalt til banken på lånet, ikke fordelt på avdrag og renter (alltid 0
 \*        når året er avsluttet)
-Kontoer == {1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250,
+\*   1070 Utsatt skattefordel (av underskudd til fremføring)
+\*   8320 Endring i utsatt skattefordel (skattekostnad)
+Kontoer == {1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250,
             2290, 2400, 2500, 2800, 2950, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178,
-            8300, 8920, 8960}
+            8300, 8320, 8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
 \* (over 50 % av stemmene), tilknyttet selskap ved betydelig innflytelse (normalt
@@ -93,7 +95,7 @@ RenteTerskel == 5000000
 NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
             fin |-> 0, renteKonsern |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
-            nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0,
+            nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0, utsatt |-> 0,
             forhoyet |-> 0, tilbakebetalt |-> 0]
 
 NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonsern |-> 0,
@@ -101,6 +103,7 @@ NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonse
              gevinst |-> 0, tap |-> 0, nedskrevet |-> 0, reversert |-> 0,
              sklUtbytte |-> 0, sklInntekt |-> 0,
              anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, kildeskatt |-> 0,
+             utsatt |-> 0,
              aarsresultat |-> 0,
              vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, tilbakebetalt |-> 0,
              avsetning |-> 0]
@@ -146,9 +149,12 @@ Nedskrevet == bal.nedDatter + bal.nedTilknyttet + bal.nedAndre
 
 \* bal.terminer er det som er betalt til banken på lånet og ikke fordelt på avdrag
 \* og renter ennå. Det står som en eiendel til årsoppgaven fra banken fordeler det.
+\* bal.skattefordel er utsatt skattefordel av underskudd til fremføring: skatten
+\* selskapet sparer når underskuddet brukes mot senere inntekt (regnskapsloven § 6-2
+\* har linjen under immaterielle eiendeler).
 Eiendeler ==
     bal.bank + bal.megler + bal.fordring + bal.salgssum + bal.datter + bal.tilknyttet + bal.andre - Nedskrevet + Utlaan
-    + Marked + bal.terminer
+    + Marked + bal.terminer + bal.skattefordel
 
 \* Løpende resultat før skatt og før ubetalte regninger per 31.12.
 ResultatHittil ==
@@ -156,10 +162,11 @@ ResultatHittil ==
     + res.gevinst + res.reversert - res.tap - res.nedskrevet - res.drift - res.rente
 
 \* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
-\* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt reduserer den.
+\* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt og en nedgang i
+\* utsatt skattefordel reduserer den.
 Egenkapital ==
     bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil + res.ikkeKrevd
-    - res.kildeskatt - res.vedtatt
+    - res.kildeskatt - res.utsatt - res.vedtatt
 
 Gjeld == bal.laan + bal.andreLaan + bal.banklaan + bal.paalopt + bal.lev + bal.skatt + bal.avsatt
 
@@ -189,10 +196,10 @@ Anvendt(u) == IF SklInntekt(u) > 0 THEN Min(SklInntekt(u), FremfoertKroner) ELSE
 Skattekostnad(u) ==
     RundNed(22 * (IF SklInntekt(u) > 0 THEN SklInntekt(u) - Anvendt(u) ELSE 0), 100)
 
-\* Skattekostnaden i resultatregnskapet: årets skatt og kildeskatt trukket i
-\* utlandet, minus fjorårets skatt som ikke kreves inn. Permanente forskjeller:
-\* skattepliktig inntekt endres ikke.
-SumSkattekostnad(u) == Skattekostnad(u) + res.kildeskatt - res.ikkeKrevd
+\* Skattekostnaden i resultatregnskapet: årets skatt, kildeskatt trukket i
+\* utlandet og endringen i utsatt skattefordel, minus fjorårets skatt som ikke
+\* kreves inn. Permanente forskjeller: skattepliktig inntekt endres ikke.
+SumSkattekostnad(u) == Skattekostnad(u) + res.kildeskatt - res.ikkeKrevd + res.utsatt
 
 Aarsresultat(u) == ResultatHittil - u - SumSkattekostnad(u)
 
@@ -347,6 +354,8 @@ Bilag(h) ==
             <<(8115 :> h.belop) @@ (Aksjekonto(h) :> -h.belop)>>
       [] h.type = "reversering_eierpost" ->
             <<(Aksjekonto(h) :> h.belop) @@ (8079 :> -h.belop)>>
+      [] h.type = "utsatt_skattefordel" ->
+            <<(8320 :> bal.skattefordel - h.belop) @@ (1070 :> h.belop - bal.skattefordel)>>
       [] h.type = "aarsslutt" ->
             LET u    == h.ubetalt
                 rest == Aarsresultat(u) - h.avsetning
@@ -369,6 +378,7 @@ Init ==
               utlaanDatter |-> Aapning.utlaanDatter,
               utlaanTilknyttet |-> Aapning.utlaanTilknyttet,
               utlaanAndre |-> Aapning.utlaanAndre,
+              skattefordel |-> Aapning.skattefordel,
               aksjekapital |-> Aapning.aksjekapital, overkurs |-> Aapning.overkurs,
               annenEK |-> Aapning.annenEK, laan |-> Aapning.laan,
               andreLaan |-> Aapning.andreLaan,
@@ -393,6 +403,7 @@ Init ==
                    [] k = 1390 -> Aapning.utlaanAndre
                    [] k = 1810 -> Aapning.marked - Aapning.markedNed
                    [] k = 1930 -> Aapning.megler
+                   [] k = 1070 -> Aapning.skattefordel
                    [] k = 2000 -> -Aapning.aksjekapital
                    [] k = 2020 -> -Aapning.overkurs
                    [] k = 2050 -> -Aapning.annenEK
@@ -647,6 +658,19 @@ SkattIkkeKrevd(h) ==
     /\ skattIB < 100 * Krone
     /\ bal' = [bal EXCEPT !.skatt = @ - h.belop]
     /\ res' = [res EXCEPT !.ikkeKrevd = @ + h.belop]
+    /\ Uendret
+
+\* Utsatt skattefordel av underskudd til fremføring. h.belop er det fordelen skal
+\* stå med 31.12. Endringen er skattekostnad (regnskapsloven § 6-1 har én linje for
+\* skattekostnaden): en nedgang er en kostnad, en økning en inntekt. Ingen
+\* banktransaksjon, og skattepliktig inntekt endres ikke. Om beløpet har dekning i
+\* underskuddet, avgjøres når året avsluttes og underskuddet er kjent.
+UtsattSkattefordel(h) ==
+    /\ h.type = "utsatt_skattefordel"
+    /\ h.belop >= 0
+    /\ h.belop # bal.skattefordel
+    /\ bal' = [bal EXCEPT !.skattefordel = h.belop]
+    /\ res' = [res EXCEPT !.utsatt = @ + bal.skattefordel - h.belop]
     /\ Uendret
 
 \* Betaling av en regning som sto som leverandørgjeld 01.01.
@@ -919,6 +943,9 @@ Aarsslutt(h) ==
     \* lån står ingen påløpte renter igjen.
     /\ bal.terminer = 0
     /\ (bal.banklaan = 0 => bal.paalopt = 0)
+    \* Utsatt skattefordel er aldri større enn 22 % av underskuddet til fremføring
+    \* etter året: modellen har ingen andre forskjeller den kan komme av.
+    /\ bal.skattefordel * 100 <= 22 * UnderskuddNeste(h.ubetalt)
     /\ LET u       == h.ubetalt
            skatt   == Skattekostnad(u)
            nyEK    == bal.annenEK + Aarsresultat(u) - h.avsetning - res.vedtatt
@@ -947,6 +974,7 @@ Aarsslutt(h) ==
                        skattekostnad |-> SumSkattekostnad(u),
                        skattIkkeKrevd |-> res.ikkeKrevd,
                        kildeskatt |-> res.kildeskatt,
+                       utsatt |-> res.utsatt,
                        aarsresultat |-> Aarsresultat(u),
                        vedtatt |-> res.vedtatt,
                        vedtattUbetalt |-> res.vedtattUbetalt,
@@ -979,6 +1007,7 @@ Modell(h) ==
     \/ SalgssumInnbetalt(h)
     \/ SkattBetalt(h)
     \/ SkattIkkeKrevd(h)
+    \/ UtsattSkattefordel(h)
     \/ LeverandorBetalt(h)
     \/ LaanFraSelskap(h)
     \/ NedbetalingSelskapslaan(h)
@@ -1045,6 +1074,7 @@ HovedbokStemmer ==
     /\ saldo[1390] = bal.utlaanAndre
     /\ saldo[1810] = Marked
     /\ saldo[1930] = bal.megler
+    /\ saldo[1070] = bal.skattefordel
     /\ -saldo[2000] = bal.aksjekapital
     /\ -saldo[2020] = bal.overkurs
     /\ -saldo[2050] = bal.annenEK - res.vedtatt
@@ -1067,6 +1097,7 @@ HovedbokStemmer ==
     /\ -saldo[8079] = res.reversert
     /\ saldo[8115] = res.nedskrevet
     /\ saldo[8300] = res.kildeskatt - res.ikkeKrevd
+    /\ saldo[8320] = res.utsatt
     /\ saldo[8920] = 0 /\ saldo[8960] = 0
 
 \* Et avsluttet år er disponert fullt ut: resultatkontoene går i null, og
@@ -1075,9 +1106,15 @@ AvsluttetAarErDisponert ==
     aarNr > 0 =>
         /\ SumOver(ub, Resultatkontoer) = 0
         /\ SumOver(ub, Kontoer) = 0
-        /\ ub[8300] = fjor.skattekostnad
+        /\ ub[8300] + ub[8320] = fjor.skattekostnad
+        /\ ub[8320] = fjor.utsatt
         /\ ub[8920] = fjor.avsetning
         /\ ub[7790] = fjor.drift
+
+\* I et avsluttet år er utsatt skattefordel aldri større enn 22 % av underskuddet
+\* som står til fremføring: skatten selskapet kan spare på det.
+SkattefordelDekketAvUnderskudd ==
+    aarNr > 0 => ub[1070] * 100 <= 22 * fremfoert
 
 \* Et avsluttet år har ingen betalinger på lånet i banken som ikke er fordelt på
 \* avdrag og renter, og ingen påløpte renter uten lån.
@@ -1088,6 +1125,7 @@ BanklaanFordeltVedAarsslutt ==
 IngenNegativePoster ==
     /\ bal.laan >= 0 /\ bal.andreLaan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
     /\ bal.banklaan >= 0 /\ bal.terminer >= 0 /\ bal.paalopt >= 0
+    /\ bal.skattefordel >= 0
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ bal.megler >= 0
     /\ bal.fordring >= 0
@@ -1115,12 +1153,14 @@ UtdelingHarDekning ==
     /\ (fjor.vedtatt > 0 \/ fjor.tilbakebetalt > 0) => bal.overkurs + friEKSist >= 0
 
 \* Norsk skatt betales ikke så lenge det står fremførbart underskudd igjen.
-\* Kildeskatten er trukket i utlandet uansett.
-IngenSkattMedUnderskudd == fjor.skattekostnad - fjor.kildeskatt > 0 => fremfoert = 0
+\* Kildeskatten er trukket i utlandet uansett, og endringen i utsatt skattefordel
+\* er ikke skatt som betales.
+IngenSkattMedUnderskudd ==
+    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt > 0 => fremfoert = 0
 
 \* Norsk skatt forutsetter positiv skattepliktig inntekt.
 SkattKreverInntekt ==
-    fjor.skattekostnad - fjor.kildeskatt > 0 => fjor.sklInntekt > fjor.anvendt
+    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt > 0 => fjor.sklInntekt > fjor.anvendt
 
 \* Kildeskatten er trukket av årets utbytte, og er aldri større enn det.
 KildeskattUnderUtbytte == res.kildeskatt >= 0 /\ res.kildeskatt <= res.utbAndre
@@ -1129,6 +1169,15 @@ KildeskattUnderUtbytte == res.kildeskatt >= 0 /\ res.kildeskatt <= res.utbAndre
 \* under 100 kr.
 IkkeKrevdUnder100 ==
     res.ikkeKrevd > 0 => (res.ikkeKrevd <= skattIB /\ skattIB < 100 * Krone)
+
+\* Utsatt skattefordel går ikke gjennom banken, og endringen i den er
+\* skattekostnad, krone for krone: ingen annen post i resultatet røres, så
+\* skattepliktig inntekt og betalbar skatt er de samme som uten.
+UtsattSkattErSkattekostnad ==
+    [][bal'.skattefordel # bal.skattefordel =>
+         /\ bal'.bank = bal.bank
+         /\ bal'.skatt = bal.skatt
+         /\ res' = [res EXCEPT !.utsatt = @ - (bal'.skattefordel - bal.skattefordel)]]_vars
 
 \* Oppgjør av avsatt utbytte rører ikke egenkapitalen (ingen dobbeltføring).
 OppgjoerRoererIkkeEK ==

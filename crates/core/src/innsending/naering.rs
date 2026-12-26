@@ -37,7 +37,11 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("finanskostnad", "8179", res.andre_finanskostnader),
         post("finanskostnad", "8174", res.tap_ved_realisasjon_av_aksjer),
         post("finanskostnad", "8115", res.nedskrivning_av_finansielle_eiendeler),
-        post("skattekostnad", "8300", res.skattekostnad),
+        // Betalbar skatt for seg, og endringen i utsatt skattefordel for seg: nedgang er 8321,
+        // økning er 8322, som står med positivt beløp og trekker skattekostnaden ned.
+        post("skattekostnad", "8300", res.skattekostnad - res.endring_utsatt_skattefordel),
+        post("skattekostnad", if res.endring_utsatt_skattefordel >= 0.0 { "8321" } else { "8322" }, res.endring_utsatt_skattefordel.abs()),
+        post("balanseverdiForAnleggsmiddel", "1070", b.utsatt_skattefordel),
         post("balanseverdiForAnleggsmiddel", "1313", b.aksjer_i_datterselskap),
         post("balanseverdiForAnleggsmiddel", "1320", b.laan_til_foretak_i_samme_konsern),
         post("balanseverdiForAnleggsmiddel", "1332", b.investeringer_i_tilknyttet_selskap),
@@ -91,8 +95,10 @@ fn poster_per_kategori(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Result
         ];
         for (kategori, forventet_sum) in forventet {
             let i_kategori = &per.iter().find(|(k, _)| k == kategori).expect("alle kategoriene finnes").1;
-            // Udekket tap (2080) står som positivt beløp, men trekker egenkapitalen ned.
-            let faktisk = i_kategori.iter().fold(0.0, |sum, (beloep, kode)| sum + if kategori == "egenkapital" && kode == "2080" { -beloep.abs() } else { *beloep });
+            // Udekket tap (2080) står som positivt beløp, men trekker egenkapitalen ned. Det
+            // samme gjør postene som trekker skattekostnaden ned (8322 og 8324).
+            let trekkes_fra = |kode: &str| (kategori == "egenkapital" && kode == "2080") || (kategori == "skattekostnad" && ["8322", "8324"].contains(&kode));
+            let faktisk = i_kategori.iter().fold(0.0, |sum, (beloep, kode)| sum + if trekkes_fra(kode) { -beloep.abs() } else { *beloep });
             if (faktisk - forventet_sum).abs() > 0.01 {
                 let (faktisk, forventet) = (format!("{faktisk:.2}"), format!("{forventet_sum:.2}"));
                 return Err(tr!("Næringsspesifikasjonens {kategori} summerer til {faktisk}, men regnskapet viser {forventet}.", kategori, faktisk, forventet));

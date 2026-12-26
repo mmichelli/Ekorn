@@ -55,6 +55,8 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Salg av aksjer som er skrevet ned | Nedskrivningen på aksjene som selges, går ut ved salget, som reversering av nedskrivning: samme del av nedskrivningen som av kostprisen, og alt når resten selges. Gevinst eller tap regnes mot kostprisen, så summen er den samme som mot det aksjene sto til. Ingen av delene virker på skatten. Kan det ikke avgjøres om aksjene som selges, er de som er skrevet ned: flagg og stopp |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
+| Utsatt skattefordel av underskudd til fremføring, som sto i balansen 01.01 (ikke en banktransaksjon) | Eieren velger ved årets slutt om den skal følge underskuddet, stå uendret eller føres ut. Endringen er skattekostnad. Se «Utsatt skattefordel» under |
+| Utsatt skatt (gjeld), og utsatt skattefordel av andre forskjeller enn underskudd til fremføring | **Flagg og stopp.** Utenfor den låste modellen |
 
 **Flagg og spør, ikke gjett**, ved: en transaksjon som ikke entydig passer en rad over, uvanlig store beløp, eller innbetalinger du ikke kan knytte til verken eier eller en eierpost. Bruk beskrivelsen i CSV-en til å avgjøre, men vær eksplisitt om hva du antok.
 
@@ -69,6 +71,18 @@ Står det betalbar skatt i balansen 01.01, og den ikke er betalt fra kontoen i l
 - **Noe annet** (Skatteetaten krevde et annet beløp, eller skatten ble betalt fra eierens konto): utenfor modellen. Flagg og spør, og be brukeren avklare med regnskapsfører.
 
 Blir årets beregnede skatt mellom 1 og 99 kr, skriv en merknad om at Skatteetaten ikke krever inn krav under 100 kr, og at neste års veiviser spør om det.
+
+### Utsatt skattefordel
+
+Bare når selskapet hadde utsatt skattefordel i balansen 01.01: fjorårets «Utsatt skattefordel», eller `aapningsbalanse.utsatt_skattefordel` i `selskap.yaml` det første året. Den er skatten selskapet sparer når underskuddet til fremføring brukes mot senere overskudd, og føres på konto 1070. Ekorn balansefører ikke en skattefordel selskapet ikke hadde fra før.
+
+- **Spør brukeren** ved årets slutt, etter at årets skattepliktige inntekt og underskuddet til fremføring neste år er regnet ut: skal skattefordelen følge underskuddet, stå som den er, eller føres ut av balansen?
+- **Følger underskuddet:** utsatt skattefordel 31.12 = 22 % av underskuddet til fremføring neste år, rundet **ned** til hele kroner.
+- **Står som den er:** bare når 22 % av underskuddet til fremføring neste år er minst like mye. Er det mindre, må den ned til det.
+- **Føres ut:** utsatt skattefordel 31.12 = 0. Underskuddet til fremføring står som før.
+- Endringen føres mot skattekostnad (konto 8320), datert 31.12: en nedgang er en kostnad, og en økning trekker skattekostnaden ned, så den kan bli negativ (regnskapsloven § 4-2, slå opp med `ekorn lov rskl 4-2`). Den rører verken skattepliktig inntekt, betalbar skatt eller underskuddet til fremføring, og er ikke en banktransaksjon: skriv den under «Utsatt skattefordel» og «Skattemessig» (se malen), ikke i transaksjonsloggen.
+- **Si til brukeren** at skattefordelen er en eiendel bare så lenge det er sannsynlig at selskapet får skattepliktig overskudd å bruke underskuddet mot, at et holdingselskap som bare har skattefritt utbytte og kostnader sjelden får det, og at regnskapsføreren bør se over vurderingen. Den teller med i egenkapitalen og dermed i dekningen for utbytte (aksjeloven § 8-1), men er ikke penger.
+- **Flagg og stopp** når utsatt skattefordel 01.01 er større enn 22 % av underskuddet til fremføring 01.01, når den kommer av andre forskjeller mellom regnskapet og skatten, og når balansen har utsatt skatt (gjeld).
 
 ### Innbetaling fra eier
 
@@ -310,6 +324,7 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 ### Eiendeler
 | Post | <år> | <år-1> |
 |---|--:|--:|
+| Utsatt skattefordel | <x> | ... |
 | Aksjer i datterselskap | <x> | ... |
 | Lån til foretak i samme konsern | <x> | ... |
 | Investeringer i tilknyttet selskap | <x> | ... |
@@ -350,11 +365,27 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Skattepliktig inntekt | <x> |
 | Beregnet skatt (22 %) | <x> |
 | Avsatt skatt for <år-1> som ikke kreves inn (skattebetalingsforskriften § 10-4-1) | −<x> |
+| Endring i utsatt skattefordel (nedgang +, økning −), uten virkning for skattepliktig inntekt | <x> |
 | **Underskudd til fremføring neste år** | <x> |
 
 Raden «Avsatt skatt for <år-1> som ikke kreves inn» står bare med når fjorårets skatt er ført ut (se «Skatt som ikke kreves inn»). `skattekostnad` i resultatregnskapet er da «Beregnet skatt (22 %)» minus beløpet. Kontrollen leser raden som en hendelse i modellen (`skatt_ikke_krevd`).
 
 «Fremførbart underskudd 01.01» er input til `underskudd_til_fremfoering` i `config.yaml` (`ekorn config`). «Underskudd til fremføring neste år» er saldoen 31.12 og blir neste års 01.01-tall. Uten seksjonen må tallet hentes manuelt fra fjorårets skattemelding hvert år.
+
+Raden «Endring i utsatt skattefordel» står bare med når skattefordelen er endret i året (se «Utsatt skattefordel»). `skattekostnad` i resultatregnskapet er da «Beregnet skatt (22 %)» pluss beløpet.
+
+## Utsatt skattefordel
+Bare når selskapet har, eller hadde 01.01, utsatt skattefordel i balansen.
+
+| Post | <år> |
+|---|--:|
+| Utsatt skattefordel 01.01 | <x> |
+| Underskudd til fremføring etter året | <x> |
+| 22 % av underskuddet, rundet ned til hele kroner | <x> |
+| Endring i året, ført som skattekostnad (nedgang +, økning −) | <x> |
+| **Utsatt skattefordel 31.12** | <x> |
+
+«Utsatt skattefordel 31.12» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12 når den er en annen enn 01.01. Den er `utsatt_skattefordel` i balansen, og aldri større enn 22 % av underskuddet til fremføring neste år.
 
 ## Utbytte
 | Post | <år> |

@@ -1057,10 +1057,74 @@ def test_megler_gaar_gjennom_tlc() -> None:
     assert any("under null" in a for a in ut["avvik"]), ut["avvik"]
 
 
+SKATTEFORDEL = ROT / "tests" / "fixtures" / "regnskap" / "skattefordel.2025.md"
+
+
+def test_skattefordel_leses() -> None:
+    """Utsatt skattefordel: åpningsbalansen har den, og det den står med 31.12 gir en hendelse
+    uten banklinje rett før årsavslutningen."""
+    r = t.les_regnskap(SKATTEFORDEL)
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == ["driftskostnad", "utsatt_skattefordel", "aarsslutt"]
+    assert (spor[1]["belop"], spor[1]["dato"]) == (4620000, "2025-12-31")
+    aap, _ = t.aapningsbalanse(r, None)
+    assert (aap["skattefordel"], aap["fremfoert"]) == (4400000, 20000000)
+    assert t.egenkontroll(r, aap) == []
+    assert t.rapportert(r)["endring_utsatt_skatt"] == -220000
+
+
+def test_skattefordel_gaar_gjennom_tlc() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tekst = SKATTEFORDEL.read_text(encoding="utf-8")
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert ut["avvik"] == [], ut["avvik"]
+        b = ut["res"]["beregnet"]
+        assert (b["utsatt_skattefordel"], b["endring_utsatt_skatt"], b["skattekostnad"],
+                b["aarsresultat"]) == (4620000, -220000, -220000, -780000)
+        for versjon in ("1.30", "1.40"):
+            fil = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(fil, 2025) == [], t.kontroller_saft(fil, 2025)
+            gyldig, melding = t.valider_xsd(fil, versjon)
+            assert gyldig in (None, True), melding
+            xml = fil.read_text(encoding="utf-8")
+            for konto in (1070, 8320):
+                assert f"<AccountID>{konto}</AccountID>" in xml, konto
+            # Økningen trekker skattekostnaden ned: koden er 8322, ikke 8321.
+            assert ">8322<" in xml and ">8321<" not in xml
+        # Mer enn 22 % av underskuddet til fremføring neste år: året kan ikke avsluttes.
+        sti.write_text(tekst.replace("| **Utsatt skattefordel 31.12** | 46 200 |",
+                                     "| **Utsatt skattefordel 31.12** | 50 000 |"), encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert any("22 % av underskuddet" in a for a in ut["avvik"]), ut["avvik"]
+        # Det som står under «Utsatt skattefordel», skal være det samme som i balansen.
+        sti.write_text(tekst.replace("| Utsatt skattefordel | 46 200 | 44 000 |",
+                                     "| Utsatt skattefordel | 46 000 | 44 000 |"), encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert any("«Utsatt skattefordel 31.12»" in a for a in ut["avvik"]), ut["avvik"]
+        # En endring som ikke står i skattekostnaden, fanges.
+        sti.write_text("".join(l for l in tekst.splitlines(keepends=True)
+                               if not l.startswith("| Endring i utsatt skattefordel")),
+                       encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert any("«Beregnet skatt»" in a for a in ut["avvik"]), ut["avvik"]
+        # En skattefordel 01.01 uten underskuddet den kommer av, er utenfor det Ekorn fører.
+        sti.write_text(tekst.replace("| 200 000 |\n| Mottatt utbytte", "| 100 000 |\n| Mottatt utbytte"),
+                       encoding="utf-8")
+        try:
+            t.sjekk(sti, SELSKAP, _jar())
+        except t.Feil as e:
+            assert "underskudd til fremføring" in str(e), e
+        else:
+            raise AssertionError("en skattefordel uten underskudd ble godtatt")
+
+
 def main() -> int:
     uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
                 test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
                 test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_banklaan_leses,
+                test_skattefordel_leses,
                 test_megler_leses,
                 test_utbytte_til_gode_leses, test_utlaan_leses, test_salgssum_til_gode_leses,
                 test_nedskrivning_av_aksjer_leses, test_salg_av_nedskrevne_aksjer_leses]
@@ -1073,6 +1137,7 @@ def main() -> int:
                test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap,
                test_utbytte_vedtatt_og_ikke_betalt,
                test_selskapslaan_gaar_gjennom_tlc, test_banklaan_gaar_gjennom_tlc,
+               test_skattefordel_gaar_gjennom_tlc,
                test_megler_gaar_gjennom_tlc,
                test_kildeskatt_er_skattekostnad_uten_fradrag,
                test_kildeskatt_som_ikke_stemmer_fanges,

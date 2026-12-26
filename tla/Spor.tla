@@ -46,7 +46,8 @@ SporSpec == SporInit /\ [][SporNext]_SporVars
 
 \* Tallene modellen kom fram til for det avsluttede året.
 Beregnet ==
-    {<<"bankinnskudd", bal.bank>>,
+    {<<"utsatt_skattefordel", bal.skattefordel>>,
+     <<"bankinnskudd", bal.bank>>,
      <<"aksjer_i_datterselskap", bal.datter - bal.nedDatter>>,
      <<"investeringer_i_tilknyttet_selskap", bal.tilknyttet - bal.nedTilknyttet>>,
      <<"andre_aksjer", bal.andre - bal.nedAndre>>,
@@ -81,6 +82,7 @@ Beregnet ==
      <<"skattekostnad", fjor.skattekostnad>>,
      <<"skatt_ikke_krevd", fjor.skattIkkeKrevd>>,
      <<"kildeskatt", fjor.kildeskatt>>,
+     <<"endring_utsatt_skatt", fjor.utsatt>>,
      <<"aarsresultat", fjor.aarsresultat>>,
      <<"skattepliktig_utbytte", fjor.sklUtbytte>>,
      <<"skattepliktig_inntekt_foer_fradrag", fjor.sklInntekt>>,

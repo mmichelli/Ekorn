@@ -513,7 +513,9 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     let uten_formuesverdi = formuesverdi_mangler(rot, aar);
     let skatt = if uten_formuesverdi { Ok(()) } else { skattemelding::bygg(&yaml, partsnummer.unwrap_or(0), None, false).map(|b| {
         let kr = |v: f64| crate::regnskap::kr((v.round_ties_even() as i64) * 100);
-        let (foert, beregnet) = (config::les_aarsregnskap(&yaml).map(|r| r.resultat.skattekostnad).unwrap_or(0.0), b.beregning.beregnet_skatt);
+        // Endringen i utsatt skattefordel står i skattekostnaden uten å være en del av årets skatt.
+        let (foert, utsatt) = config::les_aarsregnskap(&yaml).map(|r| (r.resultat.skattekostnad, r.resultat.endring_utsatt_skattefordel)).unwrap_or((0.0, 0.0));
+        let beregnet = b.beregning.beregnet_skatt;
         // Fjorårets skatt under 100 kr som ikke kreves inn, er trukket fra skattekostnaden i
         // regnskapet, men er ikke en del av årets skatt (skattebetalingsforskriften § 10-4-1).
         // Kildeskatt trukket i utlandet på utbytte står også i skattekostnaden, og er heller
@@ -521,7 +523,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         let regnskapet = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| spor::les_regnskap(&md).ok());
         let ikke_krevd = regnskapet.as_ref().and_then(spor::skatt_ikke_krevd).unwrap_or(0);
         let kildeskatt = regnskapet.as_ref().and_then(spor::kildeskatt).unwrap_or(0);
-        let foert_aarets = foert + (ikke_krevd - kildeskatt) as f64 / 100.0;
+        let foert_aarets = foert - utsatt + (ikke_krevd - kildeskatt) as f64 / 100.0;
         let (beregnet, foert, foert_aarets) = (kr(beregnet), kr(foert), kr(foert_aarets));
         if kildeskatt != 0 && ikke_krevd == 0 {
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt og {kildeskatt} i kildeskatt trukket i utlandet.", beregnet, foert, kildeskatt = crate::regnskap::kr(kildeskatt)));
@@ -531,6 +533,11 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.", beregnet, foert, ikke_krevd = crate::regnskap::kr(ikke_krevd)));
         } else {
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}.", beregnet, foert));
+        }
+        if utsatt > 0.0 {
+            merknader.push(tr!("Av skattekostnaden er {utsatt} nedgang i utsatt skattefordel, som ikke skal betales.", utsatt = kr(utsatt)));
+        } else if utsatt < 0.0 {
+            merknader.push(tr!("Skattekostnaden er trukket ned med {utsatt} i økt utsatt skattefordel, som ikke er penger tilbake.", utsatt = kr(-utsatt)));
         }
         if foert_aarets != beregnet {
             merknader.push(tr!("Merk: ført skattekostnad er {foert}, mens beregningen gir {beregnet}. Kontroller tallet med regnskapsfører. Beregningen dekker ikke utsatt skatt.", foert, beregnet));

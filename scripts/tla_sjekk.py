@@ -45,6 +45,7 @@ ORE = 100  # modellen regner i øre
 # (GroupingCategory, GroupingCode) fra Skatteetatens kodeliste for
 # næringsspesifikasjonen, som SAF-T 1.30 og nyere krever på hver konto.
 KONTOER: dict[int, tuple[str, str, str]] = {
+    1070: ("Utsatt skattefordel", "balanseverdiForAnleggsmiddel", "1070"),
     1300: ("Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
     1320: ("Lån til foretak i samme konsern", "balanseverdiForAnleggsmiddel", "1320"),
     1330: ("Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
@@ -79,6 +80,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     8150: ("Rentekostnader", "finanskostnad", "8150"),
     8178: ("Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     8300: ("Skattekostnad", "skattekostnad", "8300"),
+    8320: ("Endring i utsatt skattefordel", "skattekostnad", "8321"),
     8920: ("Avsatt utbytte (disponering)", "resultatDisponeringForSAF-T", "8800"),
     8960: ("Overført annen egenkapital", "resultatDisponeringForSAF-T", "8800"),
 }
@@ -155,6 +157,8 @@ HVORFOR = {
     "renter_banklaan": "Det som er betalt på lånet i banken utover rentene og gebyrene, er "
                        "avdrag, og avdragene blir større enn lånet. Kontroller tallene mot "
                        "årsoppgaven fra banken.",
+    "utsatt_skattefordel": "Utsatt skattefordel 31.12 kan ikke være negativ. Utsatt skatt "
+                           "(gjeld) er utenfor det Ekorn kan føre.",
     "renter_paaloept": "De påløpte rentene kan ikke føres slik: uten lån i banken er ingenting "
                        "påløpt, og rentekostnaden for året blir ikke negativ. Kontroller tallet "
                        "mot årsoppgaven fra banken.",
@@ -172,8 +176,9 @@ HVORFOR = {
                  "i året) gir negativ fri egenkapital (aksjeloven § 8-1), eller netto "
                  "rentekostnader er over 5 millioner kroner, der rentefradraget kan "
                  "avskjæres (skatteloven § 6-41), eller det som er betalt på lånet i banken, "
-                 "er ikke fordelt på avdrag og renter («Lån i banken»). Avklar med "
-                 "regnskapsfører.",
+                 "er ikke fordelt på avdrag og renter («Lån i banken»), eller utsatt "
+                 "skattefordel er større enn 22 % av underskuddet til fremføring neste år "
+                 "(«Utsatt skattefordel»). Avklar med regnskapsfører.",
 }
 
 
@@ -263,6 +268,7 @@ RESULTATLINJER = {
     "aarsresultat": "årsresultat",
 }
 BALANSELINJER = {
+    "utsatt_skattefordel": "utsatt skattefordel",
     "aksjer_i_datterselskap": "aksjer i datterselskap",
     "investeringer_i_tilknyttet_selskap": "investeringer i tilknyttet selskap",
     "andre_aksjer": "andre aksjer",
@@ -317,6 +323,7 @@ def les_regnskap(sti: Path) -> dict:
         "ubetalte": finn_seksjon(tab, "ubetalte regninger"),
         "selskapslaan": finn_seksjon(tab, "lån fra selskap"),
         "banklaan": finn_seksjon(tab, "lån i banken"),
+        "skattefordel": finn_seksjon(tab, "utsatt skattefordel"),
         "fordringer": finn_seksjon(tab, "fordringer"),
         "utlaan": finn_seksjon(tab, "lån til selskap"),
         "boers": finn_seksjon(tab, "børsnoterte aksjer"),
@@ -514,6 +521,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "andreLaan": fjor["andre_langsiktige_laan"] or 0, "lev": fjor["leverandoergjeld"] or 0,
             "banklaan": fjor["gjeld_til_kredittinstitusjoner"] or 0,
             "paalopt": fjor["paaloepte_renter"] or 0,
+            "skattefordel": fjor["utsatt_skattefordel"] or 0,
             "skatt": fjor["betalbar_skatt"] or 0, "avsatt": fjor["avsatt_utbytte"] or 0,
             # Kostpris og nedskrivning 01.01 står under «Børsnoterte aksjer».
             "marked": tall(r["boers"], 1, "kostpris 01.01") or 0,
@@ -584,6 +592,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "laan": kr(a.get("laan_fra_aksjonaer")), "andreLaan": kr(a.get("andre_langsiktige_laan")),
             "banklaan": kr(a.get("gjeld_til_kredittinstitusjoner")),
             "paalopt": kr(a.get("paaloepte_renter")),
+            "skattefordel": kr(a.get("utsatt_skattefordel")),
             "lev": kr(a.get("leverandoergjeld")),
             "skatt": kr(a.get("betalbar_skatt")), "avsatt": kr(a.get("avsatt_utbytte")),
             "marked": sum(kr(p.get("kostpris")) for p in selskap.get("boersnoterte_aksjer") or []),
@@ -609,6 +618,15 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
                          "Regner med 0.")
         fremfoert = 0
     aap["fremfoert"] = fremfoert
+    # Ekorn fører bare utsatt skattefordel av underskudd til fremføring: høyst 22 % av det,
+    # rundet opp til hele kroner (som spor.rs).
+    tak = (22 * fremfoert + 9_999) // 10_000 * 100
+    if aap["skattefordel"] > tak:
+        raise Feil(f"Utsatt skattefordel 01.01 er {aap['skattefordel'] / ORE:g} kr, men 22 % av "
+                   f"underskuddet til fremføring ({fremfoert / ORE:g} kr) er {tak / ORE:g} kr. "
+                   "Ekorn fører bare utsatt skattefordel av underskudd til fremføring. Kommer "
+                   "den av andre forskjeller mellom regnskapet og skatten, er det utenfor det "
+                   "Ekorn kan føre.")
     return aap, merknader
 
 
@@ -820,6 +838,14 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Påløpte renter på lånet i banken 31.12.{aar}",
                           "bilag": f"Årsoppgaven fra banken for {aar}"})
+    # Utsatt skattefordel er ikke en banklinje. Det den står med 31.12, står under «Utsatt
+    # skattefordel», og endringen fra 01.01 er skattekostnad.
+    fordel = tall(r["skattefordel"], 1, "utsatt skattefordel 31.12")
+    if fordel is not None and fordel != (tall(r["skattefordel"], 1, "utsatt skattefordel 01.01") or 0):
+        hendelser.append({"type": "utsatt_skattefordel", "belop": fordel,
+                          "dato": f"{aar}-12-31",
+                          "beskrivelse": f"Utsatt skattefordel 31.12.{aar}",
+                          "bilag": f"Beregningen under «Utsatt skattefordel» i regnskapet for {aar}"})
     # Renter som er lagt til et lån selskapet har gitt, er ikke en banklinje. De står under
     # «Lån til selskap», én rad per forhold til låntakeren.
     for slag, kat, _, _ in UTLAANSSLAG:
@@ -929,6 +955,12 @@ def kildeskatt(r: dict) -> int | None:
     return tall(r["skatt"], 1, "kildeskatt på utbytte fra utlandet")
 
 
+def endring_utsatt(r: dict) -> int | None:
+    """Raden under «Skattemessig» for endringen i utsatt skattefordel: en nedgang står med
+    pluss, fordi den er skattekostnad."""
+    return tall(r["skatt"], 1, "endring i utsatt skattefordel")
+
+
 def rapportert(r: dict) -> dict[str, int]:
     """Tallene regnskap.md oppgir for året, i øre. Bare de som finnes."""
     ut: dict[str, int | None] = {}
@@ -943,6 +975,7 @@ def rapportert(r: dict) -> dict[str, int]:
     ut["underskudd_til_fremfoering_neste_aar"] = tall(s, 1, "underskudd til fremføring neste år")
     ut["skatt_ikke_krevd"] = skatt_ikke_krevd(r)
     ut["kildeskatt"] = kildeskatt(r)
+    ut["endring_utsatt_skatt"] = endring_utsatt(r)
     mot = tall(u, 1, "utbetalt i året mot den avsetningen")
     vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
     if vedtatt_betalt is not None:
@@ -970,6 +1003,8 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
          aap["andreLaan"]),
         ("Lån i banken 01.01", tall(r["banklaan"], 1, "lån i banken 01.01"), aap["banklaan"]),
         ("Påløpte renter 01.01", tall(r["banklaan"], 1, "påløpte renter 01.01"), aap["paalopt"]),
+        ("Utsatt skattefordel 01.01", tall(r["skattefordel"], 1, "utsatt skattefordel 01.01"),
+         aap["skattefordel"]),
         ("Utbytte til gode 01.01", tall(r["fordringer"], 1, "utbytte til gode 01.01"),
          aap["fordring"]),
         ("Salgssum til gode 01.01", tall(r["fordringer"], 1, "salgssum til gode 01.01"),
@@ -1023,13 +1058,25 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
     elif til_gode is not None and til_gode != i_balansen:
         avvik.append(f"«Utbytte til gode 31.12» er {kr(til_gode)}, men «Kortsiktige "
                      f"fordringer» i balansen er {kr(i_balansen)}.")
+    # Utsatt skattefordel: det som står under «Utsatt skattefordel», er det samme som i balansen.
+    fordel = tall(r["skattefordel"], 1, "utsatt skattefordel 31.12")
+    if fordel is not None and fordel != (tall(r["balanse"], 1, "utsatt skattefordel") or 0):
+        avvik.append(f"«Utsatt skattefordel 31.12» under Utsatt skattefordel er {kr(fordel)}, men "
+                     f"«Utsatt skattefordel» i balansen er "
+                     f"{kr(tall(r['balanse'], 1, 'utsatt skattefordel') or 0)}.")
     beregnet_skatt = tall(r["skatt"], 1, "beregnet skatt")
     skattekostnad = tall(r["resultat"], 1, "skattekostnad")
     ikke_krevd = skatt_ikke_krevd(r) or 0
     kilde = kildeskatt(r) or 0
+    utsatt = endring_utsatt(r) or 0
     if (beregnet_skatt is not None and skattekostnad is not None
-            and beregnet_skatt + kilde - ikke_krevd != skattekostnad):
-        if kilde:
+            and beregnet_skatt + kilde + utsatt - ikke_krevd != skattekostnad):
+        if utsatt:
+            avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) pluss kildeskatt ({kr(kilde)}) "
+                         f"og endringen i utsatt skattefordel ({kr(utsatt)}), minus skatt som "
+                         f"ikke kreves inn ({kr(ikke_krevd)}), skal være «Skattekostnad» "
+                         f"({kr(skattekostnad)}).")
+        elif kilde:
             avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) pluss kildeskatt ({kr(kilde)}) "
                          f"minus skatt som ikke kreves inn ({kr(ikke_krevd)}) skal være "
                          f"«Skattekostnad» ({kr(skattekostnad)}).")
@@ -1085,7 +1132,8 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n"
         "    VedtattHarDekning\n    UtdelingHarDekning\n"
         "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    KildeskattUnderUtbytte\n"
-        "    AvsluttetAarErDisponert\n    BanklaanFordeltVedAarsslutt\n    SporResultat\n",
+        "    AvsluttetAarErDisponert\n    BanklaanFordeltVedAarsslutt\n"
+        "    SkattefordelDekketAvUnderskudd\n    SporResultat\n",
         encoding="utf-8")
 
 
@@ -1369,6 +1417,8 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
         navn, kategori, kode = KONTOER[k]
         if k == 2050 and ub.get(k, 0) > 0:
             kode = "2080"  # negativ egenkapital (udekket tap)
+        if k == 8320 and ub.get(k, 0) < 0:
+            kode = "8322"  # økning i utsatt skattefordel trekker skattekostnaden ned
         if k == 2250:
             # Kortsiktig eller langsiktig etter vilkårene; «annen» gjeld når et selskap er
             # blant eierne (som saft.rs).
@@ -1533,6 +1583,7 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "underskudd_til_fremfoering_neste_aar": "Underskudd til fremføring neste år",
            "skatt_ikke_krevd": "Avsatt skatt for fjoråret som ikke kreves inn",
            "kildeskatt": "Kildeskatt på utbytte fra utlandet",
+           "endring_utsatt_skatt": "Endring i utsatt skattefordel",
            "utbytte_vedtatt_i_aaret": "Utbytte vedtatt i året (sum)",
            "utbytte_vedtatt_ubetalt": "Utbytte vedtatt i året, ikke betalt per 31.12",
            "utbytte_utbetalt": "Utbytte utbetalt i året (sum)"}

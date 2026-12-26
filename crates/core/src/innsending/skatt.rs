@@ -2,7 +2,8 @@
 //!
 //! Egen modul fordi tallene trengs flere steder som ikke skal kunne sprike:
 //! skattemeldingen, næringsspesifikasjonens permanente forskjeller og kontrollen av ført
-//! skattekostnad. Beregningen modellerer ikke utsatt skatt.
+//! skattekostnad. Beregningen modellerer ikke utsatt skatt: endringen i utsatt skattefordel er en
+//! del av skattekostnaden, og holdes utenfor sammen med den.
 
 use super::config::{Resultatregnskap, SkattemeldingKonfig};
 
