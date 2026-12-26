@@ -219,6 +219,25 @@ MCSkattefordelAapning == [bank |-> 90, datter |-> 0, tilknyttet |-> 0, andre |->
                           andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
                           avsatt |-> 0, fremfoert |-> 100]
 
+\* Kostnader uten fradrag (MCUtenFradrag.cfg). Kronen er 4, så 1 er en kvart krone og 2
+\* en halv: linja i resultatet og tillegget rundes hver for seg, og avrundingen treffes
+\* begge veier. En renteinntekt gir skatt, så kostnaden med fradrag senker den og
+\* kostnaden uten fradrag ikke.
+MCUtenFradragHendelser ==
+         [type : {"kostnad_uten_fradrag"}, belop : {1, 2, 10}]
+    \cup [type : {"driftskostnad"}, belop : {1, 2, 10}]
+    \cup [type : {"renteinntekt"}, belop : {40}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0, 2}, avsetning : {0}]
+
+MCUtenFradragAapning == [bank |-> 60, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+                         nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
+                         marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
+                         utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                         skattefordel |-> 0,
+                         aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 30, laan |-> 0,
+                         andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
+                         avsatt |-> 0, fremfoert |-> 0]
+
 MCInit == Init /\ steg = 0
 
 \* Grensene står først: TLC leser leddene i rekkefølge, og regner da ikke ut

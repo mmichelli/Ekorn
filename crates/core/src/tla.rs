@@ -57,11 +57,11 @@ pub fn tilstand(t: &Tilstand) -> String {
     let n = |v: i64| v.to_string();
     felt(&[
         ("bal", felt(&[("bank", n(b.bank)), ("datter", n(b.datter)), ("tilknyttet", n(b.tilknyttet)), ("andre", n(b.andre)), ("nedDatter", n(b.ned_datter)), ("nedTilknyttet", n(b.ned_tilknyttet)), ("nedAndre", n(b.ned_andre)), ("marked", n(b.marked)), ("markedNed", n(b.marked_ned)), ("megler", n(b.megler)), ("fordring", n(b.fordring)), ("salgssum", n(b.salgssum)), ("utlaanDatter", n(b.utlaan_datter)), ("utlaanTilknyttet", n(b.utlaan_tilknyttet)), ("utlaanAndre", n(b.utlaan_andre)), ("skattefordel", n(b.skattefordel)), ("aksjekapital", n(b.aksjekapital)), ("overkurs", n(b.overkurs)), ("annenEK", n(b.annen_ek)), ("laan", n(b.laan)), ("andreLaan", n(b.andre_laan)), ("banklaan", n(b.banklaan)), ("terminer", n(b.terminer)), ("paalopt", n(b.paalopt)), ("lev", n(b.lev)), ("skatt", n(b.skatt)), ("avsatt", n(b.avsatt))])),
-        ("res", felt(&[("drift", n(r.drift)), ("utbFritatt", n(r.utb_fritatt)), ("utbDatterSjablon", n(r.utb_datter_sjablon)), ("utbAndre", n(r.utb_andre)), ("fin", n(r.fin)), ("renteKonsern", n(r.rente_konsern)), ("rente", n(r.rente)), ("gevinst", n(r.gevinst)), ("tap", n(r.tap)), ("nedskrevet", n(r.nedskrevet)), ("reversert", n(r.reversert)), ("vedtatt", n(r.vedtatt)), ("vedtattUbetalt", n(r.vedtatt_ubetalt)), ("utbetalt", n(r.utbetalt)), ("ikkeKrevd", n(r.ikke_krevd)), ("kildeskatt", n(r.kildeskatt)), ("utsatt", n(r.utsatt)), ("forhoyet", n(r.forhoyet)), ("tilbakebetalt", n(r.tilbakebetalt))])),
+        ("res", felt(&[("drift", n(r.drift)), ("utenFradrag", n(r.uten_fradrag)), ("utbFritatt", n(r.utb_fritatt)), ("utbDatterSjablon", n(r.utb_datter_sjablon)), ("utbAndre", n(r.utb_andre)), ("fin", n(r.fin)), ("renteKonsern", n(r.rente_konsern)), ("rente", n(r.rente)), ("gevinst", n(r.gevinst)), ("tap", n(r.tap)), ("nedskrevet", n(r.nedskrevet)), ("reversert", n(r.reversert)), ("vedtatt", n(r.vedtatt)), ("vedtattUbetalt", n(r.vedtatt_ubetalt)), ("utbetalt", n(r.utbetalt)), ("ikkeKrevd", n(r.ikke_krevd)), ("kildeskatt", n(r.kildeskatt)), ("utsatt", n(r.utsatt)), ("forhoyet", n(r.forhoyet)), ("tilbakebetalt", n(r.tilbakebetalt))])),
         ("fremfoert", n(t.fremfoert)),
         ("friEKSist", n(t.fri_ek_sist)),
         ("skattIB", n(t.skatt_ib)),
-        ("fjor", felt(&[("drift", n(f.drift)), ("utbDatter", n(f.utb_datter)), ("utbAndre", n(f.utb_andre)), ("fin", n(f.fin)), ("renteKonsern", n(f.rente_konsern)), ("rente", n(f.rente)), ("gevinst", n(f.gevinst)), ("tap", n(f.tap)), ("nedskrevet", n(f.nedskrevet)), ("reversert", n(f.reversert)), ("sklUtbytte", n(f.skl_utbytte)), ("sklInntekt", n(f.skl_inntekt)), ("anvendt", n(f.anvendt)), ("skattekostnad", n(f.skattekostnad)), ("skattIkkeKrevd", n(f.skatt_ikke_krevd)), ("kildeskatt", n(f.kildeskatt)), ("utsatt", n(f.utsatt)), ("aarsresultat", n(f.aarsresultat)), ("vedtatt", n(f.vedtatt)), ("vedtattUbetalt", n(f.vedtatt_ubetalt)), ("utbetalt", n(f.utbetalt)), ("tilbakebetalt", n(f.tilbakebetalt)), ("avsetning", n(f.avsetning))])),
+        ("fjor", felt(&[("drift", n(f.drift)), ("utenFradrag", n(f.uten_fradrag)), ("utbDatter", n(f.utb_datter)), ("utbAndre", n(f.utb_andre)), ("fin", n(f.fin)), ("renteKonsern", n(f.rente_konsern)), ("rente", n(f.rente)), ("gevinst", n(f.gevinst)), ("tap", n(f.tap)), ("nedskrevet", n(f.nedskrevet)), ("reversert", n(f.reversert)), ("sklUtbytte", n(f.skl_utbytte)), ("sklInntekt", n(f.skl_inntekt)), ("anvendt", n(f.anvendt)), ("skattekostnad", n(f.skattekostnad)), ("skattIkkeKrevd", n(f.skatt_ikke_krevd)), ("kildeskatt", n(f.kildeskatt)), ("utsatt", n(f.utsatt)), ("aarsresultat", n(f.aarsresultat)), ("vedtatt", n(f.vedtatt)), ("vedtattUbetalt", n(f.vedtatt_ubetalt)), ("utbetalt", n(f.utbetalt)), ("tilbakebetalt", n(f.tilbakebetalt)), ("avsetning", n(f.avsetning))])),
         ("aarNr", n(t.aar_nr)),
         ("saldo", saldo(&t.saldo)),
         ("ub", saldo(&t.ub)),
@@ -112,7 +112,7 @@ impl Tilfeldig {
         use Hendelse::*;
         const ANDELER: [i64; 8] = [0, 1, 1999, 2000, 9000, 9001, 10_000, 10_001];
         let belop = self.belop();
-        match self.neste(49) {
+        match self.neste(50) {
             0 => InnskuddEier { belop },
             1 => NedbetalingLaan { belop },
             2 => UtbetalingAvsetning { belop },
@@ -160,6 +160,7 @@ impl Tilfeldig {
             43 => RenterBanklaan { belop },
             44 => RenterPaaloept { belop },
             // Oftest null eller et lite beløp, så året kan avsluttes, og av og til for mye.
+            47 => KostnadUtenFradrag { belop },
             45 | 46 => UtsattSkattefordel { belop: [0, 0, 33, 100_000, belop][self.neste(5) as usize] },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
         }

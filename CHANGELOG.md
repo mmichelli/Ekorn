@@ -389,6 +389,30 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Alt Ekorn skriver til Regnskapsregisteret kontrolleres nå i testene mot skjemaet tjenesten selv
   oppgir (`skjema/aarsregnskap/`): hvert felt, rekkefølgen og feltnumrene.
 
+### Kostnader uten fradrag
+
+- **Ny hendelse i bokføringsmodellen: en kostnad som ikke gir fradrag i skatten.** Tvangsmulkt,
+  forsinkelsesgebyr, tilleggsskatt, bøter og gaver er kostnader i regnskapet, men trekkes
+  normalt ikke fra i skattepliktig inntekt (skatteloven § 6-1). Før førte Ekorn dem som vanlige
+  kostnader med fradrag og merket linja, uten noe svar eieren kunne gi for å få det riktig. Nå
+  har en utbetaling svaret «En kostnad som ikke gir fradrag i skatten». Kostnaden står i andre
+  driftskostnader, på konto 7791, og er ikke med i fradraget: regnskapet viser den på en egen
+  rad under «Skattemessig», og skattemeldingen legger den til igjen som en permanent forskjell
+  (`ikkeFradragsberettigetKostnad`). Regelen står i `CLAUDE.md`, `bokforing`-skillen,
+  `tla/Ekorn.tla` (med egen modellsjekk, `MCUtenFradrag.cfg`) og `modell.rs`.
+- Ekorn avgjør ikke om en betaling gir fradrag. Tyder teksten på en betaling til det offentlige,
+  sier veiviseren hva de to svarene betyr, og et svar som vanlig kostnad blir fortsatt merket.
+  Renter på skatt er fortsatt utenfor det Ekorn fører.
+- `config.yaml` har en ny valgfri linje under `skattemelding`, `kostnader_uten_fradrag`.
+  `ekorn config` skriver den bare når året har en slik kostnad.
+- Bilaget er vedtaket, kravet eller kvitteringen.
+- En regning som er ubetalt 31.12, føres fortsatt alltid med fradrag. Ser den ut til å være til
+  det offentlige, merker Ekorn den, så du kan avklare med regnskapsfører om skattemeldingen må
+  rettes.
+- Et tallgrunnlag der `kostnader_uten_fradrag` er negativ eller større enn andre driftskostnader,
+  blir avvist før noe bygges. Det samme gjelder `utbytte_med_sjablon_fra_datterselskap` mot
+  utbyttet fra datterselskap og tilknyttet selskap.
+
 ### Utbytte fra flere eierposter
 
 - **Regel i bokføringsmodellen endret: et år kan ha utbytte både fra et datterselskap selskapet

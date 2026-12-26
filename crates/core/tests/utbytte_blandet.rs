@@ -158,3 +158,16 @@ fn utbytte_til_gode_fra_den_ene_og_betalt_utbytte_fra_den_andre() {
     let (r, konfig) = config::les_skattemelding(&config::les_raa(&yaml).unwrap()).unwrap();
     assert_eq!(skatt::beregn_skatt(&r.resultat, &konfig).skattepliktig_utbytte, 3_000.0, "{yaml}");
 }
+
+/// Det som får sjablonen er en del av utbyttet fra datterselskap og tilknyttet selskap. Et
+/// tallgrunnlag der det er mer enn utbyttet, eller negativt, blir avvist før noe bygges.
+#[test]
+fn tallgrunnlaget_kan_ikke_ha_mer_med_sjablon_enn_det_er_utbytte() {
+    let vv = foer(BANK, SVAR);
+    let yaml = d::config(md(&vv), SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(7_000_000), ..Default::default() }).unwrap();
+    for galt in ["1100001", "-1"] {
+        let endret = yaml.replace("utbytte_med_sjablon_fra_datterselskap: 100000", &format!("utbytte_med_sjablon_fra_datterselskap: {galt}"));
+        let feil = config::les_skattemelding(&config::les_raa(&endret).unwrap()).err().unwrap_or_else(|| panic!("{galt} ble godtatt"));
+        assert_eq!(feil.felt, "skattemelding.utbytte_med_sjablon_fra_datterselskap", "{}", feil.melding);
+    }
+}

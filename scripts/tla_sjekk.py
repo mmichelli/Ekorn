@@ -70,6 +70,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     2800: ("Avsatt utbytte", "kortsiktigGjeld", "2800"),
     2950: ("Påløpte renter", "kortsiktigGjeld", "2950"),
     7790: ("Andre driftskostnader", "annenDriftskostnad", "7700"),
+    7791: ("Andre driftskostnader uten fradrag", "annenDriftskostnad", "7700"),
     8000: ("Utbytte fra datterselskap og tilknyttet selskap", "finansinntekt", "8090"),
     8030: ("Renteinntekt fra foretak i samme konsern", "finansinntekt", "8030"),
     8050: ("Renteinntekter", "finansinntekt", "8050"),
@@ -95,7 +96,8 @@ AARSSLUTT_TEKST = [
 # Hvorfor modellen kan nekte en hendelse (vaktene i tla/Ekorn.tla).
 # Hendelsene som er en linje i bankeksporten. Resten føres i årsoppgjøret.
 BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
-                 "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad", "kjop",
+                 "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad",
+                 "kostnad_uten_fradrag", "kjop",
                  "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
                  "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
@@ -750,6 +752,8 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return krev(True, "renteinntekt")
     if "rentekostnad" in k:
         return krev(False, "debetrente")
+    if "driftskostnad" in k and "uten fradrag" in k:
+        return krev(False, "kostnad_uten_fradrag")
     if "driftskostnad" in k:
         return krev(False, "driftskostnad")
     raise Feil(f"«{beskrivelse}»: kjenner ikke klassifiseringen «{klass}». Bruk "
@@ -975,6 +979,7 @@ def rapportert(r: dict) -> dict[str, int]:
     ut["underskudd_til_fremfoering_neste_aar"] = tall(s, 1, "underskudd til fremføring neste år")
     ut["skatt_ikke_krevd"] = skatt_ikke_krevd(r)
     ut["kildeskatt"] = kildeskatt(r)
+    ut["kostnader_uten_fradrag"] = tall(s, 1, "driftskostnader uten fradrag")
     ut["endring_utsatt_skatt"] = endring_utsatt(r)
     mot = tall(u, 1, "utbetalt i året mot den avsetningen")
     vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
@@ -1583,6 +1588,7 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "underskudd_til_fremfoering_neste_aar": "Underskudd til fremføring neste år",
            "skatt_ikke_krevd": "Avsatt skatt for fjoråret som ikke kreves inn",
            "kildeskatt": "Kildeskatt på utbytte fra utlandet",
+           "kostnader_uten_fradrag": "Driftskostnader uten fradrag",
            "endring_utsatt_skatt": "Endring i utsatt skattefordel",
            "utbytte_vedtatt_i_aaret": "Utbytte vedtatt i året (sum)",
            "utbytte_vedtatt_ubetalt": "Utbytte vedtatt i året, ikke betalt per 31.12",

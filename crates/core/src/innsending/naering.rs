@@ -360,6 +360,11 @@ fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &Skattem
     if beregning.ikke_fradragsberettiget_tap_aksjer > 0.0 {
         tillegg.push(("regnskapsmessigTapVedRealisasjonAvFinansielleInstrumenter", beregning.ikke_fradragsberettiget_tap_aksjer));
     }
+    // Tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bøter og gaver: kostnad i regnskapet,
+    // uten fradrag i inntekten.
+    if beregning.kostnader_uten_fradrag > 0.0 {
+        tillegg.push(("ikkeFradragsberettigetKostnad", beregning.kostnader_uten_fradrag));
+    }
     // Børsnoterte aksjer skrevet ned til markedsverdi: nedskrivningen gir ikke fradrag, og
     // reverseringen er ikke inntekt. Gevinst og tap er fritatt (§ 2-38), så forskjellen snur aldri.
     if res.nedskrivning_av_finansielle_eiendeler > 0.0 {

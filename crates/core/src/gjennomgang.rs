@@ -205,12 +205,14 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Mottatt utbytte", kroner("utbytte_fra_datterselskap") + kroner("utbytte_fra_andre_aksjer")),
                 ("Skattepliktig del av utbyttet (3 %, 0 ved eierandel over 90 %)", tall("skattepliktig_utbytte")),
                 ("Renteinntekter (fullt skattepliktige)", kroner("andre_finansinntekter") + kroner("renteinntekt_fra_foretak_i_samme_konsern")),
-                ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") + kroner("rentekostnader")),
+                ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") - kroner("kostnader_uten_fradrag") + kroner("rentekostnader")),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
                 ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd") - tall("kildeskatt") - tall("endring_utsatt_skatt")),
             ]
             .into_iter()
+            // Driftskostnader som ikke gir fradrag, står i resultatet og er ikke med i fradraget over.
+            .chain((tall("kostnader_uten_fradrag") != 0).then(|| ("Driftskostnader uten fradrag (tvangsmulkt, gebyr, gave), holdt utenfor", tall("kostnader_uten_fradrag"))))
             // Fjorårets skatt under 100 kr som ikke kreves inn, går ut mot skattekostnaden.
             .chain((tall("skatt_ikke_krevd") != 0).then(|| ("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd"))))
             // Kildeskatt trukket i utlandet på utbytte kommer i tillegg til den norske skatten.

@@ -1794,3 +1794,6 @@ en: "Beregnet skatt" ({beregnet}) plus the withholding tax ({kildeskatt}) and th
 
 nb: «Utsatt skattefordel 31.12» under Utsatt skattefordel er {oppgitt}, men «Utsatt skattefordel» i balansen er {i_balansen}.
 en: "Utsatt skattefordel 31.12" under Utsatt skattefordel is {oppgitt}, but "Utsatt skattefordel" in the balance sheet is {i_balansen}.
+
+nb: {felt} er {del}, men må være mellom 0 og {linje} ({hele}): beløpet er en del av den linja.
+en: {felt} is {del}, but must be between 0 and {linje} ({hele}): the amount is a part of that line.

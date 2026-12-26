@@ -1221,3 +1221,34 @@ fn kapitalforhoyelse_uten_aksjekapital_nektes() {
     }
     assert!(t.utfoer(&H::Kapitalforhoyelse { belop: 100, overkurs: 99 }).is_some());
 }
+
+/// En kostnad uten fradrag står i resultatet som andre driftskostnader, på sin egen konto, og
+/// holdes utenfor skattepliktig inntekt.
+#[test]
+fn kostnad_uten_fradrag_gir_ikke_fradrag() {
+    let t = kjor(&[H::Renteinntekt { belop: 100_000 }, H::Driftskostnad { belop: 10_000 }, H::KostnadUtenFradrag { belop: 30_000 }]);
+    assert_eq!((t.saldo[&7790], t.saldo[&7791], t.saldo[&1920]), (10_000, 30_000, 4_500_000 + 100_000 - 40_000));
+    assert!(t.utfoer(&H::KostnadUtenFradrag { belop: 0 }).is_none());
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    // Renter på 1 000 kr minus kostnaden med fradrag på 100 kr er 900 kr, og 22 % er 198 kr.
+    assert_eq!((tall(&slutt, "andre_driftskostnader"), tall(&slutt, "kostnader_uten_fradrag")), (40_000, 30_000));
+    assert_eq!((tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), tall(&slutt, "skattekostnad")), (90_000, 19_800));
+    assert_eq!(tall(&slutt, "aarsresultat"), 100_000 - 40_000 - 19_800);
+}
+
+/// Uten annen inntekt gir kostnaden uten fradrag heller ikke underskudd til fremføring.
+#[test]
+fn kostnad_uten_fradrag_gir_ikke_underskudd_til_fremfoering() {
+    let slutt = steg(&kjor(&[H::Driftskostnad { belop: 10_000 }, H::KostnadUtenFradrag { belop: 30_000 }]), H::Aarsslutt { ubetalt: 5_000, avsetning: 0 });
+    assert_eq!((tall(&slutt, "andre_driftskostnader"), tall(&slutt, "underskudd_til_fremfoering_neste_aar")), (45_000, 15_000));
+}
+
+/// Fradraget er driftskostnadene i hele kroner minus det som ikke gir fradrag i hele kroner,
+/// slik skattemeldingen regner: linja i resultatet, og så tillegget for det uten fradrag.
+#[test]
+fn oere_i_kostnad_uten_fradrag_regnes_som_i_skattemeldingen() {
+    let t = kjor(&[H::Renteinntekt { belop: 100_000 }, H::Driftskostnad { belop: 10_050 }, H::KostnadUtenFradrag { belop: 50 }]);
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    // Driftskostnadene er 101,00 kr. 0,50 kr uten fradrag er 0 kr i skattemeldingen, så fradraget er 101 kr.
+    assert_eq!(tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), 100_000 - 10_100);
+}
