@@ -40,7 +40,7 @@ Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre re
 
 ## Hvem passer det for?
 
-**Passive holdingselskaper**: selskaper som eier aksjer i andre selskaper og ellers bare har bankkostnader og bankrenter, og eventuelt mottar og deler ut utbytte. Har selskapet ansatte, salg, mva, lån i banken eller lån til eier, er det utenfor det Ekorn gjør, og appen sier fra.
+**Passive holdingselskaper**: selskaper som eier aksjer i andre selskaper og ellers bare har bankkostnader og bankrenter, og eventuelt mottar og deler ut utbytte. Selskapet kan også ha børsnoterte aksjer og andeler i norske aksjefond hos en megler, et nedbetalingslån i banken og lån til eller fra et annet selskap. Har det ansatte, salg, mva, kassekreditt eller lån til eier, er det utenfor det Ekorn gjør, og appen sier fra.
 
 !!! warning "Ekorn er ikke en regnskapsfører"
     Ekorn er et hjelpeverktøy. Det appen lager må kontrolleres før innsending, og en regnskapsfører bør se over det første året. Les [Ansvar](ansvar.md).

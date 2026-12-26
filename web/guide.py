@@ -28,21 +28,31 @@ def box(title, items, cls=""):
 
 
 MODEL = [
-    ("Penger inn fra eier", "Lån fra aksjonær, altså gjeld, når teksten i banken sier lån eller du bekrefter det: da skylder selskapet deg pengene. Ellers spør appen om det var lån eller egenkapital. En kapitalforhøyelse eller en tilleggsinnbetaling fører den ikke, og da stopper året"),
+    ("Penger inn fra eier", "Lån fra aksjonær, altså gjeld, når teksten i banken sier lån eller du bekrefter det: da skylder selskapet deg pengene. Ellers spør appen om det var lån eller egenkapital. Annet innskudd av egenkapital enn et aksjeinnskudd ved en kapitalforhøyelse, for eksempel en tilleggsinnbetaling, fører den ikke, og da stopper året"),
+    ("Aksjeinnskudd ved en kapitalforhøyelse", "Aksjekapital og overkurs, altså innskutt egenkapital, når aksjonærene har betalt inn penger for nye aksjer og forhøyelsen er registrert i Foretaksregisteret i året. Det er verken inntekt eller lån"),
+    ("Utbytte en eierpost har vedtatt, men ikke betalt 31.12 (står ikke i banken)", "Finansinntekt i året utbyttet ble vedtatt, med en fordring som motpost. Når pengene kommer året etter, er det ikke en ny inntekt"),
     ("Utbytte mottatt fra en eierpost (en aksjepost selskapet eier)", "Finansinntekt. Ved en eierandel på 20 % eller mer føres det som utbytte fra datterselskap, ellers som utbytte fra andre aksjer"),
     ("Penger ut til eier, opp til det avsatte utbyttet som ennå ikke er betalt", "Reduserer det avsatte utbyttet, som er gjeld, og rører ikke egenkapitalen. Har selskapet også lån fra aksjonær, blir du spurt om utbetalingen var utbytte eller nedbetaling av lånet"),
     ("Penger ut til eier som du bekrefter er nedbetaling, opp til det selskapet fortsatt skylder deg", "Reduserer lånet fra aksjonær, som er gjeld, og rører ikke egenkapitalen"),
+    ("Penger ut til eier som tilbakebetaling av innbetalt overkurs", "Reduserer overkursen når generalforsamlingen har vedtatt tilbakebetalingen. Det er ikke utbytte, og det rører verken resultatet eller annen egenkapital"),
     ("Penger ut til eier utover dette", "Appen spør hva det var: nedbetaling av lån fra aksjonær, utbytte vedtatt i løpet av året, lån til aksjonær eller tilbakebetaling av kapital"),
     ("Utbytte for regnskapsåret, som styret foreslår (står ikke i banken)", "Avsatt utbytte, en kortsiktig gjeld. Det reduserer egenkapitalen i det året utbyttet gjelder"),
     ("Renteinntekt fra banken", "Annen finansinntekt. Den er fullt skattepliktig, og fritaksmetoden gjelder ikke for den"),
     ("Renter banken belaster kontoen (debetrenter)", "Rentekostnad"),
-    ("Renter på lån i banken, renter til eier eller renter til Skatteetaten", "Appen spør deg hva det var. Et lån i banken er utenfor modellen"),
+    ("Lån fra et annet selskap", "Andre langsiktige lån, som er gjeld. Nedbetalinger reduserer lånet, og rentene er rentekostnader, enten de er betalt fra kontoen eller lagt til lånet"),
+    ("Lån selskapet gir et annet selskap", "En fordring, og ikke en kostnad. Nedbetalinger reduserer fordringen, og rentene er finansinntekt som er fullt skattepliktig. Lån til deg eller dine nærmeste fører appen ikke"),
+    ("Lån i banken med nedbetalingsplan", "Gjeld til kredittinstitusjoner. Det selskapet betaler på lånet, fordeles ved årets slutt etter bankens årsoppgave: avdragene reduserer gjelden, og rentene og gebyrene er rentekostnader"),
+    ("Renter til eier eller renter til Skatteetaten", "Appen spør deg hva det var"),
     ("Alle andre utbetalinger", "Driftskostnad. Går betalingen til det offentlige, som skatt, gebyr eller mulkt, blir den merket, fordi den ikke alltid gir fradrag"),
-    ("Kontoen står i minus 31.12", "Appen stopper året. Gjeld til banken er utenfor modellen"),
+    ("Kontoen står i minus 31.12", "Appen stopper året. Kassekreditt og overtrekk er utenfor modellen"),
     ("Kjøp av eierpost", "Finansielt anleggsmiddel, ført til kostpris. Med kontroll (over 50 % av stemmene) er det aksjer i datterselskap, med betydelig innflytelse (normalt 20 % av stemmene eller mer) investeringer i tilknyttet selskap, og ellers andre aksjer"),
+    ("Børsnoterte aksjer og andeler i norske aksjefond på en konto hos megler", "Føres fra fila med årets bevegelser hos megleren. Pengene der er et innskudd, og aksjene står til den laveste av kostpris og markedsverdi 31.12"),
+    ("Aksjer som har falt i verdi, når fallet ikke ventes å gå over (står ikke i banken)", "Nedskrivning, en finanskostnad som ikke endrer skattepliktig inntekt. Er grunnen borte et senere år, føres nedskrivningen tilbake, høyst opp til kostprisen"),
     ("Salg av eierpost", "Kostprisen tas ut av balansen. Forskjellen mellom kostprisen og salgssummen er gevinst eller tap ved realisasjon av aksjer, og føres som en finanspost"),
+    ("Salg av eierpost der kjøperen ikke har betalt alt 31.12", "Salget føres i året aksjene gikk over til kjøperen, og det kjøperen skylder, står som en fordring. Når pengene kommer, er det ikke en ny gevinst"),
     ("Betaling av skatt til Skatteetaten", "Reduserer betalbar skatt, som er gjeld. Betalingen er ikke en kostnad"),
     ("Fjorårets skatt som ikke kreves inn fordi skatteoppgjøret viser under 100 kr (står ikke i banken)", "Den betalbare skatten føres ut mot årets skattekostnad, som blir like mye lavere. Var skatten 100 kr eller mer, eller krevde Skatteetaten et annet beløp, spør appen deg"),
+    ("Utsatt skattefordel som sto i balansen fra før (står ikke i banken)", "Du velger ved årets slutt om den skal følge underskuddet til fremføring, stå som den er eller føres ut av balansen. Endringen er skattekostnad, uten at noe betales"),
     ("Regning for året som ikke var betalt 31.12 (står ikke i banken)", "Driftskostnad i året, med leverandørgjeld som motpost. Når regningen betales året etter, er det ikke en ny kostnad"),
 ]
 
@@ -218,7 +228,7 @@ chapter("datterselskap-eller-andre-aksjer", "Aksjene selskapet eier",
          "Lar deg overstyre når stemmene ikke følger eierandelen, eller når kontrollen følger av en avtale.",
          "Spør ved årets slutt om selskapet eier, eller har eid i året, aksjer i et utenlandsk selskap, og stopper året når svaret er ja.",
          "Ber om avtalen eller sluttseddelen som bilag ved kjøp og salg."],
-        ["Kontroll eller betydelig innflytelse som følger av en avtale, eller av stemmerett som ikke følger eierandelen.", "Nedskrivning av en aksjepost som har falt varig i verdi. Det fører ikke appen.", "Utenlandske aksjeposter."],
+        ["Kontroll eller betydelig innflytelse som følger av en avtale, eller av stemmerett som ikke følger eierandelen.", "Om en aksjepost har falt varig i verdi, og hva den da er verdt. Appen fører nedskrivningen når du oppgir verdien, men vurderingen er din.", "Utenlandske aksjeposter."],
         [("asl", "1-3", "konsern og bestemmende innflytelse"), ("rskl", "1-3", "konsern etter regnskapsloven"), ("rskl", "1-4", "tilknyttet selskap"), ("rskl", "3-2", "små konsern kan unnlate konsernregnskap"),
          ("rskl", "6-1", "linjene i resultatregnskapet"), ("sktl", "10-4", "mer enn ni tideler"), ("sktl", "2-38", "fritaksmetoden")])
 
@@ -258,7 +268,7 @@ chapter("lan-fra-eier", "Når du låner selskapet penger",
         "Har du satt penger inn i selskapet, skylder selskapet deg dem. Det er den enkleste posten i hele regnskapet så lenge du holder den adskilt fra utbyttet, og her ser du hvordan.",
         f"""<h2>Når du setter inn penger</h2>
 <p>En innbetaling fra deg føres som <strong>lån fra aksjonær</strong>, en gjeldspost. Den er verken inntekt for selskapet eller egenkapital. Skriv en kort låneavtale med beløp, dato, om lånet skal ha rente, og når det skal betales tilbake.</p>
-<p>Alternativet er en kapitalforhøyelse, der det er aksjekapitalen som øker, og ikke gjelden. Den krever vedtak i generalforsamlingen og registrering i Foretaksregisteret, og den er utenfor det {NAME} fører.</p>
+<p>Alternativet er en kapitalforhøyelse, der det er aksjekapitalen som øker, og ikke gjelden. Den krever vedtak i generalforsamlingen og registrering i Foretaksregisteret. {NAME} fører aksjeinnskuddet når aksjonærene har betalt inn penger for nye aksjer og forhøyelsen er registrert i året.</p>
 <h2>Når selskapet betaler deg tilbake</h2>
 <p>En nedbetaling reduserer gjelden. Den påvirker verken resultatet eller egenkapitalen, og den er ikke inntekt for deg. Du kan ikke betale tilbake mer enn selskapet skylder deg.</p>
 <p>Det blir vanskelig når selskapet <em>også</em> har avsatt utbytte til deg, for da kan en utbetaling være to ting. Utbytte er skattepliktig for deg og skal med i aksjonærregisteroppgaven. En nedbetaling av lån er ingen av delene. Bare du vet hva utbetalingen var, og det bør du bestemme før du overfører pengene, ikke etterpå.</p>

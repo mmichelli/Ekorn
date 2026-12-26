@@ -22,21 +22,31 @@ def c(slug, text):
 
 
 MODEL_EN = [
-    ("Money in from the owner", "A shareholder loan (lån fra aksjonær), which is a liability, when the text at the bank says loan or you confirm it: the company then owes you the money. Otherwise the app asks whether it was a loan or equity. It does not book a capital increase or a further contribution of capital (tilleggsinnbetaling), and the year stops there"),
+    ("Money in from the owner", "A shareholder loan (lån fra aksjonær), which is a liability, when the text at the bank says loan or you confirm it: the company then owes you the money. Otherwise the app asks whether it was a loan or equity. A contribution of equity other than money paid in for new shares in a capital increase, a further contribution of capital (tilleggsinnbetaling) for example, it does not book, and the year stops there"),
+    ("Money paid in for new shares in a capital increase", "Share capital and share premium (overkurs), that is, paid-in equity, once the shareholders have paid in money for new shares and the increase has been registered in the Register of Business Enterprises (Foretaksregisteret) in the year. It is neither income nor a loan"),
+    ("A dividend that a shareholding has declared but not paid by 31 December (not in the bank)", "Financial income in the year the dividend was declared, with a receivable as the other side of the entry. When the money arrives the year after, it is not new income"),
     ("A dividend received from a shareholding (a block of shares the company owns)", "Finance income. With an ownership share of 20 % or more it is booked as a dividend from a subsidiary, and otherwise as a dividend from other shares"),
     ("Money out to the owner, up to the dividend payable that has not yet been paid", "Reduces the dividend payable (avsatt utbytte), which is a liability, and leaves equity untouched. If the company also has a shareholder loan, you are asked whether the payment was a dividend or a repayment of the loan"),
     ("Money out to the owner that you confirm is a repayment, up to what the company still owes you", "Reduces the shareholder loan, which is a liability, and leaves equity untouched"),
+    ("Money out to the owner as repayment of paid-in share premium", "Reduces the share premium once the general meeting has decided the repayment. It is not a dividend, and it touches neither the result nor other equity"),
     ("Money out to the owner beyond this", "The app asks what it was: a repayment of a shareholder loan, a dividend decided during the year, a loan to a shareholder or a repayment of capital"),
     ("The dividend for the financial year, which the board proposes (not in the bank)", "Dividend payable, a current liability. It reduces equity in the year the dividend relates to"),
     ("Interest income from the bank", "Other finance income. It is fully taxable, and the participation exemption (fritaksmetoden) does not apply to it"),
     ("Interest the bank charges to the account (debit interest)", "Interest expense"),
-    ("Interest on a bank loan, interest to the owner or interest to Skatteetaten", "The app asks you what it was. A bank loan is outside the model"),
+    ("A loan from another company", "Other long-term loans (andre langsiktige lån), which are a liability. Repayments reduce the loan, and the interest is an interest expense, whether it is paid from the account or added to the loan"),
+    ("A loan the company gives to another company", "A receivable, not an expense. Repayments reduce the receivable, and the interest is financial income that is fully taxable. The app does not book a loan to you or to those close to you"),
+    ("A bank loan repaid in instalments", "Debt to credit institutions (gjeld til kredittinstitusjoner). What the company pays on the loan is divided at the end of the year according to the bank’s annual statement: the instalments reduce the debt, and the interest and fees are interest expenses"),
+    ("Interest to the owner or interest to Skatteetaten", "The app asks you what it was"),
     ("All other payments", "Operating expense. If the payment goes to the public authorities, as a tax, a fee or a fine, it is marked, because it is not always deductible"),
-    ("The account is overdrawn on 31 December", "The app stops the year. Debt to the bank is outside the model"),
+    ("The account is overdrawn on 31 December", "The app stops the year. An overdraft facility and an overdrawn account are outside the model"),
     ("Purchase of a shareholding", "A financial fixed asset, booked at cost. With control (more than 50 % of the votes) it is shares in a subsidiary, with significant influence (normally 20 % of the votes or more) an investment in an associate, and otherwise other shares"),
+    ("Listed shares and units in Norwegian equity funds held in an account with a broker", "Booked from the file of the year’s movements at the broker. The money there is a deposit, and the shares stand at the lower of cost and market value on 31 December"),
+    ("Shares that have fallen in value, when the fall is not expected to pass (not in the bank)", "A write-down, a financial expense that does not change taxable income. If the reason has gone in a later year, the write-down is reversed, at most up to cost"),
     ("Sale of a shareholding", "The cost price comes out of the balance sheet. The difference between the cost price and the sale price is a gain or loss on the realisation of shares, and is booked as a finance item"),
+    ("Sale of a shareholding where the buyer has not paid everything by 31 December", "The sale is booked in the year the shares passed to the buyer, and what the buyer owes stands as a receivable. When the money arrives, it is not a new gain"),
     ("Payment of tax to Skatteetaten", "Reduces tax payable (betalbar skatt), which is a liability. The payment is not an expense"),
     ("Last year’s tax that is not collected because the tax settlement (skatteoppgjøret) shows less than 100 kr (not in the bank)", "The tax payable is written off against this year’s tax expense, which is lower by the same amount. If the tax was 100 kr or more, or if Skatteetaten claimed a different amount, the app asks you"),
+    ("A deferred tax asset (utsatt skattefordel) that was already in the balance sheet (not in the bank)", "At the end of the year you choose whether it should follow the loss carried forward, stay as it is or be taken out of the balance sheet. The change is a tax expense, and nothing is paid"),
     ("A bill for the year that was unpaid on 31 December (not in the bank)", "An operating expense in the year, with accounts payable (leverandørgjeld) as the other side of the entry. When the bill is paid the following year, that is not a new expense"),
 ]
 
@@ -208,7 +218,7 @@ chapter("datterselskap-eller-andre-aksjer", "The shares the company owns",
          "Lets you override it when the votes do not follow the ownership share, or when control follows from an agreement.",
          "Asks at the end of the year whether the company owns, or has owned during the year, shares in a foreign company, and stops the year when the answer is yes.",
          "Asks for the agreement or the contract note as a supporting document when shares are bought or sold."],
-        ["Control or significant influence that follows from an agreement, or from voting rights that do not follow the ownership share.", "Writing down a shareholding that has fallen permanently in value. The app does not book that.", "Foreign shareholdings."],
+        ["Control or significant influence that follows from an agreement, or from voting rights that do not follow the ownership share.", "Whether a shareholding has fallen permanently in value, and what it is then worth. The app books the write-down once you give the value, but the judgment is yours.", "Foreign shareholdings."],
         [("asl", "1-3", "groups and controlling influence"), ("rskl", "1-3", "groups under the Accounting Act"), ("rskl", "1-4", "associates"), ("rskl", "3-2", "small groups may choose not to prepare group accounts"),
          ("rskl", "6-1", "the lines of the income statement"), ("sktl", "10-4", "more than nine tenths"), ("sktl", "2-38", "the participation exemption")])
 
@@ -248,7 +258,7 @@ chapter("lan-fra-eier", "When you lend the company money",
         "If you have put money into the company, the company owes it to you. It is the simplest item in the whole of the accounts as long as you keep it apart from the dividend, and this is how.",
         f"""<h2>When you put money in</h2>
 <p>A payment in from you is booked as a <strong>shareholder loan</strong> (lån fra aksjonær), a liability. It is neither income for the company nor equity. Write a short loan agreement giving the amount, the date, whether the loan bears interest, and when it is to be repaid.</p>
-<p>The alternative is a capital increase, in which it is the share capital that rises, not the debt. That requires a resolution of the general meeting and registration in the Register of Business Enterprises (Foretaksregisteret), and it is outside what {NAME} books.</p>
+<p>The alternative is a capital increase, in which it is the share capital that rises, not the debt. That requires a resolution of the general meeting and registration in the Register of Business Enterprises (Foretaksregisteret). {NAME} books the money paid in once the shareholders have paid for new shares and the increase has been registered in the year.</p>
 <h2>When the company pays you back</h2>
 <p>A repayment reduces the debt. It affects neither the result nor equity, and it is not income for you. You cannot repay more than the company owes you.</p>
 <p>It becomes difficult when the company has <em>also</em> provided for a dividend to you, because then a payment can be two things. A dividend is taxable for you and goes into the shareholder register return (aksjonærregisteroppgaven). A repayment of a loan is neither. Only you know what the payment was, and you should decide that before you transfer the money, not afterwards.</p>
