@@ -362,8 +362,8 @@ chapter("skatt-og-underskudd", "Tax, and losses from earlier years",
 <p>If the taxable income is positive, the tax expense must stand on a line of its own in the income statement, after the result before tax and before the result for the year (regnskapsloven, the Accounting Act, § 6-1). In the balance sheet it stands as <strong>tax payable</strong> (betalbar skatt) on 31 December. When the tax is paid the following year, the payment settles the liability and is not a new expense.</p>
 <h2>Why the accounts and the tax return show different figures</h2>
 <p>A dividend the company receives is income in full in the accounts, but only three per cent of it (or nothing) in the tax return. A gain on the sale of shares appears in the result, but not in the tax base. The tax return explains the difference.</p>
-<h2>Expenses that may not be deductible</h2>
-<p>{NAME} deducts all operating expenses. Payments to the public authorities, such as late-filing fees and coercive fines, are not always deductible. Payments like these are marked, and whether they are deductible is a question for your accountant.</p>
+<h2>Expenses that are not deductible</h2>
+<p>Late-filing fees, coercive fines, additional tax, fines and gifts are expenses in the accounts, but as a rule they are not deductible for tax. If you tell the wizard that a payment is one of these, it stays in the profit and loss account and the tax return adds it back, so that it does not lower the tax. {NAME} does not decide this for you: a payment to a public body that is recorded as an ordinary expense is marked, and whether it is deductible is a question for your accountant.</p>
 <h2>The value of the shares</h2>
 <p>The tax return must also include the tax value (formuesverdi) of the shares the company owns, which is their value for tax purposes. It is in the shareholder statement (aksjeoppgaven, RF-1088) from Skatteetaten, and cannot be worked out from the bank.</p>""",
         ["Asks about losses carried forward in the first year, and carries them on from year to year.",

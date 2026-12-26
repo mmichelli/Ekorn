@@ -372,8 +372,8 @@ chapter("skatt-og-underskudd", "Skatten, og underskudd fra tidligere år",
 <p>Blir den skattepliktige inntekten positiv, skal skattekostnaden stå på en egen linje i resultatregnskapet, etter resultat før skattekostnad og før årsresultatet (regnskapsloven § 6-1). I balansen står den som <strong>betalbar skatt</strong> per 31.12. Når skatten betales året etter, gjør betalingen opp gjelden og er ikke en ny kostnad.</p>
 <h2>Hvorfor regnskapet og skattemeldingen viser ulike tall</h2>
 <p>Utbytte selskapet mottar, er hele inntekten i regnskapet, men bare tre prosent av det (eller null) i skattemeldingen. Gevinst ved salg av aksjer står i resultatet, men ikke i skattegrunnlaget. Skattemeldingen forklarer forskjellen.</p>
-<h2>Kostnader som kanskje ikke gir fradrag</h2>
-<p>{NAME} trekker fra alle driftskostnader. Betalinger til det offentlige, som forsinkelsesgebyr og tvangsmulkt, gir ikke alltid fradrag. Slike betalinger blir merket, og om de gir fradrag, er et spørsmål for regnskapsføreren.</p>
+<h2>Kostnader som ikke gir fradrag</h2>
+<p>Forsinkelsesgebyr, tvangsmulkt, tilleggsskatt, bøter og gaver er kostnader i regnskapet, men gir normalt ikke fradrag i skatten. Svarer du i veiviseren at en betaling er en slik kostnad, står den i resultatet, og skattemeldingen legger den til igjen, så skatten ikke blir lavere av den. {NAME} avgjør det ikke for deg: en betaling til det offentlige som er ført som en vanlig kostnad, blir merket, og om den gir fradrag, er et spørsmål for regnskapsføreren.</p>
 <h2>Verdien av aksjene</h2>
 <p>Skattemeldingen skal også ha med formuesverdien av aksjene selskapet eier, altså deres skattemessige verdi. Den står i aksjeoppgaven (RF-1088) fra Skatteetaten, og kan ikke regnes ut fra banken.</p>""",
         ["Spør om fremførbart underskudd det første året, og fører det videre fra år til år.",
