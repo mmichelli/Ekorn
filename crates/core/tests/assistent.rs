@@ -13,13 +13,14 @@ mod felles;
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 
-const SVAR: [(&str, &[(&str, &str)]); 10] = [
+const SVAR: [(&str, &[(&str, &str)]); 11] = [
     ("ingen", &[]),
     ("tall", &[("andre_driftskostnader", "100")]),
     ("stemmer", &[]),
     ("laan_inn", &[]),
     ("vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]),
     ("nei", &[]),
+    ("ja", &[]),
     ("langsiktig", &[]),
     ("oppgi", &[("belop", "67413")]),
     ("ingen", &[]),
@@ -51,11 +52,11 @@ fn et_svar_fra_assistenten_er_et_forslag_til_eieren_har_bekreftet_det() {
         svar(rot, valg, felt, n >= 3);
     }
     let yaml = fs::read_to_string(rot.join("2025/svar.yaml")).unwrap();
-    assert_eq!(yaml.matches("kilde: \"assistent\"").count(), 7, "{yaml}");
+    assert_eq!(yaml.matches("kilde: \"assistent\"").count(), 8, "{yaml}");
     let ubekreftede = kjerne::ubekreftede(rot, 2025);
-    assert_eq!(ubekreftede.len(), 7);
+    assert_eq!(ubekreftede.len(), 8);
     let vv = kjerne::veiviser_naa(rot, 2025).unwrap();
-    assert_eq!(vv.assistent.len(), 7);
+    assert_eq!(vv.assistent.len(), 8);
     assert!(vv.ferdige.iter().filter(|f| !f.automatisk).take(3).all(|f| !vv.assistent.contains(&f.id)), "eierens egne svar er eierens");
 
     // Ikke skrevet før eieren har bekreftet.
@@ -67,10 +68,10 @@ fn et_svar_fra_assistenten_er_et_forslag_til_eieren_har_bekreftet_det() {
     let id = ubekreftede.last().unwrap().id.clone();
     kjerne::veiviser_angre(rot, 2025, Some(&id)).unwrap();
     svar(rot, "ingen", &[], false);
-    assert_eq!(kjerne::ubekreftede(rot, 2025).len(), 6);
+    assert_eq!(kjerne::ubekreftede(rot, 2025).len(), 7);
 
     // Eieren bekrefter resten: da er de eierens, og året skrives.
-    assert_eq!(kjerne::bekreft_svar(rot, 2025, &kjerne::svaravtrykk(rot, 2025).unwrap()).unwrap(), 6);
+    assert_eq!(kjerne::bekreft_svar(rot, 2025, &kjerne::svaravtrykk(rot, 2025).unwrap()).unwrap(), 7);
     assert!(kjerne::ubekreftede(rot, 2025).is_empty());
     assert!(!fs::read_to_string(rot.join("2025/svar.yaml")).unwrap().contains("kilde"));
     assert!(kjerne::veiviser_skriv(rot, 2025, false, "2026-02-01").unwrap().avvik.is_empty());

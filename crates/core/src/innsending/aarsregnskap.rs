@@ -154,11 +154,11 @@ fn resultat_xml(l: &mut Linjer, r: &Resultatregnskap, f: &Resultatregnskap) -> S
         ]),
         flere(&[
             l.linje("annenFinansinntekt", r.gevinst_ved_realisasjon_av_aksjer, "Gevinst ved realisasjon av aksjer", "29006", "152", "7032", f.gevinst_ved_realisasjon_av_aksjer),
-            l.linje("annenFinansinntekt", r.reversering_av_nedskrivning, "Reversering av nedskrivning av markedsbaserte aksjer", "29006", "152", "7032", f.reversering_av_nedskrivning),
+            l.linje("annenFinansinntekt", r.reversering_av_nedskrivning, "Reversering av nedskrivning av finansielle eiendeler", "29006", "152", "7032", f.reversering_av_nedskrivning),
         ]),
         sum("sumFinansinntekter", r.sum_finansinntekter(), "153", "7993", f.sum_finansinntekter()),
         flere(&[
-            l.linje("nedskrivningFinansielleEiendeler", r.nedskrivning_av_markedsbaserte_aksjer, "Nedskrivning av markedsbaserte aksjer", "29010", "7035", "7036", f.nedskrivning_av_markedsbaserte_aksjer),
+            l.linje("nedskrivningFinansielleEiendeler", r.nedskrivning_av_finansielle_eiendeler, "Nedskrivning av finansielle eiendeler", "29010", "7035", "7036", f.nedskrivning_av_finansielle_eiendeler),
             // «Annen rentekostnad». Linjen foran i skjemaet (rentekostnad, 7037) er renter til
             // foretak i samme konsern, og dem fører Ekorn ikke.
             enkel("annenRentekostnad", r.rentekostnader, "2216", "7039", f.rentekostnader),
@@ -431,7 +431,8 @@ pub fn aksjenote(r: &Aarsregnskap) -> String {
         "Note: Andre aksjer og andeler (rskl. § 7-36)".to_string(),
         String::new(),
         "Selskapet eier aksjer og andeler i andre foretak.".to_string(),
-        "Investeringene er vurdert til kostpris.".to_string(),
+        "Investeringene er vurdert til kostpris. De skrives ned til virkelig verdi".to_string(),
+        "ved verdifall som ikke ventes å være forbigående (rskl. § 5-3).".to_string(),
         "Fritaksmetoden (sktl. § 2-38) vurderes for mottatt utbytte.".to_string(),
     ];
     let (tilknyttet, andre) = (r.balanse.investeringer_i_tilknyttet_selskap, r.balanse.andre_aksjer);
@@ -440,7 +441,7 @@ pub fn aksjenote(r: &Aarsregnskap) -> String {
         false => vec![format!("Bokført verdi per 31.12.{aar}: {}", kr(andre))],
     };
     verdier.push(String::new());
-    let foer_vurderingen = linjer.len() - 2;
+    let foer_vurderingen = linjer.len() - 3;
     linjer.splice(foer_vurderingen..foer_vurderingen, verdier);
     pdf(&linjer)
 }
@@ -535,7 +536,7 @@ pub fn valider_megler(r: &Aarsregnskap) -> Vec<String> {
     for (hvor, res, b) in [("", &r.resultat, &r.balanse), ("foregaaende_aar.", &r.fjor_resultat, &r.fjor_balanse)] {
         let poster = [
             ("resultatregnskap.finansposter.reversering_av_nedskrivning", res.reversering_av_nedskrivning),
-            ("resultatregnskap.finansposter.nedskrivning_av_markedsbaserte_aksjer", res.nedskrivning_av_markedsbaserte_aksjer),
+            ("resultatregnskap.finansposter.nedskrivning_av_finansielle_eiendeler", res.nedskrivning_av_finansielle_eiendeler),
             ("balanse.eiendeler.omloepmidler.markedsbaserte_aksjer", b.markedsbaserte_aksjer),
             ("balanse.eiendeler.omloepmidler.innskudd_hos_megler", b.innskudd_hos_megler),
         ];

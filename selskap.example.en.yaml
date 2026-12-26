@@ -87,6 +87,9 @@ aapningsbalanse:
                                      # company you own shares in, and not yet paid then. It was
                                      # income in the year it was decided, and is part of
                                      # annen_egenkapital above. Optional
+  # salgssum_til_gode: 0             # sale price owed to the company: for shares it sold before
+                                     # 01.01 that the buyer had not paid for then. The gain or
+                                     # loss was booked in the year the shares were sold. Optional
 
 # Listed shares and units in equity funds in an account with a broker at the start of the
 # year (optional). One entry

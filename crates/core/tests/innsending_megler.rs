@@ -73,7 +73,7 @@ fn md_2026() -> String {
             ("fremfoert", "ingen", &[]),
             ("fjor", "ingen", &[]),
             ("kontoer", "nei", &[]),
-            ("utenfor_ekorn", "nei", &[]),
+            ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
             ("megler_papirer", "ja", &[]),
             ("megler_saldo", "oppgi", &[("belop", "28272")]),
             ("markedsverdi", "oppgi", &[("NO0010096985", "15000")]),
@@ -87,7 +87,7 @@ fn md_2026() -> String {
 /// 2027: resten selges for 20 000 kr. Gevinsten er 1 982,60 kr, og nedskrivningen går ut.
 fn md_2027(fjor: &str) -> String {
     let megler = "dato;type;verdipapir;isin;antall;belop\n2027-03-01;salg;Equinor;NO0010096985;60;20000\n";
-    foer(2027, "dato,beskrivelse,belop\n2027-03-31,Gebyr nettbank,-300\n", megler, Some(fjor), &[("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "48272")]), ("saldo", "oppgi", &[("belop", "54400")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])])
+    foer(2027, "dato,beskrivelse,belop\n2027-03-31,Gebyr nettbank,-300\n", megler, Some(fjor), &[("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "48272")]), ("saldo", "oppgi", &[("belop", "54400")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])])
 }
 
 fn config_for(md: &str) -> String {
@@ -101,7 +101,7 @@ fn tallgrunnlaget_har_postene_fra_megleren() {
     let md = md_2026();
     assert!(md == include_str!("../../../tests/fixtures/regnskap/regnskap.megler.2026.md"), "året er ikke lenger det megler_veiviser.rs fører");
     let config = config_for(&md);
-    for linje in ["  nedskrivning_av_markedsbaserte_aksjer: 3017.40\n", "  reversering_av_nedskrivning: 0\n", "    markedsbaserte_aksjer: 15000\n", "    innskudd_hos_megler: 28272\n", "    bankinnskudd: 54700\n", "  markedsverdi_boersnoterte_aksjer: 15000\n"] {
+    for linje in ["  nedskrivning_av_finansielle_eiendeler: 3017.40\n", "  reversering_av_nedskrivning: 0\n", "    markedsbaserte_aksjer: 15000\n", "    innskudd_hos_megler: 28272\n", "    bankinnskudd: 54700\n", "  markedsverdi_boersnoterte_aksjer: 15000\n"] {
         assert!(config.contains(linje), "mangler {linje:?} i\n{config}");
     }
     if std::env::var("EKORN_SKRIV_FIXTUR").is_ok() {
@@ -112,11 +112,11 @@ fn tallgrunnlaget_har_postene_fra_megleren() {
     // Året etter har fjorårets tall med: aksjene og innskuddet 01.01, og fjorårets nedskrivning.
     let config = config_for(&md_2027(&md));
     let (i_aar, i_fjor) = config.split_once("foregaaende_aar:").unwrap();
-    for linje in ["  reversering_av_nedskrivning: 3017.40\n", "  nedskrivning_av_markedsbaserte_aksjer: 0\n", "    markedsbaserte_aksjer: 0\n", "    innskudd_hos_megler: 48272\n"] {
+    for linje in ["  reversering_av_nedskrivning: 3017.40\n", "  nedskrivning_av_finansielle_eiendeler: 0\n", "    markedsbaserte_aksjer: 0\n", "    innskudd_hos_megler: 48272\n"] {
         assert!(i_aar.contains(linje), "mangler {linje:?} i\n{i_aar}");
     }
     // Aksjene er solgt: markedsverdien 31.12 er 0.
-    for linje in ["    nedskrivning_av_markedsbaserte_aksjer: 3017.40\n", "      markedsbaserte_aksjer: 15000\n", "      innskudd_hos_megler: 28272\n", "  markedsverdi_boersnoterte_aksjer: 0\n"] {
+    for linje in ["    nedskrivning_av_finansielle_eiendeler: 3017.40\n", "      markedsbaserte_aksjer: 15000\n", "      innskudd_hos_megler: 28272\n", "  markedsverdi_boersnoterte_aksjer: 0\n"] {
         assert!(i_fjor.contains(linje), "mangler {linje:?} i\n{i_fjor}");
     }
 }
@@ -125,7 +125,7 @@ fn tallgrunnlaget_har_postene_fra_megleren() {
 fn nedskrivning_gir_ikke_fradrag_og_reversering_er_ikke_inntekt() {
     let k = SkattemeldingKonfig::default();
     let uten = Resultatregnskap { andre_driftskostnader: 399.0, utbytte_fra_andre_aksjer: 400.0, gevinst_ved_realisasjon_av_aksjer: 988.0, ..Default::default() };
-    let ned = Resultatregnskap { nedskrivning_av_markedsbaserte_aksjer: 3017.0, ..uten.clone() };
+    let ned = Resultatregnskap { nedskrivning_av_finansielle_eiendeler: 3017.0, ..uten.clone() };
     let opp = Resultatregnskap { reversering_av_nedskrivning: 3017.0, ..uten.clone() };
     // 3 % av utbyttet er skattepliktig, kostnadene gir fradrag, og gevinsten holdes utenfor.
     for r in [&uten, &ned, &opp] {
@@ -192,7 +192,7 @@ fn uten_fritaksmetoden_lages_ikke_skattemeldingen_for_boersnoterte_aksjer() {
     assert!(feil.contains("fritaksmetoden"), "{feil}");
     // Også et år der alt er solgt og ingenting er skrevet ned: gevinsten og utbyttet ville blitt skattlagt fullt ut.
     let mut solgt = uten.clone();
-    for (fra, til) in [("\n    nedskrivning_av_markedsbaserte_aksjer: 3017.40\n", "\n    nedskrivning_av_markedsbaserte_aksjer: 0\n"), ("\n      markedsbaserte_aksjer: 15000\n", "\n      markedsbaserte_aksjer: 0\n"), ("\n      innskudd_hos_megler: 28272\n", "\n      innskudd_hos_megler: 46289.40\n"), ("\n      annen_egenkapital: 67972\n", "\n      annen_egenkapital: 70989.40\n"), ("\n  markedsverdi_boersnoterte_aksjer: 15000\n", "\n  markedsverdi_boersnoterte_aksjer: 0\n")] {
+    for (fra, til) in [("\n    nedskrivning_av_finansielle_eiendeler: 3017.40\n", "\n    nedskrivning_av_finansielle_eiendeler: 0\n"), ("\n      markedsbaserte_aksjer: 15000\n", "\n      markedsbaserte_aksjer: 0\n"), ("\n      innskudd_hos_megler: 28272\n", "\n      innskudd_hos_megler: 46289.40\n"), ("\n      annen_egenkapital: 67972\n", "\n      annen_egenkapital: 70989.40\n"), ("\n  markedsverdi_boersnoterte_aksjer: 15000\n", "\n  markedsverdi_boersnoterte_aksjer: 0\n")] {
         assert_eq!(solgt.matches(fra).count(), 1, "{fra:?}");
         solgt = solgt.replacen(fra, til, 1);
     }
@@ -213,7 +213,7 @@ fn aarsregnskapet_har_aksjene_som_investering_og_innskuddet_hos_megleren_for_seg
     assert!(x.contains(r#"<sumBankinnskuddKontanter><aarets orid="29042">82972</aarets><fjoraarets orid="29043">100000</fjoraarets></sumBankinnskuddKontanter>"#), "{x}");
     assert!(x.contains(r#"<sumOmloepsmidler><aarets orid="194">97972</aarets>"#), "{x}");
     assert!(x.contains(r#"<sumEiendeler><aarets orid="219">97972</aarets>"#), "{x}");
-    assert!(x.contains(r#"<beskrivelse orid="29010">Nedskrivning av markedsbaserte aksjer</beskrivelse><aarets orid="7035">3017</aarets><fjoraarets orid="7036">0</fjoraarets>"#), "{x}");
+    assert!(x.contains(r#"<beskrivelse orid="29010">Nedskrivning av finansielle eiendeler</beskrivelse><aarets orid="7035">3017</aarets><fjoraarets orid="7036">0</fjoraarets>"#), "{x}");
     assert!(x.contains(r#"<sumFinanskostnader><aarets orid="17130">3017</aarets>"#), "{x}");
     assert!(x.contains(r#"<aarsresultat><aarets orid="172">-2028</aarets>"#), "{x}");
     assert!(!x.contains("Reversering"), "{x}");
@@ -222,11 +222,11 @@ fn aarsregnskapet_har_aksjene_som_investering_og_innskuddet_hos_megleren_for_seg
 #[test]
 fn aarsregnskapet_har_reverseringen_som_annen_finansinntekt() {
     let x = underskjema(&config_for(&md_2027(&md_2026())));
-    assert!(x.contains(r#"<beskrivelse orid="29006">Reversering av nedskrivning av markedsbaserte aksjer</beskrivelse><aarets orid="152">3017</aarets><fjoraarets orid="7032">0</fjoraarets>"#), "{x}");
+    assert!(x.contains(r#"<beskrivelse orid="29006">Reversering av nedskrivning av finansielle eiendeler</beskrivelse><aarets orid="152">3017</aarets><fjoraarets orid="7032">0</fjoraarets>"#), "{x}");
     assert!(x.contains(r#"<beskrivelse orid="29006">Gevinst ved realisasjon av aksjer</beskrivelse><aarets orid="152">1983</aarets><fjoraarets orid="7032">988</fjoraarets>"#), "{x}");
     assert!(x.contains(r#"<sumFinansinntekter><aarets orid="153">5000</aarets><fjoraarets orid="7993">1388</fjoraarets>"#), "{x}");
     // Fjorårets nedskrivning står i sammenligningstallene, og aksjene er solgt.
-    assert!(x.contains(r#"<beskrivelse orid="29010">Nedskrivning av markedsbaserte aksjer</beskrivelse><aarets orid="7035">0</aarets><fjoraarets orid="7036">3017</fjoraarets>"#), "{x}");
+    assert!(x.contains(r#"<beskrivelse orid="29010">Nedskrivning av finansielle eiendeler</beskrivelse><aarets orid="7035">0</aarets><fjoraarets orid="7036">3017</fjoraarets>"#), "{x}");
     assert!(x.contains(r#"<markedsbaserteAksjer><aarets orid="7117">0</aarets><fjoraarets orid="7118">15000</fjoraarets></markedsbaserteAksjer>"#), "{x}");
     assert!(x.contains(r#"<aarsresultat><aarets orid="172">4700</aarets><fjoraarets orid="7054">-2028</fjoraarets>"#), "{x}");
 }
@@ -260,7 +260,7 @@ fn avrundingen_tas_ikke_fra_det_avsatte_utbyttet() {
     let mut yaml = CONFIG_2026.to_string();
     for (fra, til) in [
         ("\n    utbytte_fra_andre_aksjer: 400\n", "\n    utbytte_fra_andre_aksjer: 400.40\n"),
-        ("\n    nedskrivning_av_markedsbaserte_aksjer: 3017.40\n", "\n    nedskrivning_av_markedsbaserte_aksjer: 0\n"),
+        ("\n    nedskrivning_av_finansielle_eiendeler: 3017.40\n", "\n    nedskrivning_av_finansielle_eiendeler: 0\n"),
         ("\n      markedsbaserte_aksjer: 15000\n", "\n      markedsbaserte_aksjer: 18017.60\n"),
         ("\n      innskudd_hos_megler: 28272\n", "\n      innskudd_hos_megler: 28272.20\n"),
         ("\n      annen_egenkapital: 67972\n", "\n      annen_egenkapital: 60989.80\n"),

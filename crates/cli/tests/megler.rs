@@ -80,7 +80,7 @@ fn et_aar_med_megler_fra_filene_til_innsendingen() {
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("bare børsnoterte aksjer") && ut.contains("15 000"), "{ut}");
     let config = fs::read_to_string(rot.join("2025/config.yaml")).unwrap();
-    for linje in ["  nedskrivning_av_markedsbaserte_aksjer: 3017.40\n", "      markedsbaserte_aksjer: 15000\n", "      innskudd_hos_megler: 28272\n", "  formuesverdi_aksjer: 0\n", "  markedsverdi_boersnoterte_aksjer: 15000\n"] {
+    for linje in ["  nedskrivning_av_finansielle_eiendeler: 3017.40\n", "      markedsbaserte_aksjer: 15000\n", "      innskudd_hos_megler: 28272\n", "  formuesverdi_aksjer: 0\n", "  markedsverdi_boersnoterte_aksjer: 15000\n"] {
         assert!(config.contains(linje), "mangler {linje:?} i\n{config}");
     }
 
@@ -89,7 +89,7 @@ fn et_aar_med_megler_fra_filene_til_innsendingen() {
     let filer: Vec<String> = fs::read_dir(rot.join("2025/innsending")).unwrap().map(|f| f.unwrap().file_name().to_string_lossy().into_owned()).collect();
     let les = |navn: &str| fs::read_to_string(rot.join("2025/innsending").join(navn)).unwrap_or_else(|_| panic!("mangler {navn} i {filer:?}"));
     let under = les("aarsregnskap_2025_999999999_underskjema.xml");
-    assert!(under.contains("<markedsbaserteAksjer>") && under.contains("Innskudd hos megler") && under.contains("Nedskrivning av markedsbaserte aksjer"), "{under}");
+    assert!(under.contains("<markedsbaserteAksjer>") && under.contains("Innskudd hos megler") && under.contains("Nedskrivning av finansielle eiendeler"), "{under}");
     let ns = les("skattemelding_2025_999999999_naeringsspesifikasjon.xml");
     assert!(ns.contains("<id>1810</id>") && ns.contains("<id>8115</id>") && ns.contains("regnskapsmessigNedskrivningPaaFinansielleInstrumenter"), "{ns}");
 }

@@ -190,6 +190,7 @@ fn to_aar_med(selskap: &str) -> tempfile::TempDir {
         ("laan_inn", &[]),
         ("vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]),
         ("nei", &[]),
+        ("ja", &[]),
         ("langsiktig", &[]),
         ("oppgi", &[("belop", "67413")]),
         ("legg_til", &[("leverandoer", "Tall AS"), ("fakturadato", "2025-12-15"), ("belop", "1000")]),
@@ -232,7 +233,7 @@ fn aar_to_henter_vedtaksdatoen_fra_fjoraarets_protokoll() {
     kjerne::skriv_protokoll(rot, 2025, "2026-05-20").unwrap();
     fs::create_dir(rot.join("2026")).unwrap();
     fs::write(rot.join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-01-20,Tall AS faktura,-1000\n2026-07-01,Utbytte til Kari Nordmann,-5000\n").unwrap();
-    for (valg, felt) in [("leverandor", &[][..]), ("avsetning", &[]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "61413")]), ("ingen", &[]), ("ingen", &[])] {
+    for (valg, felt) in [("leverandor", &[][..]), ("avsetning", &[]), ("nei", &[]), ("ja", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "61413")]), ("ingen", &[]), ("ingen", &[])] {
         svar(rot, 2026, valg, felt);
     }
     assert!(kjerne::veiviser_skriv(rot, 2026, false, "2027-01-10").unwrap().avvik.is_empty());
@@ -269,7 +270,7 @@ fn aar_2026(rot: &std::path::Path, resten: &str, svarene: &[(&str, &[(&str, &str
 fn avsatt_utbytte_som_ikke_er_betalt_i_aaret_er_med_i_tallgrunnlaget() {
     let t = to_aar();
     let rot = t.path();
-    aar_2026(rot, "", &[("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "66413")]), ("ingen", &[]), ("ingen", &[]), ("forfalt", &[])]);
+    aar_2026(rot, "", &[("nei", &[]), ("ja", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "66413")]), ("ingen", &[]), ("ingen", &[]), ("forfalt", &[])]);
     let k = kjerne::skriv_config(rot, 2026, Some(0), None).unwrap();
     assert!(k.linjer.iter().any(|l| l.contains("5 000 kr") && l.contains("20.05.2026")), "{:?}", k.linjer);
     let c = fs::read_to_string(rot.join("2026/config.yaml")).unwrap();
@@ -282,7 +283,7 @@ fn avsatt_utbytte_som_ikke_er_betalt_i_aaret_er_med_i_tallgrunnlaget() {
 fn utbytte_betalt_foer_generalforsamlingen_stopper_tallgrunnlaget() {
     let t = to_aar();
     let rot = t.path();
-    aar_2026(rot, "2026-04-01,Utbytte til Kari Nordmann,-5000\n", &[("avsetning", &[]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "61413")]), ("ingen", &[]), ("ingen", &[])]);
+    aar_2026(rot, "2026-04-01,Utbytte til Kari Nordmann,-5000\n", &[("avsetning", &[]), ("nei", &[]), ("ja", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "61413")]), ("ingen", &[]), ("ingen", &[])]);
     let e = kjerne::skriv_config(rot, 2026, Some(0), None).unwrap_err();
     assert!(e.contains("01.04.2026") && e.contains("20.05.2026") && e.contains("§ 8-2") && e.contains("--vedtaksdato"), "{e}");
     let e = kjerne::skriv_config(rot, 2026, Some(0), Some("20.05.2026")).unwrap_err();
@@ -298,7 +299,7 @@ fn to_utbyttevedtak_i_ett_aar_staar_hver_for_seg() {
     aar_2026(
         rot,
         "2026-07-01,Utbytte til Kari Nordmann,-5000\n2026-11-15,Utbytte til Kari Nordmann,-2000\n",
-        &[("avsetning", &[]), ("vedtatt", &[("vedtaksdato", "2026-11-01"), ("slag", "tillegg"), ("fjor_godkjent", "2026-05-20")]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "59413")]), ("ingen", &[]), ("ingen", &[])],
+        &[("avsetning", &[]), ("vedtatt", &[("vedtaksdato", "2026-11-01"), ("slag", "tillegg"), ("fjor_godkjent", "2026-05-20")]), ("nei", &[]), ("ja", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "59413")]), ("ingen", &[]), ("ingen", &[])],
     );
     for dato in [None, Some("20.05.2026")] {
         kjerne::skriv_config(rot, 2026, Some(0), dato).unwrap();

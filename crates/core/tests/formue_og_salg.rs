@@ -27,6 +27,7 @@ fn foer(aar: i32, selskap: &str, linjer: &[(&str, &str, i64)], fjor: Option<&str
             (None, "fremfoert" | "fjor" | "ubetalte" | "utbytte") => ("ingen", vec![]),
             (None, "fremfoert_kontroll") => ("stemmer", vec![]),
             (None, "kontoer" | "utenfor_ekorn") => ("nei", vec![]),
+            (None, "verdifall") => ("ja", vec![]),
             (None, "utbytte_aapning") => ("foer", vec![]),
             (None, "laan") => ("langsiktig", vec![]),
             (None, "saldo") => ("oppgi", vec![("belop", saldo)]),
@@ -277,6 +278,7 @@ fn oere_i_tallene_stopper_ikke_skattemeldingen() {
             let (valg, felt) = match (mitt, s.id.as_str()) {
                 (Some((_, valg, felt)), _) => (*valg, felt.to_vec()),
                 (None, "kontoer" | "utenfor_ekorn") => ("nei", vec![]),
+            (None, "verdifall") => ("ja", vec![]),
                 (None, "laan") => ("langsiktig", vec![]),
                 (None, "ubetalte") if g.svar.0.iter().any(|x| x.id == "ubetalte") => ("ferdig", vec![]),
                 (None, _) => ("ingen", vec![]),
@@ -384,6 +386,7 @@ fn et_salg_som_er_borte_fra_banken_gir_ikke_sjablonen() {
         assert!(s.feil.is_none(), "{:?}", s.feil);
         let (valg, felt): (&str, Vec<(&str, &str)>) = match s.id.as_str() {
             "kontoer" | "utenfor_ekorn" | "konsern-0" => ("nei", vec![]),
+            "verdifall" => ("ja", vec![]),
             "laan" => ("langsiktig", vec![]),
             "saldo" => ("oppgi", vec![("belop", saldo)]),
             id if id.starts_with("linje-") => ("salg", vec![("slag", "datter"), ("kostpris", "50000")]),

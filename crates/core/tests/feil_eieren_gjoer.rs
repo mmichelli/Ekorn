@@ -57,7 +57,7 @@ fn utbytte_foeres_fortsatt_uten_spoersmaal() {
     for _ in 0..4 {
         let s = v::kjor(&g).unwrap().neste.expect("årsslutten gjenstår");
         assert!(!s.tekst.contains("Utbytte Fjordheim"), "{}", s.tekst);
-        let valg = match s.id.as_str() { "fremfoert_kontroll" => "stemmer", "kontoer" | "utenfor_ekorn" => "nei", "fremfoert" | "fjor" => "ingen", _ => break };
+        let valg = match s.id.as_str() { "fremfoert_kontroll" => "stemmer", "kontoer" | "utenfor_ekorn" => "nei", "verdifall" => "ja", "fremfoert" | "fjor" => "ingen", _ => break };
         g.svar.legg_til(Svar::ny(&s, valg, &[]));
     }
 }

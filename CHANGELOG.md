@@ -139,9 +139,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   `utbytte_til_gode`, for det første året i Ekorn.
 - Fordringen følger med til det som sendes inn: «Andre fordringer» i årsregnskapet, kode 1570 i
   næringsspesifikasjonen, og formuen i skattemeldingen.
-- Utenfor fortsatt: tap på fordringen, en salgssum som ikke er betalt, lån til andre, utbytte til
-  gode på aksjer hos megleren, og et utbytte til gode fra et selskap dere eier over 90 % av i et år
-  der aksjer i et datterselskap er solgt.
+- Utenfor fortsatt: tap på fordringen, utbytte til gode på aksjer hos megleren, og et utbytte til
+  gode fra et selskap dere eier over 90 % av i et år der aksjer i et datterselskap er solgt.
 
 ### Lån til andre selskaper
 
@@ -181,6 +180,59 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   av et lån, og feltet for samlede fordringer på foretak i samme konsern i notene til årsregnskapet
   (regnskapsloven § 7-36). Beløpene står på egne linjer i balansen.
 
+### Salgssum selskapet har til gode
+
+- **Ny regel i bokføringsmodellen: aksjer som er solgt uten at hele salgssummen er betalt 31.12,
+  føres det året de ble solgt.** Kostprisen går ut av balansen, gevinsten eller tapet regnes mot
+  hele salgssummen, og det kjøperen skylder, står som «Kortsiktige fordringer» (konto 1575 i
+  hovedboken). Betalingen senere reduserer fordringen og er ikke en ny gevinst. Før stoppet året.
+  Regelen står i tabellen, i `tla/Ekorn.tla` (`SalgPaaKreditt`, `SalgDelvisBetalt` og
+  `SalgssumInnbetalt`, med egenskapene `SalgssumKommerAvSalg` og `InnbetaltSalgssumErIkkeInntekt`)
+  og i `modell.rs`, og er modellsjekket (`tla/MCSalgssum.cfg`).
+- Veiviseren har et nytt felt på linjen for oppgjør av solgte aksjer: det kjøperen skyldte etter
+  betalingen. Er ingenting betalt i året, står salget ikke i bankeksporten, og veiviseren spør om
+  det til slutt: selskapet, kostprisen og salgssummen. Salgsavtalen er da påkrevd bilag. En
+  innbetaling året etter føres aldri av seg selv: Ekorn spør om den er betalingen fra kjøperen.
+- **Året stopper** når kjøperen er en aksjonær, noen i en aksjonærs nære familie, et selskap de har
+  bestemmende innflytelse over eller et selskap i samme konsern (aksjeloven § 8-7 og skatteloven
+  § 10-11), når noe av salgssummen forfaller senere enn ett år etter 31.12 eller har renter, når
+  prisen avhenger av noe som skjer senere, og når det er usikkert om kjøperen betaler
+  (regnskapsloven § 5-2).
+- `selskap.yaml` har et nytt valgfritt felt under `aapningsbalanse`, `salgssum_til_gode`, for en
+  salgssum selskapet hadde til gode 01.01. `regnskap.md` viser salgssummen under «Fordringer», og
+  kontrollen krever at seksjonen stemmer med balansen og åpningsbalansen.
+- Salgssummen følger med til det som sendes inn på samme linjer som utbytte til gode: «Andre
+  fordringer» i årsregnskapet, kode 1570 i næringsspesifikasjonen, og formuen i skattemeldingen.
+
+### Nedskrivning av aksjer i andre selskaper
+
+- **Ny regel i bokføringsmodellen: aksjer i andre selskaper som har falt i verdi, skrives ned til
+  virkelig verdi når fallet ikke ventes å gå over, og nedskrivningen føres tilbake når grunnen til
+  den er borte** (regnskapsloven § 5-3 tredje ledd). Før stoppet året. Nedskrivningen står mot
+  linjen aksjene står på, og verken den eller tilbakeføringen endrer skattepliktig inntekt.
+  Aksjer skrives aldri opp over kostpris. Regelen står i tabellen, i `tla/Ekorn.tla`
+  (`NedskrivningEierpost` og `ReverseringEierpost`, med invarianten `EierposterHoeystTilKostpris`
+  og egenskapen `NedskrivningErIkkeSkatt`) og i `modell.rs`, og er modellsjekket
+  (`tla/MCNedskrivning.cfg`).
+- Veiviseren spør hvert år selskapet eier aksjer i andre selskaper, om de er verdt minst det de
+  står til 31.12. Svarer eieren nei, oppgis verdien per selskap. Grunnlaget for verdien er da
+  påkrevd bilag. **Året stopper** når eieren ikke vet hva aksjene er verdt.
+- `regnskap.md` har en ny seksjon, «Nedskrivning av aksjer», med det aksjene i hvert selskap er
+  skrevet ned med 01.01 og 31.12 og årets endringer. Kontrollen leser hendelsene derfra, og notene
+  sier både kostprisen og det aksjene står til.
+- **Året stopper** når aksjer selges fra en linje i balansen der aksjer er skrevet ned:
+  nedskrivningen på aksjene som selges, må ut sammen med kostprisen, og det fører ikke Ekorn ennå.
+  Aksjer som var skrevet ned før det første året i Ekorn, føres heller ikke, og heller ikke en
+  nedskrivning av aksjer som står som flere eierposter i samme selskap.
+- Gjennomgangen for regnskapsfører viser nedskrivningen og tilbakeføringen når det finnes noen.
+- **Endret:** linjen i resultatet heter nå «Nedskrivning av finansielle eiendeler», som i
+  regnskapsloven § 6-1, og ikke «Nedskrivning av markedsbaserte aksjer». Tilbakeføringen heter
+  «Reversering av nedskrivning av finansielle eiendeler». Feltet i `config.yaml` heter
+  `nedskrivning_av_finansielle_eiendeler`. Et `regnskap.md` med det gamle navnet må føres på nytt.
+- Aksjer som er skrevet ned til null, eier selskapet fortsatt: `ekorn config` spør om
+  formuesverdien av dem. Aksjenoten sier at investeringene skrives ned ved verdifall som ikke
+  ventes å gå over.
+
 ### Aksjefond
 
 - **Andeler i norske aksjefond føres sammen med aksjene hos megleren,** når aksjeandelen i fondet har
@@ -216,7 +268,7 @@ I `config.yaml` står vedtakene nå i `utbytte_vedtak`. En eldre `config.yaml` m
 `utbytte_vedtaksdato` leses som før.
 
 Et år med konto hos megler har fem nye linjer i `config.yaml`: `reversering_av_nedskrivning` og
-`nedskrivning_av_markedsbaserte_aksjer` under finanspostene, `markedsbaserte_aksjer` og
+`nedskrivning_av_finansielle_eiendeler` under finanspostene, `markedsbaserte_aksjer` og
 `innskudd_hos_megler` under omløpsmidlene, og `markedsverdi_boersnoterte_aksjer` under
 `skattemelding`. Andre år er uendret, og en `config.yaml` uten linjene leses som før.
 

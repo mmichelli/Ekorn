@@ -60,7 +60,7 @@ fn aa_laase_krever_en_bekreftelse() {
     fs::create_dir(t.path().join("2025")).unwrap();
     fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(t.path().join("2025/bankeksport.csv"), BANK).unwrap();
-    assert_eq!(kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n67413\n1\n1\nj\n").0, 0);
+    assert_eq!(kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n1\n67413\n1\n1\nj\n").0, 0);
     // Uten svar, eller med noe annet enn årstallet, låses ingenting.
     for inn in ["", "j\n", "2024\n"] {
         let (kode, ut) = kjor(t.path(), &["laas", "2025"], inn);
@@ -101,7 +101,7 @@ fn hele_veien_fra_bankfil_til_laast_aar_i_terminalen() {
     let rot = t.path();
     fs::write(rot.join("selskap.yaml"), SELSKAP.replace("01010112345", "24847799354")).unwrap();
     fs::write(rot.join("bank.csv"), BANK).unwrap();
-    let (kode, ut) = kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n67413\n1\n1\nj\n");
+    let (kode, ut) = kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n1\n67413\n1\n1\nj\n");
     assert_eq!(kode, 0, "{ut}");
     // Protokollen spør om møtedatoen, og tar ikke en dato som ikke kan stemme.
     let (kode, ut) = kjor(rot, &["protokoll", "2025"], "i morgen\n31.12.2025\n20.05.2026\n");
@@ -141,7 +141,7 @@ fn flagg_i_stedet_for_spoersmaal() {
     let rot = t.path();
     fs::write(rot.join("selskap.yaml"), SELSKAP.replace("01010112345", "24847799354")).unwrap();
     fs::write(rot.join("bank.csv"), BANK).unwrap();
-    kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n67413\n1\n1\nj\n");
+    kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n1\n67413\n1\n1\nj\n");
     assert_eq!(kjor(rot, &["protokoll", "2025", "--dato", "2026-05-20"], "").0, 0);
     assert_eq!(kjor(rot, &["config", "2025", "--formuesverdi", "0"], "").0, 0);
     // Uten svar skrives ingenting.
@@ -157,7 +157,7 @@ fn bilag_listes_og_legges_ved_fra_terminalen() {
     let rot = t.path();
     fs::write(rot.join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(rot.join("bank.csv"), BANK).unwrap();
-    let (kode, ut) = kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n67413\n1\n1\nj\n");
+    let (kode, ut) = kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n1\n67413\n1\n1\nj\n");
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("ekorn bilag 2025"), "veiviseren sier fra om bilagene: {ut}");
     let (kode, ut) = kjor(rot, &["bilag", "2025"], "");
@@ -205,7 +205,7 @@ fn et_endret_laast_aar_vises_i_statusen_og_neste_aar_foreslaas() {
     let rot = t.path();
     fs::write(rot.join("selskap.yaml"), SELSKAP.replace("01010112345", "24847799354")).unwrap();
     fs::write(rot.join("bank.csv"), BANK.replace("2025-", "2024-")).unwrap();
-    let (kode, ut) = kjor(rot, &["foer", "2024", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2024\n1\n01.06.2024\n1\n1\n1\n67413\n1\n1\nj\n");
+    let (kode, ut) = kjor(rot, &["foer", "2024", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2024\n1\n01.06.2024\n1\n1\n1\n1\n67413\n1\n1\nj\n");
     assert_eq!(kode, 0, "{ut}");
     assert_eq!(kjor(rot, &["laas", "2024", "--ja"], "").0, 0);
     let (_, ut) = kjor(rot, &[], "");

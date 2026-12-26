@@ -31,7 +31,7 @@ fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
 /// Fremført underskudd, fjorårets tall, «stemmer» (underskudd i fjor uten fremføring),
 /// innskuddet er lån, utbyttet (dato, ordinært, fjoråret godkjent), ingen andre kontoer,
 /// lånet er langsiktig, saldoen, ingen ubetalte, ikke noe utbytte, og skriv.
-const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n67413\n1\n1\nj\n";
+const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n1\n67413\n1\n1\nj\n";
 
 /// Id-en spørsmålet om linje `nr` i eksempelfila har.
 fn lid(nr: usize) -> String {
@@ -122,7 +122,7 @@ fn et_svar_utenfor_modellen_stopper_og_forklarer() {
 #[test]
 fn feil_saldo_stopper_foer_noe_skrives() {
     let t = mappe();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\n2\n01.06.2025\n1\n01.06.2025\nnei\n1\n1\n67000\nq\n");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\n2\n01.06.2025\n1\n01.06.2025\nnei\n1\n1\n1\n67000\nq\n");
     let flat = ut.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(flat.contains("67 000 kr stemmer ikke") && !flat.contains("413"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
@@ -246,7 +246,7 @@ fn svar_paa_feil_spoersmaal_eller_med_feil_verdi_avvises_med_grunn() {
     assert_eq!(j["tilstand"], "venter_paa_svar");
     assert!(j["avvist"].as_str().unwrap().contains("fremfoert"), "{ut}");
     assert!(!t.path().join("2025/svar.yaml").exists());
-    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["fremfoert_kontroll", "stemmer"], vec!["linje-3", "laan_inn"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01", "slag=ordinaert", "fjor_godkjent=2025-06-01"], vec!["kontoer", "nei"], vec!["utenfor_ekorn", "nei"], vec!["laan", "langsiktig"]] {
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["fremfoert_kontroll", "stemmer"], vec!["linje-3", "laan_inn"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01", "slag=ordinaert", "fjor_godkjent=2025-06-01"], vec!["kontoer", "nei"], vec!["utenfor_ekorn", "nei"], vec!["verdifall", "ja"], vec!["laan", "langsiktig"]] {
         let mut a = vec!["foer", "2025", "--svar"];
         a.extend(s);
         assert_eq!(kjor(t.path(), &a, "").0, 0);
@@ -262,7 +262,7 @@ fn svar_paa_feil_spoersmaal_eller_med_feil_verdi_avvises_med_grunn() {
 #[test]
 fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
     let t = mappe();
-    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["fremfoert_kontroll", "stemmer"], vec!["linje-3", "laan_inn"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01", "slag=ordinaert", "fjor_godkjent=2025-06-01"], vec!["kontoer", "nei"], vec!["utenfor_ekorn", "nei"], vec!["laan", "langsiktig"], vec!["saldo", "oppgi", "belop=67413"], vec!["ubetalte", "ingen"], vec!["utbytte", "ingen"]] {
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["fremfoert_kontroll", "stemmer"], vec!["linje-3", "laan_inn"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01", "slag=ordinaert", "fjor_godkjent=2025-06-01"], vec!["kontoer", "nei"], vec!["utenfor_ekorn", "nei"], vec!["verdifall", "ja"], vec!["laan", "langsiktig"], vec!["saldo", "oppgi", "belop=67413"], vec!["ubetalte", "ingen"], vec!["utbytte", "ingen"]] {
         let mut a = vec!["foer", "2025", "--svar"];
         a.extend(s);
         let (kode, ut) = kjor(t.path(), &a, "");
@@ -278,12 +278,12 @@ fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
     assert!(!t.path().join("2025/regnskap.md").exists());
     // Svar uten tastatur er forslag (et skript eller en assistent), og bekreftes ved
     // tastaturet før regnskapet skrives. Uten tastatur skrives ingenting.
-    assert_eq!(fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().matches("kilde: \"assistent\"").count(), 11);
+    assert_eq!(fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().matches("kilde: \"assistent\"").count(), 12);
     let (kode, ut) = kjor(t.path(), &["foer", "2025", "--skriv"], "bekreft\n");
     assert!(kode != 0 && ut.contains("gitt av assistenten") && ut.contains("tastaturet"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
     // Eieren har bekreftet dem (i appen, eller ved tastaturet).
-    assert_eq!(ekorn_core::kjerne::bekreft_svar(t.path(), 2025, &ekorn_core::kjerne::svaravtrykk(t.path(), 2025).unwrap()).unwrap(), 11);
+    assert_eq!(ekorn_core::kjerne::bekreft_svar(t.path(), 2025, &ekorn_core::kjerne::svaravtrykk(t.path(), 2025).unwrap()).unwrap(), 12);
     assert_eq!(kjor(t.path(), &["foer", "2025", "--skriv"], "").0, 0);
     assert!(t.path().join("2025/regnskap.md").exists());
     // Loggen viser hvert svar.
@@ -345,7 +345,7 @@ fn angre_bruker_spoersmaalets_navn_og_virker_ogsaa_helt_til_slutt() {
 #[test]
 fn angre_tar_bare_den_siste_ubetalte_regningen() {
     let t = mappe();
-    let inn = "1\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n67413\n2\nA AS\n01.12.2025\n100\n2\nB AS\n02.12.2025\n200\na\nq\n";
+    let inn = "1\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n1\n1\n67413\n2\nA AS\n01.12.2025\n100\n2\nB AS\n02.12.2025\n200\na\nq\n";
     let (_, ut) = kjor(t.path(), &["foer", "2025"], inn);
     assert!(ut.contains("Lagt til: A AS") && ut.contains("Lagt til: B AS"), "{ut}");
     let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
@@ -406,7 +406,7 @@ fn q_avslutter_ved_hver_ledetekst_og_svarene_er_lagret() {
 #[test]
 fn nei_virker_der_nettopp_ett_valg_begynner_med_nei() {
     let t = mappe();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\nnei\n1\n1\n67413\nnei\nq\n");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\nnei\n1\n1\n1\n67413\nnei\nq\n");
     assert!(ut.contains("(eller nei)"), "{ut}");
     let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
     assert!(svar.contains("id: \"ubetalte\"\n    gjelder: \"\"\n    valg: \"ingen\""), "{svar}");

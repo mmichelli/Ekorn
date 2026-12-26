@@ -87,6 +87,7 @@ def svar_for(q, aar, saldo):
         "fremfoert_kontroll": {"valg": "stemmer"},
         "kontoer": {"valg": "nei"},
         "utenfor_ekorn": {"valg": "nei"},
+        "verdifall": {"valg": "ja"},
         "laan": {"valg": "langsiktig"},
         "saldo": {"valg": "oppgi", "felt": {"belop": str(saldo)}},
         "ubetalte": {"valg": "ingen"},

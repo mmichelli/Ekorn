@@ -1439,5 +1439,8 @@ en: The assets include {belop} at the broker, as it stands in selskap.yaml.
 nb: Eiendelene har med {belop} i utbytte til gode, slik det står i selskap.yaml.
 en: The assets include {belop} in dividends owed to the company, as it stands in selskap.yaml.
 
+nb: Eiendelene har med {belop} i salgssum til gode for solgte aksjer, slik det står i selskap.yaml.
+en: The assets include {belop} in sale price owed to the company for shares sold, as it stands in selskap.yaml.
+
 nb: Eiendelene har med {belop} i lån til andre selskaper, slik det står i selskap.yaml.
 en: The assets include {belop} in loans to other companies, as it stands in selskap.yaml.

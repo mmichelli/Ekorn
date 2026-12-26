@@ -55,6 +55,9 @@ pub struct Skjema {
     /// Utbytte selskapet hadde til gode ved inngangen, i øre (`utbytte_til_gode` i
     /// `selskap.yaml`). Skjemaet har ikke felt for det, og det leses fra fila som `hos_megler`.
     pub til_gode: i64,
+    /// Salgssum selskapet hadde til gode ved inngangen for aksjer det har solgt, i øre
+    /// (`salgssum_til_gode` i `selskap.yaml`). Leses fra fila som `hos_megler`.
+    pub salgssum: i64,
     /// Lån selskapet hadde gitt andre selskaper ved inngangen, i øre (de tre linjene for lån
     /// i `selskap.yaml`). Skjemaet har ikke felt for dem, og de leses fra fila som `hos_megler`.
     pub utlaan: i64,
@@ -151,6 +154,7 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
             .unwrap_or_default(),
         hos_megler: hos_megler(&tekst),
         til_gode: til_gode(&tekst),
+        salgssum: salgssum(&tekst),
         utlaan: utlaan(&tekst),
     })
 }
@@ -161,6 +165,10 @@ fn til_gode(tekst: &str) -> i64 {
 }
 
 /// Lånene selskapet hadde gitt andre selskaper 01.01 i `selskap.yaml`, i øre.
+fn salgssum(tekst: &str) -> i64 {
+    crate::spor::Selskap::les(tekst).map_or(0, |s| s.aapning.salgssum)
+}
+
 fn utlaan(tekst: &str) -> i64 {
     crate::spor::Selskap::les(tekst).map_or(0, |s| s.aapning.utlaan_datter + s.aapning.utlaan_tilknyttet + s.aapning.utlaan_andre)
 }
@@ -180,6 +188,7 @@ pub fn fyll_fra_fil(rot: &Path, s: &mut Skjema) {
     }
     s.hos_megler = hos_megler(&tekst);
     s.til_gode = til_gode(&tekst);
+    s.salgssum = salgssum(&tekst);
     s.utlaan = utlaan(&tekst);
     let Some(dok) = crate::yaml::last(&tekst).ok().and_then(|d| d.into_iter().next()) else { return };
     let lagret: Vec<(String, String)> = dok["aksjonaerer"].as_vec().map(|v| v.iter().filter_map(|a| Some((a["navn"].as_str()?.trim().to_string(), a["fodselsnummer"].as_str()?.trim().to_string()))).collect()).unwrap_or_default();
@@ -341,7 +350,7 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
 pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
     let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
     let ek_gjeld = s.aksjekapital + s.overkursfond + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
-    (eiendeler * 100 + s.hos_megler + s.til_gode + s.utlaan, ek_gjeld * 100)
+    (eiendeler * 100 + s.hos_megler + s.til_gode + s.salgssum + s.utlaan, ek_gjeld * 100)
 }
 
 /// Kort, til å stå ved åpningsbalansen, når den ikke går opp. Den stopper ikke lagringen,

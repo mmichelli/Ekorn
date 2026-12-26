@@ -306,10 +306,11 @@ pub fn moetedato_i(protokoll: &str) -> Option<String> {
 /// Linjene for lån til datterselskap og tilknyttet selskap er bare med når de har et beløp.
 const UTLAANSLINJER: [&str; 3] = ["laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "renteinntekt_fra_foretak_i_samme_konsern"];
 
-/// Linjene for børsnoterte aksjer er bare med når selskapet har en konto hos megler.
-const MEGLERLINJER: [&str; 4] = ["reversering_av_nedskrivning", "nedskrivning_av_markedsbaserte_aksjer", "markedsbaserte_aksjer", "innskudd_hos_megler"];
+/// Linjene i balansen for kontoen hos megleren er bare med når selskapet har en. Linjene for
+/// nedskrivning er med da, og når aksjer i andre selskaper er skrevet ned.
+const MEGLERLINJER: [&str; 4] = ["reversering_av_nedskrivning", "nedskrivning_av_finansielle_eiendeler", "markedsbaserte_aksjer", "innskudd_hos_megler"];
 
-fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, megler: bool) -> String {
+fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> String {
     let linjer = [
         ("driftsinntekter:", None),
         ("  salgsinntekter: 0", None),
@@ -328,10 +329,10 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, megler: bool) -> String
         ("  gevinst_ved_realisasjon_av_aksjer: ", Some("gevinst_ved_realisasjon_av_aksjer")),
         ("  tap_ved_realisasjon_av_aksjer: ", Some("tap_ved_realisasjon_av_aksjer")),
         ("  reversering_av_nedskrivning: ", Some("reversering_av_nedskrivning")),
-        ("  nedskrivning_av_markedsbaserte_aksjer: ", Some("nedskrivning_av_markedsbaserte_aksjer")),
+        ("  nedskrivning_av_finansielle_eiendeler: ", Some("nedskrivning_av_finansielle_eiendeler")),
         ("skattekostnad: ", Some("skattekostnad")),
     ];
-    let tom = |felt: Option<&str>| (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| UTLAANSLINJER.contains(&x) && f(x) == 0);
+    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| UTLAANSLINJER.contains(&x) && f(x) == 0);
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
@@ -474,8 +475,11 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         }
     }
     ut += "\nresultatregnskap:\n";
+    // Linjene for nedskrivning er med for en konto hos megler, og når aksjer i andre selskaper er
+    // skrevet ned. Linjene i balansen for kontoen hos megleren er bare med når det finnes en.
     let megler = spor::har_megler(&g.regnskap);
-    ut += &resultat_yaml("  ", &|f| g.tall(f), megler);
+    let nedskrivning = megler || spor::har_nedskrivning(&g.regnskap);
+    ut += &resultat_yaml("  ", &|f| g.tall(f), nedskrivning);
     ut += "\nbalanse:\n";
     let kortsiktig = md.contains("| Lån fra aksjonær (kortsiktig) |");
     ut += &balanse_yaml("  ", &|f| g.tall(f), kortsiktig, megler);
@@ -494,7 +498,7 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             "bankinnskudd" => a.bank,
             "markedsbaserte_aksjer" => a.marked - a.marked_ned,
             "innskudd_hos_megler" => a.megler,
-            "kortsiktige_fordringer" => a.fordring,
+            "kortsiktige_fordringer" => a.fordring + a.salgssum,
             "laan_til_foretak_i_samme_konsern" => a.utlaan_datter,
             "laan_til_tilknyttet_selskap" => a.utlaan_tilknyttet,
             "andre_langsiktige_fordringer" => a.utlaan_andre,
@@ -510,7 +514,7 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         };
         debug_assert!(BALANSELINJER.iter().any(|(f, _)| *f == "bankinnskudd"));
         ut += "\nforegaaende_aar:\n  resultatregnskap:\n";
-        ut += &resultat_yaml("    ", &fjor_resultat, megler);
+        ut += &resultat_yaml("    ", &fjor_resultat, nedskrivning);
         ut += "  balanse:\n";
         ut += &balanse_yaml("    ", &fjor_balanse, kortsiktig, megler);
     }

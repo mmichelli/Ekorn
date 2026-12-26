@@ -37,7 +37,7 @@ MCHendelser ==
 \* Nystiftet selskap: aksjekapitalen står i banken. I sjekken av lån fra selskap har
 \* selskapet også lånt 1 av et annet selskap, så nedbetalingen kan treffe taket.
 MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-              marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, aksjekapital |-> 30,
+              nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, aksjekapital |-> 30,
               overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> MCAndreLaan, lev |-> 0, skatt |-> 0,
               avsatt |-> 0, fremfoert |-> 0]
 
@@ -52,7 +52,7 @@ MCUtbytteHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 1, 10}]
 
 MCUtbytteAapning == [bank |-> 62, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                     marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, aksjekapital |-> 30,
+                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, aksjekapital |-> 30,
                      overkurs |-> 10, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, lev |-> 0, skatt |-> 0,
                      avsatt |-> 10, fremfoert |-> 0]
 
@@ -70,7 +70,7 @@ MCMarkedHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
 MCMarkedAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                    marked |-> 14, markedNed |-> 4, megler |-> 10, fordring |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                    nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 14, markedNed |-> 4, megler |-> 10, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                     aksjekapital |-> 30,
                     overkurs |-> 0, annenEK |-> 10, laan |-> 0, andreLaan |-> 0, lev |-> 0,
                     skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
@@ -87,7 +87,7 @@ MCFordringHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
 MCFordringAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
-                      marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                       aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
                       andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
@@ -104,10 +104,47 @@ MCUtlaanHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
 MCUtlaanAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-> 0,
-                    marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0,
+                    nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
                     utlaanDatter |-> 10, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
                     aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
                     andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+
+\* Salgssum selskapet har til gode har en egen sjekk (MCSalgssum.cfg). Selskapet eier
+\* andre aksjer til kostpris 10, og har en salgssum på 10 til gode fra før. Da kan den
+\* betales i to deler, betalingen når taket, og et nytt salg kan komme samme år: uten
+\* betaling eller med en del betalt, med gevinst og med tap, av hele posten eller en del.
+MCSalgssumHendelser ==
+         [type : {"salg_paa_kreditt"}, belop : {4, 40}, kost : {4, 10}, kategori : {"andre", "datter"}]
+    \cup [type : {"salg_delvis_betalt"}, belop : {1, 10}, tilGode : {4}, kost : {10}, kategori : {"andre"}]
+    \cup [type : {"salg"}, belop : {10}, kost : {10}, kategori : {"andre"}]
+    \cup [type : {"salgssum_innbetalt"}, belop : {4, 10, 40}]
+    \cup [type : {"driftskostnad"}, belop : {10}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCSalgssumAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
+                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 10,
+                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                      aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
+                      andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+
+\* Aksjer i andre selskaper som skrives ned og føres tilbake. To linjer har aksjer,
+\* den ene er skrevet ned fra før, og et salg prøver å ta ut mer kostpris enn det
+\* linjen står til. Renter gir skattepliktig inntekt, så egenskapen om at
+\* nedskrivningen ikke rører skatten, har noe å måle mot.
+MCNedskrivningHendelser ==
+         [type : {"nedskrivning_eierpost"}, belop : {4, 10, 40}, kategori : {"andre", "datter", "tilknyttet"}]
+    \cup [type : {"reversering_eierpost"}, belop : {4, 10}, kategori : {"andre", "datter"}]
+    \cup [type : {"salg"}, belop : {4, 10}, kost : {4, 10}, kategori : {"andre", "datter"}]
+    \cup [type : {"salg_paa_kreditt"}, belop : {10}, kost : {10}, kategori : {"andre"}]
+    \cup [type : {"renteinntekt"}, belop : {10}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCNedskrivningAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-> 14,
+                          nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 4,
+                          marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
+                          utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                          aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
+                          andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 MCInit == Init /\ steg = 0
 

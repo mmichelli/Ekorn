@@ -53,7 +53,7 @@ fn foer_aaret(laantaker: &str, eierandel: &str, slag: &str) -> tempfile::TempDir
     assert_eq!(kode, 0, "{ut}");
     let linjer = ekorn_core::veiviser::linje_ider(&ekorn_core::veiviser::les_bankeksport(&bank, 2025).unwrap());
     let (renter, saldo) = (format!("renter_{slag}=6000"), format!("saldo_{slag}=186000"));
-    let svar: [&[&str]; 11] = [
+    let svar: [&[&str]; 12] = [
         &["fremfoert", "ingen"],
         &["fjor", "ingen"],
         &[&linjer[0], "utlaan:0"],
@@ -61,6 +61,7 @@ fn foer_aaret(laantaker: &str, eierandel: &str, slag: &str) -> tempfile::TempDir
         &[&linjer[3], "utlaan_ned:0"],
         &["kontoer", "nei"],
         &["utenfor_ekorn", "nei"],
+        &["verdifall", "ja"],
         &["utlaan", "oppgi", &renter, &saldo],
         &["saldo", "oppgi", "belop=123100"],
         &["ubetalte", "ingen"],

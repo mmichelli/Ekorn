@@ -15,7 +15,7 @@ fn klart_aar() -> tempfile::TempDir {
     fs::create_dir(rot.join("2025")).unwrap();
     fs::write(rot.join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(rot.join("2025/bankeksport.csv"), BANK).unwrap();
-    for (valg, felt) in [("ingen", vec![]), ("tall", vec![("andre_driftskostnader", "100")]), ("stemmer", vec![]), ("laan_inn", vec![]), ("vedtatt", vec![("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("nei", vec![]), ("nei", vec![]), ("langsiktig", vec![]), ("oppgi", vec![("belop", "67413")]), ("ingen", vec![]), ("ingen", vec![])] {
+    for (valg, felt) in [("ingen", vec![]), ("tall", vec![("andre_driftskostnader", "100")]), ("stemmer", vec![]), ("laan_inn", vec![]), ("vedtatt", vec![("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("nei", vec![]), ("nei", vec![]), ("ja", vec![]), ("langsiktig", vec![]), ("oppgi", vec![("belop", "67413")]), ("ingen", vec![]), ("ingen", vec![])] {
         let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.unwrap();
         assert!(matches!(kjerne::veiviser_svar(rot, 2025, &s, valg, &felt).unwrap(), Svarutfall::Lagret(_)));
     }

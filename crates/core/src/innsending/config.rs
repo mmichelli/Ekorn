@@ -59,7 +59,7 @@ pub struct Resultatregnskap {
     pub andre_finanskostnader: f64,
     pub tap_ved_realisasjon_av_aksjer: f64,
     /// Børsnoterte aksjer skrevet ned til markedsverdi 31.12 (regnskapsloven § 5-2).
-    pub nedskrivning_av_markedsbaserte_aksjer: f64,
+    pub nedskrivning_av_finansielle_eiendeler: f64,
     pub skattekostnad: f64,
 }
 
@@ -83,7 +83,7 @@ impl Resultatregnskap {
             rentekostnader: k(self.rentekostnader),
             andre_finanskostnader: k(self.andre_finanskostnader),
             tap_ved_realisasjon_av_aksjer: k(self.tap_ved_realisasjon_av_aksjer),
-            nedskrivning_av_markedsbaserte_aksjer: k(self.nedskrivning_av_markedsbaserte_aksjer),
+            nedskrivning_av_finansielle_eiendeler: k(self.nedskrivning_av_finansielle_eiendeler),
             skattekostnad: k(self.skattekostnad),
         }
     }
@@ -108,7 +108,7 @@ impl Resultatregnskap {
         self.renteinntekt_fra_foretak_i_samme_konsern + self.andre_finansinntekter
     }
     pub fn sum_finanskostnader(&self) -> f64 {
-        self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer + self.nedskrivning_av_markedsbaserte_aksjer
+        self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer + self.nedskrivning_av_finansielle_eiendeler
     }
     pub fn resultat_foer_skatt(&self) -> f64 {
         self.driftsresultat() + self.sum_finansinntekter() - self.sum_finanskostnader()
@@ -534,7 +534,7 @@ fn les_resultat(r: &Yaml, felt: &str) -> Result<Resultatregnskap, KonfigFeil> {
         rentekostnader: t("finansposter", "rentekostnader")?,
         andre_finanskostnader: t("finansposter", "andre_finanskostnader")?,
         tap_ved_realisasjon_av_aksjer: t("finansposter", "tap_ved_realisasjon_av_aksjer")?,
-        nedskrivning_av_markedsbaserte_aksjer: t("finansposter", "nedskrivning_av_markedsbaserte_aksjer")?,
+        nedskrivning_av_finansielle_eiendeler: t("finansposter", "nedskrivning_av_finansielle_eiendeler")?,
         skattekostnad: tall(hent(r, "skattekostnad"), &format!("{felt}.skattekostnad"))?,
     })
 }

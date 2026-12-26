@@ -130,6 +130,7 @@ impl Mappe {
                 (None, "fremfoert" | "fjor" | "ubetalte" | "utbytte") => ("ingen", vec![]),
                 (None, "fremfoert_kontroll") => ("stemmer", vec![]),
                 (None, "kontoer" | "utenfor_ekorn") => ("nei", vec![]),
+            (None, "verdifall") => ("ja", vec![]),
                 (None, "utbytte_forfall") => ("forfalt", vec![]),
                 (None, "saldo") => ("oppgi", vec![("belop", saldo)]),
                 (None, _) => panic!("ubesvart: {} {}", s.id, s.tekst),
@@ -233,7 +234,7 @@ const UBETALT: Felt = &[("belop", "20000"), ("vedtaksdato", "2025-11-20"), ("sla
 #[test]
 fn vedtatt_og_ubetalt_utbytte_oppgis_det_aaret_det_ble_vedtatt() {
     let m = Mappe::ny(SELSKAP);
-    m.foer(2025, "2025-03-01,Bankgebyr,-100\n", "99900", &[("utenfor_ekorn", "utbytte_ubetalt", UBETALT), ("utbytte", "belop", &[("belop", "10000")])]);
+    m.foer(2025, "2025-03-01,Bankgebyr,-100\n", "99900", &[("utenfor_ekorn", "utbytte_ubetalt", UBETALT), ("verdifall", "ja", &[]), ("utbytte", "belop", &[("belop", "10000")])]);
     let md = m.les("2025/regnskap.md");
     assert!(md.contains("| Utbytte vedtatt i året, ikke betalt per 31.12 | 20 000 |") && md.contains("| **Utestående avsatt utbytte 31.12** | 30 000 |"), "{md}");
     // Protokollen er bilaget.
@@ -340,6 +341,7 @@ fn datoen_for_det_som_sto_avsatt_kontrolleres_mot_utbetalingene_og_andre_vedtak(
             "fremfoert" | "fjor" => ("ingen", vec![]),
             "fremfoert_kontroll" => ("stemmer", vec![]),
             "kontoer" | "utenfor_ekorn" => ("nei", vec![]),
+            "verdifall" => ("ja", vec![]),
             "ubetalte" | "utbytte" => ("ingen", vec![]),
             "saldo" => ("oppgi", vec![("belop", "89000")]),
             "utbytte_aapning" => {
@@ -560,7 +562,7 @@ fn tillegg_i_bankteksten_foeres_ikke_mot_fjoraarets_avsetning_uten_aa_spoerre() 
 #[test]
 fn regnskapet_med_ubetalt_utbytte_kontrolleres_som_de_andre() {
     let m = Mappe::ny(SELSKAP);
-    m.foer(2025, "2025-03-01,Bankgebyr,-100\n", "99900", &[("utenfor_ekorn", "utbytte_ubetalt", UBETALT)]);
+    m.foer(2025, "2025-03-01,Bankgebyr,-100\n", "99900", &[("utenfor_ekorn", "utbytte_ubetalt", UBETALT), ("verdifall", "ja", &[])]);
     let md = m.les("2025/regnskap.md");
     let selskap = spor::Selskap::les(SELSKAP).unwrap();
     assert!(spor::sjekk(&md, Some(&selskap)).unwrap().avvik.is_empty());

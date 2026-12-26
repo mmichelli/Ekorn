@@ -110,10 +110,12 @@ Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så end
 - **Et avsluttet år er disponert fullt ut:** resultatkontoene går i null.
 - **Et utbytte vedtatt i året og ikke betalt er gjeld** 31.12, og er med i det som er vedtatt.
 - **Et utbytte selskapet har til gode er inntekt det året det ble vedtatt**, like stor som fordringen, og betalingen senere er ikke en ny inntekt. Fordringen står aldri i minus.
+- **En salgssum selskapet har til gode oppstår bare ved et salg**, der kostpris går ut av en eierpost og egenkapitalen endres med gevinsten eller tapet, og betalingen senere er ikke en ny gevinst. Fordringen står aldri i minus.
 - **Et lån selskapet har gitt, endres bare av utbetaling og nedbetaling,** som ikke rører resultat eller egenkapital, og av renter lagt til lånet, som er en inntekt like stor som økningen. Lånet står aldri i minus.
 - **Børsnoterte aksjer står aldri over kostpris og aldri under null**, og kontoen hos megleren står aldri i minus.
 - **Penger flyttet mellom banken og megleren, og kjøp av børsnoterte aksjer, er verken inntekt eller kostnad.**
 - **Nedskrivning og reversering endrer aldri skattepliktig inntekt**, og resultatet krone for krone.
+- **Aksjer i andre selskaper står aldri over kostpris og aldri under null.** En nedskrivning eller en tilbakeføring rører verken banken, kostprisen eller skattepliktig inntekt, og endrer egenkapitalen krone for krone. Et salg kan ikke etterlate mer nedskrivning enn kostpris på linjen.
 
 Modellsjekken prøver alle hendelsesforløp innenfor små grenser (to år, noen få hendelser per år, små beløp valgt for å treffe avrunding og tak):
 
@@ -124,9 +126,11 @@ cd tla && java -cp tla2tools.jar tlc2.TLC -config MCUtbytte.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCMarked.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCFordring.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCUtlaan.cfg MC.tla
+cd tla && java -cp tla2tools.jar tlc2.TLC -config MCSalgssum.cfg MC.tla
+cd tla && java -cp tla2tools.jar tlc2.TLC -config MCNedskrivning.cfg MC.tla
 ```
 
-Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Den tredje tar med utbytte vedtatt i året og ikke betalt. Den fjerde tar med børsnoterte aksjer hos en megler: overføringer, kjøp, salg, utbytte, renter, gebyr, nedskrivning og reversering, fra en åpningsbalanse der aksjene alt er skrevet ned. Den femte tar med utbytte selskapet har til gode: vedtatt og ikke betalt, sammen med mottatt utbytte, og innbetalingen, fra en åpningsbalanse der det alt står et utbytte til gode. Den sjette tar med lån selskapet har gitt andre selskaper: utbetaling, nedbetaling, renter betalt og renter lagt til lånet, på linjene for datterselskap, tilknyttet selskap og andre, fra en åpningsbalanse der selskapet alt har lånt penger til et datterselskap. Med alle hendelsene i ett søk blir det for stort.
+Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Den tredje tar med utbytte vedtatt i året og ikke betalt. Den fjerde tar med børsnoterte aksjer hos en megler: overføringer, kjøp, salg, utbytte, renter, gebyr, nedskrivning og reversering, fra en åpningsbalanse der aksjene alt er skrevet ned. Den femte tar med utbytte selskapet har til gode: vedtatt og ikke betalt, sammen med mottatt utbytte, og innbetalingen, fra en åpningsbalanse der det alt står et utbytte til gode. Den sjette tar med lån selskapet har gitt andre selskaper: utbetaling, nedbetaling, renter betalt og renter lagt til lånet, på linjene for datterselskap, tilknyttet selskap og andre, fra en åpningsbalanse der selskapet alt har lånt penger til et datterselskap. Den sjuende tar med salgssum selskapet har til gode: salg uten betaling og salg der en del er betalt, med gevinst og med tap, og innbetalingen, fra en åpningsbalanse der det alt står en salgssum til gode. Den åttende tar med aksjer i andre selskaper som skrives ned og føres tilbake, på alle tre linjene, sammen med salg, fra en åpningsbalanse der aksjer alt er skrevet ned. Med alle hendelsene i ett søk blir det for stort.
 
 Den går gjennom rundt 3,6 millioner tilstander og tar et kvarters tid, og kjøres i CI når modellen endres. **Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Ekorn.tla` endres i samme PR.**
 
@@ -182,6 +186,8 @@ Sporsjekken leser kolonnen «Klassifisert som» i transaksjonsloggen. `bokforing
 | `Andre driftskostnader` | Alle andre utbetalinger |
 | `Kjøp av eierpost (datterselskap)` / `(andre aksjer)` | Kjøp av aksjer |
 | `Salg av eierpost (datterselskap, kostpris N)` / `(andre aksjer, kostpris N)` | Salg av aksjer |
+| `Salg av eierpost (andre aksjer, kostpris N, til gode M)` | Salg der en del av salgssummen er betalt. M er det kjøperen skyldte etter betalingen |
+| `Salgssum selskapet hadde til gode` | Betaling av salgssum for aksjer som ble solgt, og der salget alt er ført |
 | `Betalbar skatt` | Betaling av skatt |
 | `Leverandørgjeld` | Betaling av fjorårets ubetalte regning |
 

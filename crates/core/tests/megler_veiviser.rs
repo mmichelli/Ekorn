@@ -35,7 +35,7 @@ const SVAR_2026: Svarene = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "ingen", &[]),
     ("kontoer", "nei", &[]),
-    ("utenfor_ekorn", "nei", &[]),
+    ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
     ("megler_papirer", "ja", &[]),
     ("megler_saldo", "oppgi", &[("belop", "28272")]),
     ("markedsverdi", "oppgi", &[("NO0010096985", "15000")]),
@@ -79,7 +79,7 @@ fn et_aar_med_kjoep_salg_utbytte_og_nedskrivning() {
     assert_eq!(rad(md, "Innskudd hos megler |"), "| Innskudd hos megler | 28 272 | 0 |");
     assert_eq!(rad(md, "Bankinnskudd"), "| Bankinnskudd | 54 700 | 100 000 |");
     assert_eq!(rad(md, "Gevinst ved realisasjon"), "| Gevinst ved realisasjon av aksjer | 988,40 | 0 |");
-    assert_eq!(rad(md, "Nedskrivning av markedsbaserte aksjer"), "| Nedskrivning av markedsbaserte aksjer | 3 017,40 | 0 |");
+    assert_eq!(rad(md, "Nedskrivning av finansielle eiendeler"), "| Nedskrivning av finansielle eiendeler | 3 017,40 | 0 |");
     assert_eq!(rad(md, "Utbytte fra andre aksjer"), "| Utbytte fra andre aksjer | 400 | 0 |");
     assert_eq!(rad(md, "Andre driftskostnader"), "| Andre driftskostnader | 399 | 0 |");
     assert_eq!(rad(md, "**Årsresultat**"), "| **Årsresultat** | -2 028 | 0 |");
@@ -107,12 +107,12 @@ fn neste_aar_starter_fra_beholdningen_i_fjoraarets_regnskap() {
     // og nedskrivningen på 3 017,40 kr går ut.
     let megler = "dato;type;verdipapir;isin;antall;belop\n2027-03-01;salg;Equinor;NO0010096985;60;20000\n";
     let mut g = grunnlag(2027, SELSKAP, "dato,beskrivelse,belop\n2027-03-31,Gebyr nettbank,-300\n", Some(megler), Some(&fjor));
-    let vv = kjor(&mut g, &[("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "48272")]), ("saldo", "oppgi", &[("belop", "54400")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let vv = kjor(&mut g, &[("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "48272")]), ("saldo", "oppgi", &[("belop", "54400")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = ferdig(&vv);
     assert_eq!(rad(md, "Markedsbaserte aksjer"), "| Markedsbaserte aksjer | 0 | 15 000 |");
     assert_eq!(rad(md, "Innskudd hos megler |"), "| Innskudd hos megler | 48 272 | 28 272 |");
     assert_eq!(rad(md, "Gevinst ved realisasjon"), "| Gevinst ved realisasjon av aksjer | 1 982,60 | 988,40 |");
-    assert_eq!(rad(md, "Reversering av nedskrivning"), "| Reversering av nedskrivning av markedsbaserte aksjer | 3 017,40 | 0 |");
+    assert_eq!(rad(md, "Reversering av nedskrivning"), "| Reversering av nedskrivning av finansielle eiendeler | 3 017,40 | 0 |");
     assert_eq!(rad(md, "**Årsresultat**"), "| **Årsresultat** | 4 700 | -2 028 |");
     assert!(sjekk(md, Some(&g.selskap)).unwrap().avvik.is_empty());
 }
@@ -120,7 +120,7 @@ fn neste_aar_starter_fra_beholdningen_i_fjoraarets_regnskap() {
 #[test]
 fn et_aar_uten_megler_er_som_foer() {
     let mut g = grunnlag(2026, SELSKAP, "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-300\n", None, None);
-    let vv = kjor(&mut g, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("saldo", "oppgi", &[("belop", "99700")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let vv = kjor(&mut g, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("saldo", "oppgi", &[("belop", "99700")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = ferdig(&vv).to_lowercase();
     assert!(!md.contains("megler") && !md.contains("markedsbaserte") && !md.contains("børsnoterte"), "{md}");
 }
@@ -165,7 +165,7 @@ fn kjoep_uten_penger_paa_kontoen_hos_megleren_stopper() {
 #[test]
 fn saldoen_og_markedsverdien_kontrolleres() {
     let mut g = grunnlag(2026, SELSKAP, BANK, Some(MEGLER), None);
-    let feil_saldo: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "28000")])];
+    let feil_saldo: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "28000")])];
     let vv = kjor(&mut g, feil_saldo);
     let s = vv.neste.unwrap();
     assert_eq!(s.id, "megler_saldo");
@@ -215,10 +215,10 @@ fn beholdningen_det_foerste_aaret_kommer_fra_selskap_yaml() {
     assert!(v::kjor(&g).unwrap_err().contains("megler"));
     // Kursen er oppe igjen: 500 kr av nedskrivningen reverseres når aksjene er verdt 8 500 kr.
     let mut g = grunnlag(2026, MED_BEHOLDNING, "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-300\n", Some("dato;type;verdipapir;isin;antall;belop\n"), None);
-    let vv = kjor(&mut g, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "2000")]), ("markedsverdi", "oppgi", &[("NO0010096985", "8500")]), ("saldo", "oppgi", &[("belop", "49700")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let vv = kjor(&mut g, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "2000")]), ("markedsverdi", "oppgi", &[("NO0010096985", "8500")]), ("saldo", "oppgi", &[("belop", "49700")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = ferdig(&vv);
     assert_eq!(rad(md, "Markedsbaserte aksjer"), "| Markedsbaserte aksjer | 8 500 | 8 000 |");
-    assert_eq!(rad(md, "Reversering av nedskrivning"), "| Reversering av nedskrivning av markedsbaserte aksjer | 500 | 0 |");
+    assert_eq!(rad(md, "Reversering av nedskrivning"), "| Reversering av nedskrivning av finansielle eiendeler | 500 | 0 |");
     assert!(sjekk(md, Some(&g.selskap)).unwrap().avvik.is_empty());
     // En beholdning som ikke henger sammen, avvises når fila leses.
     assert!(Selskap::les(&MED_BEHOLDNING.replace("nedskrevet: 2000", "nedskrevet: 12000")).is_err());
@@ -244,9 +244,9 @@ fn stegene_telles() {
 #[test]
 fn fjoraarets_nedskrivning_kan_oppgis_det_foerste_aaret() {
     let mut g = grunnlag(2026, MED_BEHOLDNING, "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-300\n", Some("dato;type;verdipapir;isin;antall;belop\n"), None);
-    let vv = kjor(&mut g, &[("fremfoert", "ingen", &[]), ("fjor", "tall", &[("nedskrivning_av_markedsbaserte_aksjer", "2000"), ("andre_driftskostnader", "500")]), ("fremfoert_kontroll", "stemmer", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "2000")]), ("markedsverdi", "oppgi", &[("NO0010096985", "8000")]), ("saldo", "oppgi", &[("belop", "49700")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let vv = kjor(&mut g, &[("fremfoert", "ingen", &[]), ("fjor", "tall", &[("nedskrivning_av_finansielle_eiendeler", "2000"), ("andre_driftskostnader", "500")]), ("fremfoert_kontroll", "stemmer", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("megler_papirer", "ja", &[]), ("megler_saldo", "oppgi", &[("belop", "2000")]), ("markedsverdi", "oppgi", &[("NO0010096985", "8000")]), ("saldo", "oppgi", &[("belop", "49700")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = ferdig(&vv);
-    assert_eq!(rad(md, "Nedskrivning av markedsbaserte aksjer"), "| Nedskrivning av markedsbaserte aksjer | 0 | 2 000 |");
+    assert_eq!(rad(md, "Nedskrivning av finansielle eiendeler"), "| Nedskrivning av finansielle eiendeler | 0 | 2 000 |");
     assert_eq!(rad(md, "**Årsresultat**"), "| **Årsresultat** | -300 | -2 500 |");
     // Uten en konto hos megler spørres det ikke om de linjene.
     let g = grunnlag(2026, SELSKAP, "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-300\n", None, None);

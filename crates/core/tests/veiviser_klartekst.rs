@@ -34,16 +34,16 @@ fn lid(linje: &str) -> String {
 #[test]
 fn stegene_forklares_i_klartekst() {
     let vv = v::kjor(&grunnlag(SELSKAP, BANK)).unwrap();
-    assert_eq!(vv.steg_i_alt, 15);
+    assert_eq!(vv.steg_i_alt, 16);
     let nb = v::steg_forklaring(&vv);
-    assert!(nb.contains("15 steg") && nb.contains("2 spørsmål om fjoråret") && nb.contains("7 linjene i bankeksporten") && nb.contains("6 til slutt") && nb.contains("andre bankkontoer, det Ekorn ikke fører, lånet fra deg"), "{nb}");
+    assert!(nb.contains("16 steg") && nb.contains("2 spørsmål om fjoråret") && nb.contains("7 linjene i bankeksporten") && nb.contains("7 til slutt") && nb.contains("andre bankkontoer, det Ekorn ikke fører, verdien av aksjene, lånet fra deg"), "{nb}");
     let en = sprak::med(Sprak::En, || v::steg_forklaring(&vv));
-    assert!(en.contains("15 steps") && en.contains("2 questions about last year") && en.contains("7 lines in the bank export") && en.contains("6 at the end"), "{en}");
+    assert!(en.contains("16 steps") && en.contains("2 questions about last year") && en.contains("7 lines in the bank export") && en.contains("7 at the end"), "{en}");
     // Et nystiftet selskap får ingen spørsmål om fjoråret.
     let nystiftet = SELSKAP.replace("stiftelsesaar: 2022", "stiftelsesaar: 2025");
     let vv = v::kjor(&grunnlag(&nystiftet, "dato,beskrivelse,belop\n2025-01-15,Gebyr kontohold,-50\n")).unwrap();
     let nb = v::steg_forklaring(&vv);
-    assert!(nb.contains("7 steg") && nb.contains("1 linje i bankeksporten") && !nb.contains("fjoråret"), "{nb}");
+    assert!(nb.contains("8 steg") && nb.contains("1 linje i bankeksporten") && !nb.contains("fjoråret"), "{nb}");
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn utbytte_ført_etter_regel_vises_med_navnet_på_selskapet() {
     assert_eq!(f.utfall, "Dividend from Fjordheim Teknologi AS (you own 25 %)");
     // regnskap.md fører den som før.
     let mut g = grunnlag(SELSKAP, BANK);
-    let vv = kjor(&mut g, &[FJOR[0], FJOR[1], FJOR[2], FJOR[3], ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("laan", "langsiktig", &[]), ("saldo", "oppgi", &[("belop", "67413")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let vv = kjor(&mut g, &[FJOR[0], FJOR[1], FJOR[2], FJOR[3], ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("laan", "langsiktig", &[]), ("saldo", "oppgi", &[("belop", "67413")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     assert!(vv.regnskap_md.unwrap().contains("| Utbytte fra datterselskap og tilknyttet selskap (25 %) |"));
 }
 
@@ -133,6 +133,7 @@ fn overkurs_er_ikke_med_i_det_som_kan_deles_ut() {
         let (valg, felt): (&str, &[(&str, &str)]) = match s.id.as_str() {
             "utbytte" => break s,
             "kontoer" | "utenfor_ekorn" => ("nei", &[]),
+            "verdifall" => ("ja", &[]),
             "ubetalte" => ("ingen", &[]),
             "saldo" => ("oppgi", &[("belop", "67413")]),
             "laan_vilkaar" => ("langsiktig", &[]),
@@ -147,7 +148,7 @@ fn overkurs_er_ikke_med_i_det_som_kan_deles_ut() {
 #[test]
 fn ubetalt_regning_forklares_i_klartekst() {
     let mut g = grunnlag(SELSKAP, BANK);
-    let s = kjor(&mut g, &[FJOR[0], FJOR[1], FJOR[2], FJOR[3], ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("laan", "langsiktig", &[]), ("saldo", "oppgi", &[("belop", "67413")])]).neste.unwrap();
+    let s = kjor(&mut g, &[FJOR[0], FJOR[1], FJOR[2], FJOR[3], ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("laan", "langsiktig", &[]), ("saldo", "oppgi", &[("belop", "67413")])]).neste.unwrap();
     assert_eq!(s.id, "ubetalte");
     let ny = |s: &v::Spoersmaal| s.valg.iter().find(|x| x.id == "legg_til").unwrap().forklaring.clone();
     let nb = ny(&s);
