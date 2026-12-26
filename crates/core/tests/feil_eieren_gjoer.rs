@@ -92,3 +92,43 @@ fn en_selskap_yaml_med_feil_innrykk_sier_hvilken_linje() {
     let e = Selskap::les(&SELSKAP.replace("  aksjekapital: 30000", "      aksjekapital: 30000")).unwrap_err();
     assert!(e.contains("linje 21"), "{e}");
 }
+
+/// Et konsernbidrag er skattepliktig fullt ut for mottakeren, og er ikke utbytte
+/// (skatteloven § 10-3). Ekorn fører det ikke, og sier fra når det blir svart som utbytte.
+#[test]
+fn et_konsernbidrag_er_ikke_utbytte() {
+    let (g, s) = spoersmaal("Konsernbidrag Fjordheim Teknologi AS", 1_000_000);
+    let hjelp = s.hjelp.join(" ");
+    assert!(hjelp.contains("konsernbidrag") && hjelp.contains("skattepliktig") && !hjelp.contains("tyder på utbytte"), "{hjelp}");
+    assert!(s.lov.iter().any(|l| l == "sktl 10-3"), "{:?}", s.lov);
+    let utbytte = s.valg.iter().find(|v| v.id.starts_with("utbytte:")).unwrap().id.clone();
+    let f = flagg(g, &s, &utbytte);
+    assert!(f.contains("et konsernbidrag"), "{f}");
+}
+
+/// Penger tilbake av innbetalt kapital fra et selskap dere eier aksjer i, er ikke utbytte
+/// (skatteloven § 10-11 annet ledd). Ekorn fører det ikke.
+#[test]
+fn tilbakebetalt_kapital_fra_en_eierpost_er_ikke_utbytte() {
+    for tekst in ["Kapitalnedsettelse Fjordheim Teknologi AS", "Tilbakebetaling overkurs Fjordheim Teknologi AS", "Fjordheim Teknologi AS tilbakebetaling av innbetalt kapital"] {
+        let (g, s) = spoersmaal(tekst, 100_000);
+        let hjelp = s.hjelp.join(" ");
+        assert!(hjelp.contains("innbetalt kapital") && hjelp.contains("ikke utbytte") && !hjelp.contains("tyder på utbytte") && !hjelp.contains("kapitalforhøyelse"), "{tekst}: {hjelp}");
+        assert!(s.lov.iter().any(|l| l == "sktl 10-11"), "{:?}", s.lov);
+        let utbytte = s.valg.iter().find(|v| v.id.starts_with("utbytte:")).unwrap().id.clone();
+        let f = flagg(g, &s, &utbytte);
+        assert!(f.contains("innbetalt kapital"), "{tekst}: {f}");
+    }
+}
+
+/// Et honorar eller lønn til en annen enn eieren er utenfor et passivt holdingselskap:
+/// valget som stopper året, finnes også da.
+#[test]
+fn styrehonorar_til_en_annen_enn_eieren_kan_stoppe_aaret() {
+    let (g, s) = spoersmaal("Styrehonorar Per Hansen", -20_000);
+    assert!(s.valg.iter().any(|v| v.id == "loenn_annen" && v.utenfor), "{:?}", s.valg.iter().map(|v| &v.id).collect::<Vec<_>>());
+    let hjelp = s.hjelp.join(" ");
+    assert!(hjelp.contains("lønn eller honorar"), "{hjelp}");
+    let f = flagg(g, &s, "kostnad");
+    assert!(f.contains("lønn eller honorar"), "{f}");
+}

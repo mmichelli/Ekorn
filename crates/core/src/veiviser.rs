@@ -34,6 +34,11 @@ fn konsern_id(i: usize) -> String {
     format!("konsern-{i}")
 }
 
+/// Spørsmålet om en eierpost som er solgt ned, fortsatt hører hjemme på linjen i balansen.
+fn linje_id(i: usize) -> String {
+    format!("linje-{i}")
+}
+
 /// Stegene ved årsslutt: andre kontoer, saldoen, ubetalte regninger og utbytte for året.
 /// Spørsmålet om lånet fra eier kommer i tillegg når selskapet har et slikt lån 31.12.
 const ARSSLUTT_STEG: usize = 5;
@@ -764,6 +769,10 @@ const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
 const ORD_AVVIKLING: [&str; 7] = ["likvid", "avvikl", "oppløs", "opplos", "sluttutbytte", "sluttoppgjør", "sluttoppgjor"];
 /// Betaling for noe selskapet har gjort eller leid ut: ikke utbytte, uansett hvem som betaler.
 const ORD_ARBEID: [&str; 5] = ["faktura", "honorar", "husleie", "leieinntekt", "konsulent"];
+/// Penger tilbake av innbetalt kapital fra et selskap dere eier aksjer i.
+const ORD_NEDSETTELSE: [&str; 4] = ["kapitalnedsettelse", "kapitalnedsetting", "nedsettelse", "nedsetting"];
+/// Lønn og honorar til en person. «Honorar» alene er som oftest en regning fra et firma.
+const ORD_LOENN: [&str; 6] = ["lønn", "loenn", "styrehonorar", "styregodtgjørelse", "styregodtgjorelse", "feriepenger"];
 /// Fond og konto hos en megler: utenfor det Ekorn fører, men lett å svare «kjøp av aksjer» på.
 const ORD_FOND: [&str; 5] = ["fond", "nordnet", "megler", "investeringskonto", "verdipapirkonto"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
@@ -1571,7 +1580,15 @@ impl Regler<'_> {
             // Penger fra eier kan være et lån eller egenkapital. Det valget finnes alltid.
             alle.push(valg("aksjeinnskudd", &tr!("Aksjeinnskudd ved kapitalforhøyelsen (nye aksjer)"), &tr!("Føres som aksjekapital og overkurs, etter kapitalforhøyelsen i selskap.yaml. Pengene er egenkapital: de er ikke et lån, og gir ikke dekning for utbytte.")));
             alle.push(utenfor("kapitalforhoyelse", &tr!("Annet innskudd av egenkapital"), &tr!("For eksempel en kapitalforhøyelse som ikke er registrert i Foretaksregisteret i året, høyere pålydende på aksjene, innskudd i annet enn penger eller et tilskudd uten nye aksjer. Det endrer aksjekapitalen eller aksjonærregisteret på en måte Ekorn ikke fører. Året stopper, og en regnskapsfører må føre det.")));
-            if har(&tekst, &ORD_KAPITAL) {
+            if tekst.contains("konsernbidrag") {
+                hjelp.push(tr!("Teksten sier konsernbidrag. Et konsernbidrag regnes ikke som utbytte, og er skattepliktig inntekt for selskapet som mottar det når giveren får fradrag for det (skatteloven § 10-3). Ekorn fører det ikke. Velg «Noe annet», så stopper året, og en regnskapsfører må føre det."));
+                lov.push("sktl 10-3".into());
+                tyder = Some(("annet_inn".into(), tr!("et konsernbidrag")));
+            } else if har(&tekst, &ORD_NEDSETTELSE) || (tekst.contains("tilbake") && har(&tekst, &["kapital", "overkurs"])) {
+                hjelp.push(tr!("Teksten tyder på at et selskap dere eier aksjer i, har betalt tilbake innbetalt kapital. Det er ikke utbytte (skatteloven § 10-11 annet ledd), og skal ikke føres som inntekt. Ekorn fører det ikke. Velg «Noe annet», så stopper året, og en regnskapsfører må føre det."));
+                lov.push("sktl 10-11".into());
+                tyder = Some(("annet_inn".into(), tr!("en tilbakebetaling av innbetalt kapital fra et selskap dere eier aksjer i")));
+            } else if har(&tekst, &ORD_KAPITAL) {
                 hjelp.push(tr!("Teksten tyder på en kapitalforhøyelse eller tilleggsinnbetaling. Det krever vedtak i generalforsamlingen og registrering i Foretaksregisteret, og endrer aksjekapitalen, ikke gjelden."));
                 lov.extend(["asl 10-1".to_string(), "asl 10-10".to_string()]);
                 let foert = self.selskap.kapitalendring_i(aar_i(&l.dato)).is_ok_and(|k| k.is_some());
@@ -1682,6 +1699,12 @@ impl Regler<'_> {
                 til_eier(&mut alle, &mut lov, &mut hjelp);
                 alle.push(utenfor("annet_ut", &tr!("Noe annet (renter til eier eller til Skatteetaten, utlån, forskuddsbetaling)"), &tr!("Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 let gebyr = har(&tekst, &ORD_GEBYR);
+                if har(&tekst, &ORD_LOENN) || (tekst.contains("styre") && tekst.contains("honorar")) {
+                    let plass = alle.iter().position(|v| v.utenfor).unwrap_or(alle.len());
+                    alle.insert(plass, utenfor("loenn_annen", &tr!("Lønn eller honorar til en person (for eksempel styrehonorar)"), &tr!("Lønn og honorar skal meldes til Skatteetaten og gir skattetrekk og arbeidsgiveravgift. Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
+                    hjelp.push(tr!("Teksten tyder på lønn eller honorar til en person. Det er utenfor et passivt holdingselskap slik Ekorn fører det: velg lønn eller honorar, så stopper året. En regning fra et firma er en vanlig kostnad."));
+                    tyder = Some(("loenn_annen".into(), tr!("lønn eller honorar til en person")));
+                }
                 if tekst.contains("rente") {
                     if har(&tekst, &["debetrente", "overtrekk"]) {
                         auto = Some(("debetrente", tr!("Renter banken belaster kontoen er rentekostnad.")));
@@ -1849,6 +1872,32 @@ fn salgsmerknader(g: &Grunnlag, salg: &[Salgslinje], slutt: &Tilstand, merknader
             tr!("Eierpostene i selskap.yaml har kostpris {liste} per 31.12.{aar}, men i regnskapet er det {balanse}. Er en av dem solgt, skriver du solgt_aar på den. {del_solgt} Er noe kjøpt, legger du det til. Noten om aksjer blir ikke riktig før det stemmer.", del_solgt, liste = kr(liste), balanse = kr(balanse), aar)
         });
     }
+}
+
+/// Aksjene i et selskap står på linjen eierandelen gir (regnskapsloven §§ 1-3 og 1-4). Stemmer
+/// summen av eierpostene med regnskapet, men ikke linje for linje, har en eierpost krysset en av
+/// grensene. Flyttingen mellom linjene fører ikke Ekorn: teksten her stopper året.
+fn linjeavvik(g: &Grunnlag, salg: &[Salgslinje], slutt: &Tilstand) -> Option<String> {
+    let aar = g.aar;
+    let mut liste: BTreeMap<u16, i64> = BTreeMap::new();
+    for (p, rest) in g.selskap.eierposter_31_12(aar, salg) {
+        *liste.entry(p.kategori().ok()?.konto()).or_default() += rest;
+    }
+    let b = &slutt.bal;
+    let linjer = [(Kategori::Datter, b.datter), (Kategori::Tilknyttet, b.tilknyttet), (Kategori::Andre, b.andre)];
+    let i_lista = |k: Kategori| liste.get(&k.konto()).copied().unwrap_or(0);
+    if linjer.iter().map(|(k, _)| i_lista(*k)).sum::<i64>() != linjer.iter().map(|(_, v)| v).sum::<i64>() {
+        return None;
+    }
+    let avvik: Vec<String> = linjer.iter().filter(|(k, v)| i_lista(*k) != *v).map(|(k, v)| tr!("«{linje}»: {liste} i selskap.yaml og {balanse} i regnskapet", linje = eierpostlinje(*k), liste = kr(i_lista(*k)), balanse = kr(*v))).collect();
+    if avvik.is_empty() {
+        return None;
+    }
+    Some(tr!(
+        "Eierpostene i selskap.yaml står ikke på de samme linjene som aksjene gjør i regnskapet 31.12.{aar}. {avvik}. Aksjene i et selskap står på linjen eierandelen gir: «Aksjer i datterselskap» når selskapet har bestemmende innflytelse (flertallet av stemmene), «Investeringer i tilknyttet selskap» fra 20 % av stemmene, ellers «Andre aksjer» (regnskapsloven §§ 1-3 og 1-4). Har en eierpost krysset en av grensene, ved kjøp eller salg, skal aksjene flyttes til en annen linje i balansen. Den flyttingen fører ikke Ekorn.",
+        aar,
+        avvik = avvik.join(". ")
+    ))
 }
 
 struct Ubetalt {
@@ -2405,6 +2454,12 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     }
 
     salgsmerknader(g, &salg, &tilstand, &mut merknader);
+    if let Some(hva) = linjeavvik(g, &salg, &tilstand) {
+        let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er eierandelen i selskap.yaml feil, rett den og kjør veiviseren igjen. Valgte du feil linje for et kjøp i {aar}, ta svaret tilbake og svar på nytt.\n- Har eierposten krysset en av grensene, må en regnskapsfører føre {aar}: ekorn gjennomgang {aar} viser det Ekorn har kommet fram til så langt.", aar);
+        vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+        vv.merknader = merknader.vist;
+        return Ok(vv);
+    }
 
     // Overkursen generalforsamlingen vedtok å betale tilbake i året, skal være betalt i året.
     if let Some(t) = g.selskap.tilbakebetaling_i(aar).filter(|t| t.belop != tilstand.res.tilbakebetalt) {
@@ -2794,6 +2849,55 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                     utenfor("betinget", &tr!("Noe av salgssummen avhenger av noe som skjer senere, eller kan bli justert"), &tr!("Da er ikke salgssummen endelig, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
                     utenfor("tap", &tr!("Det er usikkert om kjøperen betaler hele beløpet"), &tr!("En fordring skal ikke stå høyere enn det selskapet venter å få inn (regnskapsloven § 5-2). Nedskrivning av en fordring fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
                 ],
+            )
+        };
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+            vv.utenfor_svar = Some(s.id.clone());
+            vv.merknader = merknader.vist;
+            return Ok(vv);
+        }
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+    }
+
+    // Et datterselskap eller tilknyttet selskap som er solgt ned i året, står bare på samme
+    // linje i balansen når selskapet fortsatt har innflytelsen 31.12 (regnskapsloven §§ 1-3 og
+    // 1-4). selskap.yaml har eierandelen fra før salget, så Ekorn spør.
+    for (p, _) in g.selskap.eierposter_31_12(aar, &salg).into_iter().filter(|(p, rest)| *rest > 0 && *rest < p.kostpris) {
+        let (Some(i), Ok(kategori)) = (g.selskap.eierposter.iter().position(|e| std::ptr::eq(e, p)), p.kategori()) else { continue };
+        let flyttes = tr!("Den flyttingen fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.");
+        let (tekst, hjelp, lov, ja, nei, da) = match kategori {
+            Kategori::Datter => (
+                tr!("Selskapet solgte en del av aksjene i {selskap} i {aar}. Er {selskap} fortsatt et datterselskap 31.12.{aar}?", selskap = p.selskap, aar),
+                tr!("Et selskap er et datterselskap når eieren har bestemmende innflytelse over det: flertallet av stemmene, eller rett til å velge eller avsette flertallet i styret (regnskapsloven § 1-3). Da står aksjene på linjen «Aksjer i datterselskap» i balansen."),
+                "rskl 1-3",
+                tr!("Ja, selskapet har fortsatt bestemmende innflytelse"),
+                tr!("Nei, ikke lenger"),
+                tr!("Aksjene skal da stå på en annen linje i balansen: «Investeringer i tilknyttet selskap» fra 20 % av stemmene, ellers «Andre aksjer»."),
+            ),
+            Kategori::Tilknyttet => (
+                tr!("Selskapet solgte en del av aksjene i {selskap} i {aar}. Eier selskapet fortsatt 20 % eller mer av stemmene i {selskap} 31.12.{aar}?", selskap = p.selskap, aar),
+                tr!("Et selskap regnes som tilknyttet når eieren har betydelig innflytelse, som normalt foreligger ved minst 20 % av stemmene (regnskapsloven § 1-4). Da står aksjene på linjen «Investeringer i tilknyttet selskap» i balansen."),
+                "rskl 1-4",
+                tr!("Ja, 20 % eller mer"),
+                tr!("Nei, under 20 %"),
+                tr!("Aksjene skal da stå på linjen «Andre aksjer» i balansen."),
+            ),
+            Kategori::Andre => continue,
+        };
+        vv.steg_i_alt += 1;
+        let s = Spoersmaal {
+            gjelder: p.selskap.clone(),
+            lov: vec![lov.into()],
+            ..enkelt(
+                &linje_id(i),
+                tr!("{selskap} etter salget", selskap = p.selskap),
+                tekst,
+                vec![hjelp],
+                vec![valg("ja", &ja, &tr!("Aksjene blir stående på linjen «{linje}».", linje = eierpostlinje(kategori))), utenfor("nei", &nei, &format!("{da} {flyttes}"))],
             )
         };
         let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };

@@ -549,7 +549,8 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
 
     // Eierandelen i selskapet utbyttet kom fra: en eierpost på 20 % eller mer hvis det
     // finnes utbytte derfra, ellers den høyeste. Uten utbytte: den høyeste eierposten.
-    let andeler: Vec<i64> = g.sjekk.spor.iter().filter_map(|p| if let Hendelse::UtbytteMottatt { andel, .. } = p.hendelse { Some(andel) } else { None }).collect();
+    // Utbytte selskapet har til gode er inntekt i året på lik linje med det som er betalt.
+    let andeler: Vec<i64> = g.sjekk.spor.iter().filter_map(|p| if let Hendelse::UtbytteMottatt { andel, .. } | Hendelse::UtbytteTilGode { andel, .. } = p.hendelse { Some(andel) } else { None }).collect();
     let eierandel = andeler.iter().copied().filter(|a| *a >= 2000).max().or_else(|| andeler.iter().copied().max()).or_else(|| g.selskap.eierposter.iter().filter_map(|p| p.eierandel).max()).unwrap_or(10_000);
     ut += &format!(
         "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n  boersnotert: false\n  formuesverdi_aksjer: {}\n",
