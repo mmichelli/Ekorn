@@ -28,22 +28,37 @@ def box(title, items, cls=""):
 
 
 MODEL = [
-    ("Penger inn fra eier", "Lån fra aksjonær, altså gjeld, når teksten i banken sier lån eller du bekrefter det: da skylder selskapet deg pengene. Ellers spør appen om det var lån eller egenkapital. En kapitalforhøyelse eller en tilleggsinnbetaling fører den ikke, og da stopper året"),
+    ("Penger inn fra eier", "Lån fra aksjonær, altså gjeld, når teksten i banken sier lån eller du bekrefter det: da skylder selskapet deg pengene. Ellers spør appen om det var lån eller egenkapital. Annet innskudd av egenkapital enn et aksjeinnskudd ved en kapitalforhøyelse, for eksempel en tilleggsinnbetaling, fører den ikke, og da stopper året"),
+    ("Aksjeinnskudd ved en kapitalforhøyelse", "Aksjekapital og overkurs, altså innskutt egenkapital, når aksjonærene har betalt inn penger for nye aksjer og forhøyelsen er registrert i Foretaksregisteret i året. Det er verken inntekt eller lån"),
+    ("Utbytte en eierpost har vedtatt, men ikke betalt 31.12 (står ikke i banken)", "Finansinntekt i året utbyttet ble vedtatt, med en fordring som motpost. Når pengene kommer året etter, er det ikke en ny inntekt"),
     ("Utbytte mottatt fra en eierpost (en aksjepost selskapet eier)", "Finansinntekt. Ved en eierandel på 20 % eller mer føres det som utbytte fra datterselskap, ellers som utbytte fra andre aksjer"),
     ("Penger ut til eier, opp til det avsatte utbyttet som ennå ikke er betalt", "Reduserer det avsatte utbyttet, som er gjeld, og rører ikke egenkapitalen. Har selskapet også lån fra aksjonær, blir du spurt om utbetalingen var utbytte eller nedbetaling av lånet"),
     ("Penger ut til eier som du bekrefter er nedbetaling, opp til det selskapet fortsatt skylder deg", "Reduserer lånet fra aksjonær, som er gjeld, og rører ikke egenkapitalen"),
+    ("Penger ut til eier som tilbakebetaling av innbetalt overkurs", "Reduserer overkursen når generalforsamlingen har vedtatt tilbakebetalingen. Det er ikke utbytte, og det rører verken resultatet eller annen egenkapital"),
     ("Penger ut til eier utover dette", "Appen spør hva det var: nedbetaling av lån fra aksjonær, utbytte vedtatt i løpet av året, lån til aksjonær eller tilbakebetaling av kapital"),
     ("Utbytte for regnskapsåret, som styret foreslår (står ikke i banken)", "Avsatt utbytte, en kortsiktig gjeld. Det reduserer egenkapitalen i det året utbyttet gjelder"),
     ("Renteinntekt fra banken", "Annen finansinntekt. Den er fullt skattepliktig, og fritaksmetoden gjelder ikke for den"),
     ("Renter banken belaster kontoen (debetrenter)", "Rentekostnad"),
-    ("Renter på lån i banken, renter til eier eller renter til Skatteetaten", "Appen spør deg hva det var. Et lån i banken er utenfor modellen"),
+    ("Lån fra et annet selskap", "Gjeld. Ved årets slutt spør appen hva som er avtalt om tilbakebetalingen: et lån som løper lenger enn ett år, står som andre langsiktige lån, og et lån som långiveren kan kreve tilbake når som helst, står som kortsiktig gjeld. Nedbetalinger reduserer lånet, og rentene er rentekostnader, enten de er betalt fra kontoen eller lagt til lånet. Er långiveren ditt eget datterselskap, står rentene på egen linje, «Rentekostnad til foretak i samme konsern», og gjelden regnes som gjeld til selskap i samme konsern"),
+    ("Utbytte eller salgssum som långiveren skylder selskapet, og som er trukket fra lånet", "Dette heter motregning, og ingen penger går over kontoen. Utbyttet er inntekt det året det ble vedtatt, og et salg føres med gevinst eller tap det året aksjene gikk over til kjøperen. Deretter går lånet og det selskapet har til gode, ned like mye. Avtalen om motregningen er bilaget"),
+    ("Lån selskapet gir et annet selskap", "En fordring, og ikke en kostnad. Nedbetalinger reduserer fordringen, og rentene er finansinntekt som er fullt skattepliktig. Lån til deg eller dine nærmeste fører appen ikke"),
+    ("Lån i banken med nedbetalingsplan", "Gjeld til kredittinstitusjoner. Det selskapet betaler på lånet, fordeles ved årets slutt etter bankens årsoppgave: avdragene reduserer gjelden, og rentene og gebyrene er rentekostnader"),
+    ("Renter til Skatteetaten", "Rentekostnad. Renter Skatteetaten har lagt på skatten, gir ikke fradrag, og appen legger dem til igjen i skattemeldingen. Forsinkelsesrenter, som løper når skatten er betalt etter forfall, gir fradrag. Appen spør deg hvilke det er, og du skriver beløpet slik skatteoppgjøret viser det"),
+    ("Renter til eier", "Appen spør deg hva det var"),
     ("Alle andre utbetalinger", "Driftskostnad. Går betalingen til det offentlige, som skatt, gebyr eller mulkt, blir den merket, fordi den ikke alltid gir fradrag"),
-    ("Kontoen står i minus 31.12", "Appen stopper året. Gjeld til banken er utenfor modellen"),
+    ("Kontoen står i minus 31.12", "Appen stopper året. Kassekreditt og overtrekk er utenfor modellen"),
     ("Kjøp av eierpost", "Finansielt anleggsmiddel, ført til kostpris. Med kontroll (over 50 % av stemmene) er det aksjer i datterselskap, med betydelig innflytelse (normalt 20 % av stemmene eller mer) investeringer i tilknyttet selskap, og ellers andre aksjer"),
+    ("Børsnoterte aksjer og andeler i norske aksjefond på en konto hos megler", "Føres fra fila med årets bevegelser hos megleren. Pengene der er et innskudd, og aksjene står til den laveste av kostpris og markedsverdi 31.12"),
+    ("Aksjer som har falt i verdi, når fallet ikke ventes å gå over (står ikke i banken)", "Nedskrivning, en finanskostnad som ikke endrer skattepliktig inntekt. Er grunnen borte et senere år, føres nedskrivningen tilbake, høyst opp til kostprisen"),
     ("Salg av eierpost", "Kostprisen tas ut av balansen. Forskjellen mellom kostprisen og salgssummen er gevinst eller tap ved realisasjon av aksjer, og føres som en finanspost"),
+    ("Salg av eierpost der kjøperen ikke har betalt alt 31.12", "Salget føres i året aksjene gikk over til kjøperen, og det kjøperen skylder, står som en fordring. Når pengene kommer, er det ikke en ny gevinst"),
     ("Betaling av skatt til Skatteetaten", "Reduserer betalbar skatt, som er gjeld. Betalingen er ikke en kostnad"),
-    ("Fjorårets skatt som ikke kreves inn fordi skatteoppgjøret viser under 100 kr (står ikke i banken)", "Den betalbare skatten føres ut mot årets skattekostnad, som blir like mye lavere. Var skatten 100 kr eller mer, eller krevde Skatteetaten et annet beløp, spør appen deg"),
-    ("Regning for året som ikke var betalt 31.12 (står ikke i banken)", "Driftskostnad i året, med leverandørgjeld som motpost. Når regningen betales året etter, er det ikke en ny kostnad"),
+    ("Forskuddsskatt som er større enn skatten selskapet skylder", "Forskuddsskatten settes etter skatten året før, så den kan bli større enn årets. Det selskapet har betalt for mye, står til gode hos Skatteetaten og er ikke en kostnad"),
+    ("Skatt selskapet får tilbake fra Skatteetaten", "Gjør opp det selskapet hadde til gode. Rentene Skatteetaten betaler på beløpet, er inntekt i regnskapet, men ikke skattepliktig, og appen holder dem utenfor i skattemeldingen. Du skriver rentene slik skatteoppgjøret viser dem. Er pengene ikke kommet tilbake 31.12, stopper appen året"),
+    ("Skatt for i fjor som ble fastsatt til et annet beløp enn regnskapet satte av", "Skatten i årsregnskapet er et anslag, og skatteoppgjøret kan vise et annet beløp. Du skriver skatten slik skatteoppgjøret viser den, og forskjellen føres som skattekostnad i år, uten å endre årets skattepliktige inntekt. Ble skatten fastsatt til null, eller hadde regnskapet ingen skatt, stopper appen året"),
+    ("Fjorårets skatt som ikke kreves inn fordi det er mindre enn 100 kr igjen å betale (står ikke i banken)", "Den betalbare skatten føres ut mot årets skattekostnad, som blir like mye lavere. Grensen gjelder det som er igjen etter forskuddsskatten, ikke hele skatten"),
+    ("Utsatt skattefordel som sto i balansen fra før (står ikke i banken)", "Du velger ved årets slutt om den skal følge underskuddet til fremføring, stå som den er eller føres ut av balansen. Endringen er skattekostnad, uten at noe betales"),
+    ("Regning for året som ikke var betalt 31.12 (står ikke i banken)", "Driftskostnad i året, med leverandørgjeld som motpost. Når regningen betales året etter, er det ikke en ny kostnad. Kom regningen på mer enn du satte av, er bare resten en kostnad året den betales"),
 ]
 
 BILAG = [
@@ -52,6 +67,7 @@ BILAG = [
     ("Kjøp eller salg av aksjer", "Kjøpsavtalen eller sluttseddelen", "påkrevd"),
     ("Betaling av skatt", "Skatteoppgjøret", "påkrevd"),
     ("Skatt under 100 kr som ikke kreves inn", "Skatteoppgjøret", "påkrevd"),
+    ("Skatt selskapet får tilbake, skatt fastsatt til et annet beløp, og renter til eller fra Skatteetaten", "Skatteoppgjøret", "påkrevd"),
     ("Pengene på bankkontoen 31.12", "Årsoppgaven fra banken", "påkrevd"),
     ("Penger du har lånt selskapet", "Låneavtalen", "påkrevd"),
     ("Åpningsbalansen og fjorårets tall, når du har skrevet dem inn selv", "Fjorårets årsregnskap, slik det ble sendt inn", "påkrevd"),
@@ -206,6 +222,7 @@ chapter("datterselskap-eller-andre-aksjer", "Aksjene selskapet eier",
 <h2>Når selskapet har kontroll: datterselskap</h2>
 <p>Et selskap er morselskap når det har bestemmende innflytelse over et annet selskap. Det har det alltid når det eier så mange aksjer at de representerer flertallet av stemmene, eller når det har rett til å velge eller avsette flertallet av styret (aksjeloven § 1-3). Kontroll kan også følge av en avtale.</p>
 <p>Skillet betyr mer enn hvilken linje posten står på: et selskap med aksjer i et datterselskap skal oppgis som morselskap i årsregnskapet. Morselskap i små konsern kan likevel unnlate å utarbeide konsernregnskap (regnskapsloven § 3-2 tredje ledd).</p>
+<p>Et selskap med et datterselskap regnes også som selskap i konsern etter regelen som begrenser rentefradraget (skatteloven § 6-41), selv om konsernet er lite og ikke lager konsernregnskap. Skattemeldingen skal da ha en oversikt over netto rentekostnader for hvert selskap i den norske delen av konsernet. {NAME} spør hvilket selskap som gir oversikten, og setter den opp når det er ditt. Er rentene til sammen over 25 millioner kroner, kan fradraget bli kuttet, og da stopper appen året.</p>
 <h2>Når selskapet har betydelig innflytelse: tilknyttet selskap</h2>
 <p>Selv uten kontroll kan selskapet ha betydelig innflytelse over et annet selskap. Da er det andre selskapet et tilknyttet selskap, og posten står på sin egen linje i balansen, «Investeringer i tilknyttet selskap». Betydelig innflytelse «skal normalt anses å foreligge når den regnskapspliktige eier så mange aksjer eller andeler at de representerer minst 20 prosent av stemmene i foretaket» (regnskapsloven § 1-4). Ellers står posten som andre aksjer.</p>
 <p>Årsregnskapet slik {NAME} sender det, har ingen egen linje for tilknyttet selskap, så der står posten under andre aksjer. I næringsspesifikasjonen til skattemeldingen har den sin egen kode, 1332.</p>
@@ -218,8 +235,8 @@ chapter("datterselskap-eller-andre-aksjer", "Aksjene selskapet eier",
          "Lar deg overstyre når stemmene ikke følger eierandelen, eller når kontrollen følger av en avtale.",
          "Spør ved årets slutt om selskapet eier, eller har eid i året, aksjer i et utenlandsk selskap, og stopper året når svaret er ja.",
          "Ber om avtalen eller sluttseddelen som bilag ved kjøp og salg."],
-        ["Kontroll eller betydelig innflytelse som følger av en avtale, eller av stemmerett som ikke følger eierandelen.", "Nedskrivning av en aksjepost som har falt varig i verdi. Det fører ikke appen.", "Utenlandske aksjeposter."],
-        [("asl", "1-3", "konsern og bestemmende innflytelse"), ("rskl", "1-3", "konsern etter regnskapsloven"), ("rskl", "1-4", "tilknyttet selskap"), ("rskl", "3-2", "små konsern kan unnlate konsernregnskap"),
+        ["Kontroll eller betydelig innflytelse som følger av en avtale, eller av stemmerett som ikke følger eierandelen.", "Om en aksjepost har falt varig i verdi, og hva den da er verdt. Appen fører nedskrivningen når du oppgir verdien, men vurderingen er din.", "Utenlandske aksjeposter."],
+        [("asl", "1-3", "konsern og bestemmende innflytelse"), ("rskl", "1-3", "konsern etter regnskapsloven"), ("rskl", "1-4", "tilknyttet selskap"), ("rskl", "3-2", "små konsern kan unnlate konsernregnskap"), ("sktl", "6-41", "rentefradraget i konsern"),
          ("rskl", "6-1", "linjene i resultatregnskapet"), ("sktl", "10-4", "mer enn ni tideler"), ("sktl", "2-38", "fritaksmetoden")])
 
 chapter("bilag", "Bilag: dokumentene bak tallene",
@@ -258,7 +275,7 @@ chapter("lan-fra-eier", "Når du låner selskapet penger",
         "Har du satt penger inn i selskapet, skylder selskapet deg dem. Det er den enkleste posten i hele regnskapet så lenge du holder den adskilt fra utbyttet, og her ser du hvordan.",
         f"""<h2>Når du setter inn penger</h2>
 <p>En innbetaling fra deg føres som <strong>lån fra aksjonær</strong>, en gjeldspost. Den er verken inntekt for selskapet eller egenkapital. Skriv en kort låneavtale med beløp, dato, om lånet skal ha rente, og når det skal betales tilbake.</p>
-<p>Alternativet er en kapitalforhøyelse, der det er aksjekapitalen som øker, og ikke gjelden. Den krever vedtak i generalforsamlingen og registrering i Foretaksregisteret, og den er utenfor det {NAME} fører.</p>
+<p>Alternativet er en kapitalforhøyelse, der det er aksjekapitalen som øker, og ikke gjelden. Den krever vedtak i generalforsamlingen og registrering i Foretaksregisteret. {NAME} fører aksjeinnskuddet når aksjonærene har betalt inn penger for nye aksjer og forhøyelsen er registrert i året.</p>
 <h2>Når selskapet betaler deg tilbake</h2>
 <p>En nedbetaling reduserer gjelden. Den påvirker verken resultatet eller egenkapitalen, og den er ikke inntekt for deg. Du kan ikke betale tilbake mer enn selskapet skylder deg.</p>
 <p>Det blir vanskelig når selskapet <em>også</em> har avsatt utbytte til deg, for da kan en utbetaling være to ting. Utbytte er skattepliktig for deg og skal med i aksjonærregisteroppgaven. En nedbetaling av lån er ingen av delene. Bare du vet hva utbetalingen var, og det bør du bestemme før du overfører pengene, ikke etterpå.</p>
@@ -362,8 +379,8 @@ chapter("skatt-og-underskudd", "Skatten, og underskudd fra tidligere år",
 <p>Blir den skattepliktige inntekten positiv, skal skattekostnaden stå på en egen linje i resultatregnskapet, etter resultat før skattekostnad og før årsresultatet (regnskapsloven § 6-1). I balansen står den som <strong>betalbar skatt</strong> per 31.12. Når skatten betales året etter, gjør betalingen opp gjelden og er ikke en ny kostnad.</p>
 <h2>Hvorfor regnskapet og skattemeldingen viser ulike tall</h2>
 <p>Utbytte selskapet mottar, er hele inntekten i regnskapet, men bare tre prosent av det (eller null) i skattemeldingen. Gevinst ved salg av aksjer står i resultatet, men ikke i skattegrunnlaget. Skattemeldingen forklarer forskjellen.</p>
-<h2>Kostnader som kanskje ikke gir fradrag</h2>
-<p>{NAME} trekker fra alle driftskostnader. Betalinger til det offentlige, som forsinkelsesgebyr og tvangsmulkt, gir ikke alltid fradrag. Slike betalinger blir merket, og om de gir fradrag, er et spørsmål for regnskapsføreren.</p>
+<h2>Kostnader som ikke gir fradrag</h2>
+<p>Forsinkelsesgebyr, tvangsmulkt, tilleggsskatt, bøter og gaver er kostnader i regnskapet, men gir normalt ikke fradrag i skatten. Svarer du i veiviseren at en betaling er en slik kostnad, står den i resultatet, og skattemeldingen legger den til igjen, så skatten ikke blir lavere av den. {NAME} avgjør det ikke for deg: en betaling til det offentlige som er ført som en vanlig kostnad, blir merket, og om den gir fradrag, er et spørsmål for regnskapsføreren.</p>
 <h2>Verdien av aksjene</h2>
 <p>Skattemeldingen skal også ha med formuesverdien av aksjene selskapet eier, altså deres skattemessige verdi. Den står i aksjeoppgaven (RF-1088) fra Skatteetaten, og kan ikke regnes ut fra banken.</p>""",
         ["Spør om fremførbart underskudd det første året, og fører det videre fra år til år.",

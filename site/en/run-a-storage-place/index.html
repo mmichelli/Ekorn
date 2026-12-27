@@ -15,7 +15,7 @@
 <meta property="og:title" content="Run a storage place for Ekorn: how to set up a server">
 <meta property="og:description" content="If you have a machine in Norway, other people who use Ekorn can keep their encrypted copies with you. How to set up the server and its backup.">
 <meta property="og:url" content="https://ekorn.michelli.no/en/run-a-storage-place/">
-<meta property="og:image" content="https://ekorn.michelli.no/img/share/storage-en.jpg?v=10">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/storage-en.jpg?v=11">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,15 +23,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../../img/favicon.png?v=10" sizes="64x64" type="image/png">
-<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=10">
+<link rel="icon" href="../../img/favicon.png?v=11" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=11">
 <link rel="preload" href="../../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=10">
+<link rel="stylesheet" href="../../style.css?v=11">
 </head>
 <body>
 
 <header class="bar">
-  <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=10" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=11" alt="" width="40" height="40"><span>Ekorn</span></a>
   <nav aria-label="Pages"><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/">Privacy</a><a href="../../en/questions/">Questions</a></nav>
   <div class="bar-side">
     <a class="nav-get" href="../../en/get-started/">Get started</a>
@@ -40,7 +40,7 @@
 </header>
 
 <main>
-<section class="page-head"><div><h1>Run a storage place</h1><p class="lede">If you have a machine in Norway, other people who use Ekorn can keep the encrypted copies of their accounts with you. A single script does the whole set-up, and you cannot read what people store.</p></div><picture class="scene"><source srcset="../../img/scene-lock-evening.webp?v=10" media="(prefers-color-scheme: dark)"><img src="../../img/scene-lock-day.webp?v=10" alt="The squirrel by a locked box, with nuts stacked on the shelves behind" width="1200" height="896"></picture></section>
+<section class="page-head"><div><h1>Run a storage place</h1><p class="lede">If you have a machine in Norway, other people who use Ekorn can keep the encrypted copies of their accounts with you. A single script does the whole set-up, and you cannot read what people store.</p></div><picture class="scene"><source srcset="../../img/scene-lock-evening.webp?v=11" media="(prefers-color-scheme: dark)"><img src="../../img/scene-lock-day.webp?v=11" alt="The squirrel by a locked box, with nuts stacked on the shelves behind" width="1200" height="896"></picture></section>
 <p class="job">“I have a server that runs all the time anyway. Could it be of use to more people than me?”</p>
 <section class="more"><h2>The more storage places, the safer for everyone</h2><div>
 <p>Accounts must be kept for five years, and Ekorn puts an encrypted copy of each locked year in storage places the owner chooses. Forrådet (“the larder”), Ekorn’s own storage place, takes its own backup, but nobody should depend on a single person running a storage place. That is why Ekorn always asks for a copy somewhere else as well.</p>
@@ -48,7 +48,7 @@
 <p>Running one costs little. A year of a holding company fills a few megabytes, so even the smallest rented servers last a long time.</p>
 </div></section>
 <section class="more"><h2>What you take on</h2><dl class="facts"><div><dt>The machine is in Norway</dt><dd>Then the people who use your place need not tell the tax office that their accounts are kept abroad (bokføringsforskriften § 7-5, the Bookkeeping Regulations).</dd></div><div><dt>It answers most of the time</dt><dd>Ekorn copes with a storage place being away for a while, and tells the owner when the copies are checked each year.</dd></div><div><dt>You delete nothing</dt><dd>Ekorn never deletes a copy until five years have passed since the end of the financial year, and never deletes anyone else’s space.</dd></div><div><dt>You give fair warning if you stop</dt><dd>The people who use the place then have time to add another.</dd></div><div><dt>You cannot read anything</dt><dd>The copies are encrypted on the owner’s computer before they are sent. What you see is encrypted files, and which space was written to, and when.</dd></div></dl></section>
-<section class="more"><h2>What you need</h2><dl class="facts"><div><dt>A machine in Norway with Docker</dt><dd>It can be a small rented server with a Norwegian provider, or a machine at home that can be reached from outside. Ports 80 and 443 must be open.</dd></div><div><dt>Two names that point to the machine</dt><dd>One that people use, and one that only you use, for example <code>s3.dittdomene.no</code> and <code>admin.dittdomene.no</code>.</dd></div><div><dt>Somewhere for the backup</dt><dd>It can be another disk, or another machine you reach with ssh, but it should not stand beside the server.</dd></div><div><dt>The programs</dt><dd>You need <code>git</code>, <code>openssl</code> and <code>rsync</code>, and preferably GitHub’s <code>gh</code>, which the script uses to check {NAME} before it puts the program to work. The script fetches the rest itself.</dd></div></dl></section>
+<section class="more"><h2>What you need</h2><dl class="facts"><div><dt>A machine in Norway with Docker</dt><dd>It can be a small rented server with a Norwegian provider, or a machine at home that can be reached from outside. Ports 80 and 443 must be open.</dd></div><div><dt>Two names that point to the machine</dt><dd>One that people use, and one that only you use, for example <code>s3.dittdomene.no</code> and <code>admin.dittdomene.no</code>.</dd></div><div><dt>Somewhere for the backup</dt><dd>It can be another disk, or another machine you reach with ssh, but it should not stand beside the server.</dd></div><div><dt>The programs</dt><dd>You need <code>git</code>, <code>openssl</code> and <code>rsync</code>, and preferably GitHub’s <code>gh</code>, which the script uses to check Ekorn before it puts the program to work. The script fetches the rest itself.</dd></div></dl></section>
 <section class="more"><h2>How to set it up</h2><div>
 <p><strong>1. Fetch the files</strong> to the machine, and go to the folder with the set-up.</p>
 <pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>git clone https://github.com/mmichelli/ekorn && cd ekorn/deploy/lager</code></pre>

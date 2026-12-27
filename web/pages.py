@@ -22,7 +22,7 @@ def ask_panel():
       <li><b>Nedbetaling av lånet selskapet har fra deg</b>Reduserer «lån fra aksjonær». Verken resultat eller egenkapital påvirkes, og det er ikke utbytte.</li>
       <li><b>Utbytte vedtatt i år, med vedtak datert senest 15.06.2025</b>Reduserer egenkapitalen i år og går i aksjonærregisteroppgaven. Protokollen fra møtet som vedtok det, er bilaget.</li>
       <li class="stop"><b>Lån fra selskapet til deg</b>En fordring på aksjonær er utenfor det {N} fører, og har egne skatteregler.<span>Velger du dette, stopper veiviseren: en regnskapsfører må føre året.</span></li>
-      <li class="stop"><b>Tilbakebetaling av innbetalt kapital</b>Krever egne vedtak og er utenfor det {N} fører.<span>Velger du dette, stopper veiviseren.</span></li>
+      <li class="stop"><b>Annen tilbakebetaling av innbetalt kapital</b>For eksempel en nedsetting av aksjekapitalen. Det krever egne vedtak og er utenfor det {N} fører.<span>Velger du dette, stopper veiviseren.</span></li>
     </ul>
     <p class="fine" style="padding-top:1rem">Slik stiller appen spørsmålet, her med eksempelselskapet som følger med appen.</p>
   </figure>"""
@@ -112,7 +112,7 @@ def home():
 
 <section class="watch">
   <p class="watch-quote">«Det var sju linjer på kontoen i fjor, og likevel skal det føres regnskap.»</p>
-  <div class="stage wide-demo">{shot("veiviser", "Veiviseren i appen spør hva en utbetaling på 10 000 kr til eier var, med fem valg og en forklaring under hvert", "Veiviseren er den delen av appen som går gjennom året sammen med deg. Her spør den om en utbetaling i eksempelselskapet som følger med, og under hvert valg står det hva valget gjør med regnskapet.")}</div>
+  <div class="stage wide-demo">{shot("veiviser", "Veiviseren i appen spør hva en innbetaling på 20 000 kr fra eier var, med en forklaring under hvert valg", "Veiviseren er den delen av appen som går gjennom året sammen med deg. Her spør den om en innbetaling fra eieren i et oppdiktet selskap, og under hvert valg står det hva valget gjør med regnskapet.")}</div>
   <p class="more-link">{a(u("how"), "Se hvordan et regnskapsår går, fra start til slutt")}</p>
 </section>
 
@@ -213,30 +213,30 @@ def check():
         ("Eier selskapet aksjer i andre selskaper, og har det en bankkonto?",
          "Et passivt holdingselskap består av aksjer i andre selskaper og et innskudd i banken.",
          "Er svaret ja, går du videre. Er det nei, er det ikke et holdingselskap slik {N} bruker ordet."),
-        ("Har selskapet ansatte, eller betaler det ut lønn?",
-         "Lønn fører med seg arbeidsgiveravgift, skattetrekk og egne meldinger til myndighetene, og ingenting av det finnes i den faste lista over hendelser {N} kan føre.",
+        ("Har selskapet ansatte eller revisor, eller betaler det ut lønn?",
+         "Lønn fører med seg arbeidsgiveravgift, skattetrekk og egne meldinger til myndighetene, og ingenting av det finnes i den faste lista over hendelser {N} kan føre. Har selskapet revisor, skal årsregnskapet leveres som revidert, og {N} leverer det bare som et regnskap uten revisjon. De fleste små holdingselskaper har valgt bort revisjon, og du ser i Enhetsregisteret om ditt har det.",
          "Er svaret ja, passer ikke {N}. Er det nei, går du videre."),
         ("Selger selskapet noe, sender det fakturaer, eller er det registrert for merverdiavgift?",
          "Da er det et driftsselskap. {N} har ingen kontoer for salg eller merverdiavgift, og kommer ikke til å få det.",
          "Er svaret ja, passer ikke {N}. Er det nei, går du videre."),
-        ("Har selskapet lån i banken, kassekreditt eller mer enn én konto, eller sto kontoen i minus 31. desember?",
-         "Gjeld til banken kan ikke føres i {N}, og står kontoen i minus ved årsslutt, stopper veiviseren. {N} fører dessuten bare én bankkonto, så en sparekonto eller en konto hos en megler stopper året på samme måte.",
+        ("Har selskapet kassekreditt eller mer enn én bankkonto, eller sto kontoen i minus 31. desember?",
+         "Et vanlig lån i banken med nedbetalingsplan fører {N}, med avdrag og renter fra bankens årsoppgave. Kassekreditt, byggelån og lån i annen valuta kan den ikke føre, og står kontoen i minus ved årsslutt, stopper veiviseren. {N} fører dessuten bare én bankkonto, så en sparekonto stopper året på samme måte. Unntaket er en konto hos en megler, som føres fra fila med årets bevegelser der.",
          "Er svaret ja, bør du bruke regnskapsfører. Er det nei, går du videre."),
         ("Har selskapet lånt penger til deg eller noen som står deg nær?",
-         "Lån fra selskapet til en aksjonær har egne regler både i aksjeloven og i skatteloven, og veiviseren stopper når den møter et slikt lån. Lån den andre veien, fra deg til selskapet, fører {N} når lånet er rentefritt. Har det rente, stopper veiviseren.",
+         "Lån fra selskapet til en aksjonær har egne regler både i aksjeloven og i skatteloven, og veiviseren stopper når den møter et slikt lån. Et langsiktig lån til et datterselskap, eller til et selskap verken du eller din nærmeste familie kontrollerer, fører {N}. Lån den andre veien, fra deg til selskapet, fører {N} når lånet er rentefritt. Har det rente, stopper veiviseren.",
          "Er svaret ja, bør du bruke regnskapsfører. Er det nei, går du videre."),
-        ("Eier selskapet annet enn aksjeposter og bankinnskudd?",
-         "Eiendom, utlån til andre, fondsandeler og andre plasseringer kan ikke føres. {N} kjenner bare aksjer i datterselskap, investeringer i tilknyttet selskap, andre aksjer og penger i banken.",
+        ("Eier selskapet annet enn aksjer, andeler i norske aksjefond, lån til andre selskaper og bankinnskudd?",
+         "Eiendom, obligasjoner, andre fond enn norske aksjefond og andre plasseringer kan ikke føres. {N} kjenner aksjeposter i datterselskap, tilknyttet selskap og andre selskaper, børsnoterte aksjer og andeler i norske aksjefond på en konto hos megler, lån selskapet har gitt et annet selskap, og penger i banken.",
          "Er svaret ja, bør du bruke regnskapsfører. Er det nei, går du videre."),
-        ("Skjedde det noe med kapitalen i år, eller er aksjene utenlandske?",
-         "Kapitalforhøyelse, tilbakebetaling av innbetalt kapital, fusjon og fisjon krever egne vedtak, og utenlandske aksjer kan falle utenfor fritaksmetoden, skattefritaket for aksjeinntekter. {N} fører ingen av delene. Hvor et selskap hører hjemme, står ikke i bankfila, så veiviseren spør deg ved årets slutt og stopper når svaret er ja.",
+        ("Er aksjekapitalen satt ned i år, har selskapet vært med i en fusjon eller fisjon, eller eier det aksjer i et selskap utenfor EØS, eller utenfor børs i et utenlandsk selskap?",
+         "En kapitalforhøyelse der aksjonærene betaler inn penger for nye aksjer, fører {N}, og det samme gjelder tilbakebetaling av innbetalt overkurs. Kapitalnedsettelse, fusjon, fisjon og innskudd i annet enn penger fører den ikke. Børsnoterte aksjer i andre EØS-land fører den fra kontoen hos megleren, men aksjer i et selskap utenfor EØS, som et amerikansk, og en aksjepost utenfor børs i et utenlandsk selskap kan falle utenfor fritaksmetoden, skattefritaket for aksjeinntekter. Hvor et selskap hører hjemme, står ikke i bankfila, så veiviseren spør deg ved årets slutt og stopper når svaret er ja.",
          "Er svaret ja, bør du bruke regnskapsfører. Er det nei, passer selskapet."),
     ]
     items = "".join(f'<li><h3>{q}</h3><p>{why}</p><p class="yes">{yes}</p></li>' for q, why, yes in qs)
     return page_head("Passer det for selskapet ditt?", f"Svar på sju spørsmål før du begynner. Det tar to minutter, og du slipper å oppdage halvveis i året at selskapet ikke passer.", "accountant", "Ekornet og en ugle med briller ser over en sjekkliste sammen") + f"""
 <ol class="check">{items}</ol>
 <div class="verdict">
-  <div><h3>Ja på det første spørsmålet og nei på alle de andre</h3><p>Da er selskapet et passivt holdingselskap, og {NAME} kan føre det. Utbytte inn og ut, kjøp og salg av norske aksjeposter og lån fra deg til selskapet ligger alt sammen innenfor.</p><p>{a(u("download"), "Kom i gang")} · {a(u("how"), "Se hvordan et år går")}</p></div>
+  <div><h3>Ja på det første spørsmålet og nei på alle de andre</h3><p>Da er selskapet et passivt holdingselskap, og {NAME} kan føre det. Utbytte inn og ut, kjøp og salg av norske aksjeposter, børsnoterte aksjer og aksjefond hos megler, lån i banken med nedbetalingsplan, lån til og fra andre selskaper, kapitalforhøyelse og lån fra deg til selskapet ligger alt sammen innenfor.</p><p>{a(u("download"), "Kom i gang")} · {a(u("how"), "Se hvordan et år går")}</p></div>
   <div><h3>Ett «ja» eller flere fra spørsmål to og ut</h3><p>Da er det beste rådet å bruke en regnskapsfører i år, og {NAME} vil si det samme, fordi den stopper heller enn å gjette. Har du allerede begynt, lager <code>ekorn gjennomgang</code> en fil med det regnskapsføreren trenger for å ta over.</p><p>{a(u("needacc"), "Når du bør bruke regnskapsfører")}</p></div>
 </div>
 <section class="more">
@@ -280,7 +280,7 @@ def how():
     <p>Hvert år har sitt eget kort med stegene, og knappen for det neste steget er framhevet. Fristene står ved siden av, med antall dager som er igjen. I terminalen får du det samme ved å skrive <code>ekorn</code>.</p>
     {more("app", "Se appen i bilder")}
   </div>
-  <figure class="panel">{shot("app", "Årskortet i appen: 2025 er ført og kontrollert, neste steg er protokollen, og fristene står til venstre")}</figure>
+  <figure class="panel">{shot("app", "Årskortet i appen: 2025 er ført, neste steg er å legge ved bilagene, og fristene står til venstre")}</figure>
 </section>
 <section class="more">
   <h2>Trenger jeg en AI-assistent?</h2>
@@ -296,7 +296,7 @@ def how():
 # ---- Appen i bilder --------------------------------------------------------
 
 META[("no", "app")] = (f"Slik bruker du {NAME}: appen i bilder, steg for steg",
-                       "Skjermbilder fra Linux-appen, fra oversikten over året til spørsmålene og bilagene, og kommandoene som gjør det samme i terminalen.",
+                       "Skjermbilder fra Mac-appen, fra oversikten over året til spørsmålene og bilagene, og kommandoene som gjør det samme i terminalen.",
                        "Appen i bilder")
 
 
@@ -307,9 +307,9 @@ def app():
         ("arskortet", "Årskortet viser hvor du står", ["Hvert regnskapsår har sitt eget kort i appen. Grønne punkter er steg som er gjort, og knappen for neste steg er blå. Til venstre står fristene, med antall dager som er igjen.",
                                                    "I terminalen skriver du <code>ekorn</code>."], "app", "Appens hovedvindu med årskortet for 2025, knapper for hvert steg og fristene til venstre"),
         ("veiviseren", "Veiviseren spør om én ting av gangen", ["Knappen <b>Åpne veiviseren</b> tar deg gjennom året linje for linje. Veiviseren spør bare om det den ikke kan avgjøre selv, og under hvert valg står det hva valget gjør med regnskapet. Valg som stopper året, er merket.",
-                                                  "I terminalen skriver du <code>ekorn foer 2025 --bank kontoutskrift.csv</code>."], "veiviser", "Veiviseren spør hva en utbetaling på 10 000 kr til eier var"),
-        ("ferdig", "Du ser tallene før noe blir skrevet", ["Når alle spørsmålene er besvart, ser du resultatet, balansen og skatten. Regnskapet blir først skrevet når du bekrefter, og da kontrolleres det mot de faste reglene appen fører etter.",
-                                                 "Vil du endre et svar, trykker du <code>a</code> i terminalen eller skriver <code>ekorn foer 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "Veiviseren når alle spørsmål er besvart, med nøkkeltallene for året"),
+                                                  "I terminalen skriver du <code>ekorn foer 2025 --bank kontoutskrift.csv</code>."], "veiviser", "Veiviseren spør hva en innbetaling på 20 000 kr fra eier var"),
+        ("ferdig", "Du ser tallene før noe blir skrevet", ["Når alle spørsmålene er besvart, ser du resultatet, balansen og skatten. Regnskapet blir først skrevet når du bekrefter, og da kontrolleres det mot de faste reglene appen fører etter. Bildet viser tallene like etter at det er skrevet.",
+                                                 "Vil du endre et svar, trykker du <code>a</code> i terminalen eller skriver <code>ekorn foer 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "Veiviseren etter at regnskapet er skrevet, med nøkkeltallene for året"),
         ("bilagene", "Bilagene året trenger", ["Under <b>Bilag</b> ser du hvilken dokumentasjon året trenger, utledet av det som er ført, og hva som er påkrevd og hva som bare er anbefalt. Fila du legger ved, kopieres inn i mappa og får en sjekksum.",
                                             "I terminalen skriver du <code>ekorn bilag 2025</code> for å se lista, og <code>ekorn bilag 2025 3 protokoll.pdf</code> for å legge ved en fil."], "bilag", "Listen over bilagene året trenger, med hva som er lagt ved og hva som mangler"),
     ]
@@ -333,7 +333,7 @@ def app():
         ("<code>ekorn logg [&lt;år&gt;]</code>", "Viser hva som er gjort, kontrollert og skrevet."),
     ]
     return page_head(f"Slik bruker du {NAME}", "Her er fire skjermbilder av appen og kommandoene som gjør det samme i terminalen. Appen og terminalen leser de samme filene, så du kan bytte mellom dem når du vil.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
-<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">Bildene er tatt i Linux-appen, med eksempelselskapet som følger med. Appene for Mac og Windows har de samme skjermene og gjør det samme.</p></section>
+<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">Bildene er tatt i Mac-appen, med oppdiktede selskaper. Appene for Windows og Linux har de samme skjermene og gjør det samme.</p></section>
 <ol class="guide">{"".join(step(i + 1, *s) for i, s in enumerate(steps))}</ol>
 <section class="more"><h2>Alle kommandoene</h2><div>{table(["Kommando", "Hva den gjør"], cmds)}<p class="fine table-note"><code>ekorn hjelp</code> viser alle kommandoene med valgene deres. Med <code>--mappe &lt;mappe&gt;</code> arbeider appen i en annen mappe enn den du står i.</p></div></section>""" + closing()
 
@@ -358,7 +358,7 @@ def uses():
     ]
     wrong = [
         ("Driftsselskaper", "Har selskapet ansatte, salg, fakturaer eller mva, trenger du et vanlig regnskapsprogram eller en regnskapsfører.", ""),
-        ("Lån i banken eller til eier", "Gjeld til banken og lån fra selskapet til deg kan ikke føres i {N}.", ""),
+        ("Lån til eier, eller kassekreditt", "Lån fra selskapet til deg og gjeld til banken uten nedbetalingsplan kan ikke føres i {N}.", ""),
         ("Når et gebyr allerede løper", f"Før du kan sende fra {NAME} første gang, må selskapet settes opp hos Maskinporten, og godkjenningene der kan ta tid. Løper det allerede et gebyr, bør du bruke den raskeste veien som faktisk leverer i dag. {a(u('deadline'), 'Har du fått et brev?')}", ""),
         ("Når du vil ha noen å holde ansvarlig", "En regnskapsfører har faglig ansvar for arbeidet sitt, og det har ikke et gratis verktøy.", ""),
     ]
@@ -550,7 +550,7 @@ def storage():
     ("En maskin i Norge med Docker", "Det kan være en liten leid tjener hos en norsk leverandør eller en maskin hjemme som kan nås utenfra. Port 80 og 443 må være åpne."),
     ("To navn som peker på maskinen", "Ett som folk bruker, og ett som bare du bruker, for eksempel <code>s3.dittdomene.no</code> og <code>admin.dittdomene.no</code>."),
     ("Et sted til sikkerhetskopien", "Det kan være en annen disk eller en annen maskin du når med ssh, men den skal ikke stå ved siden av tjeneren."),
-    ("Programmene", "Du trenger <code>git</code>, <code>openssl</code> og <code>rsync</code>, og helst GitHubs <code>gh</code>, som skriptet bruker til å kontrollere {NAME} før det tar programmet i bruk. Resten henter skriptet selv."),
+    ("Programmene", f"Du trenger <code>git</code>, <code>openssl</code> og <code>rsync</code>, og helst GitHubs <code>gh</code>, som skriptet bruker til å kontrollere {NAME} før det tar programmet i bruk. Resten henter skriptet selv."),
 ])}</section>
 <section class="more"><h2>Slik setter du det opp</h2><div>
 <p><strong>1. Hent filene</strong> til maskinen, og gå til mappa med oppsettet.</p>
@@ -637,7 +637,7 @@ def limits():
 <section class="more"><h2>Tre ting du bør vite først</h2>{facts([
     ("Den er ikke en regnskapsfører", "Den er et hjelpeverktøy for bokføring og dokumenter, og verken regnskapsfører, revisor eller juridisk rådgiver. Ingen har faglig ansvar for det den lager."),
     ("Den sender bare når du har bekreftet", f"Årsregnskapet, skattemeldingen og aksjonærregisteroppgaven sendes fra appen når du har sett hva som skal sendes, og bekreftet. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID. Innsendingen er den nyeste delen av appen, så send til testmiljøet første gang. {a(u('send'), 'Sende inn')}."),
-    ("Bare passive holdingselskaper", f"Ansatte, salg, mva, lån i banken, lån til eier og andre eiendeler enn aksjer og bankinnskudd ligger utenfor det den kan føre. {a(u('check'), 'Sjekk om selskapet passer')}."),
+    ("Bare passive holdingselskaper", f"Ansatte, salg, mva, kassekreditt, lån til eier og andre eiendeler enn aksjer, andeler i norske aksjefond, lån til andre selskaper og bankinnskudd ligger utenfor det den kan føre. {a(u('check'), 'Sjekk om selskapet passer')}."),
 ])}</section>
 <section class="more"><h2>Ansvaret er ditt</h2><div>
 <p><strong>All bruk skjer på eget ansvar.</strong> Du har selv det fulle ansvaret for at det du sender inn til myndighetene, er korrekt og fullstendig. Verktøyet kan ta feil. En transaksjon kan bli ført feil, de faste reglene appen fører etter, kan passe dårlig for nettopp ditt selskap, eller en regel kan ha endret seg.</p>
@@ -731,7 +731,7 @@ def alt():
 <section class="more"><h2>Velg noe annet når</h2>{facts([
     ("Du vil ha én knapp som leverer", f"Da er et produkt som sender inn uten eget oppsett, enklere. {NAME} trenger et engangsoppsett hos Maskinporten, og du må signere i Altinn."),
     ("Et gebyr allerede løper", "Bruk den veien som leverer i dag, og prøv noe nytt neste år, helst i februar."),
-    ("Året ikke er et vanlig år", "Har selskapet solgt utenlandske aksjer, endret kapitalen eller lånt ut penger til deg, bør du bruke regnskapsfører."),
+    ("Året ikke er et vanlig år", "Har selskapet solgt en aksjepost utenfor børs i et utenlandsk selskap, satt ned aksjekapitalen eller lånt ut penger til deg, bør du bruke regnskapsfører."),
     ("Du vil ha noen å holde ansvarlig", "Det er nettopp det en regnskapsfører selger, og det har en verdi."),
 ])}</section>
 <section class="more"><h2>Velg {NAME} når</h2>{facts([
@@ -846,7 +846,7 @@ needacc = entry(
      ]),
      ("Bruk regnskapsfører likevel når", [
         ("Det er første år", "Da får du en kontrollert mal for årene etter, og det er det viktigste rådet på hele dette nettstedet."),
-        ("Året faller utenfor det appen fører", "Det gjelder lån til eier, lån i banken, kapitalendringer, utenlandske aksjer og andre eiendeler enn aksjer og bankinnskudd."),
+        ("Året faller utenfor det appen fører", "Det gjelder lån til eier, kassekreditt, kapitalnedsettelse, fusjon og fisjon, aksjeposter utenfor børs i utenlandske selskaper og andre eiendeler enn aksjer, andeler i norske aksjefond, lån til andre selskaper og bankinnskudd."),
         ("Du har solgt en aksjepost", f"{NAME} fører salget, men gevinstberegningen og unntakene i fritaksmetoden er verdt et blikk fra noen som kan dem."),
         ("Du ikke vil bære det alene", "En regnskapsfører har faglig ansvar, og det har ikke et verktøy."),
      ])],
@@ -922,7 +922,7 @@ loan = entry(
     [("Penger inn fra deg", [
         ("Et lån til selskapet", "Det vanlige er at selskapet låner pengene av deg og skylder deg dem tilbake. Lånet påvirker verken resultatet eller egenkapitalen."),
         ("Skriv en låneavtale", "Avtalen sier hvor mye du lånte ut og når, om det skal betales rente, og når pengene skal betales tilbake. Den er bilaget, altså dokumentasjonen, for gjelden."),
-        ("Eller en kapitalforhøyelse", "Da krever det vedtak i generalforsamlingen og registrering i Foretaksregisteret, og aksjekapitalen endres. Det fører ikke appen."),
+        ("Eller en kapitalforhøyelse", "Da krever det vedtak i generalforsamlingen og registrering i Foretaksregisteret, og aksjekapitalen endres. Appen fører aksjeinnskuddet når aksjonærene har betalt inn penger for nye aksjer og forhøyelsen er registrert i året."),
      ]),
      ("Penger ut til deg", f"<div>{ask_panel()}</div>"),
      ("Hvorfor forskjellen betyr noe", [
@@ -934,7 +934,7 @@ loan = entry(
     ["Appen fører penger inn fra eier som lån fra aksjonær, og sier fra hvis teksten tyder på en kapitalforhøyelse.",
      "Den spør hva en utbetaling var når den kan være flere ting, i stedet for å regne den som utbetaling av fjorårets avsatte utbytte uten å spørre.",
      "Den sperrer nedbetaling utover det selskapet faktisk skylder deg.",
-     "Den stopper på lån fra selskapet til deg og på tilbakebetaling av kapital, og da må en regnskapsfører føre året.",
+     "Den fører tilbakebetaling av innbetalt overkurs når generalforsamlingen har vedtatt den, og stopper på lån fra selskapet til deg og på nedsetting av aksjekapitalen. Da må en regnskapsfører føre året.",
      "Den merker svar som strider mot teksten fra banken, for eksempel når en utbetaling merket «utbytte» blir besvart som nedbetaling av lån."],
     ["Om en avtale mellom deg og selskapet krever styrebehandling etter § 3-8.", "Rente på lånet. Renter til eier kan ikke føres i appen, og den sier fra om dem.", "Alt som ligner lån fra selskapet til deg."],
     [("lan-fra-eier", "Lån fra eier", "Hele kapitlet."), ("utbytte-og-dekning", "Utbytte og dekning", "Når utbetalingen var utbytte.")])

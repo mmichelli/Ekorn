@@ -55,30 +55,30 @@ def check():
         ("Does the company own shares in other companies, and does it have a bank account?",
          "A passive holding company consists of shares in other companies and money in the bank.",
          "If the answer is yes, go on. If it is no, the company is not a holding company in the sense {N} gives the word."),
-        ("Does the company have employees, or does it pay salaries?",
-         "Salaries bring employer’s national insurance contributions, tax deductions and reports of their own to the authorities, and none of that is on the fixed list of events {N} can book.",
+        ("Does the company have employees or an auditor, or does it pay salaries?",
+         "Salaries bring employer’s national insurance contributions, tax deductions and reports of their own to the authorities, and none of that is on the fixed list of events {N} can book. If the company has an auditor, its annual accounts must be filed as audited, and {N} files them only as unaudited. Most small holding companies have opted out of an audit, and the Central Coordinating Register (Enhetsregisteret) shows whether yours has.",
          "If the answer is yes, {N} does not fit. If it is no, go on."),
         ("Does the company sell anything or send invoices, or is it registered for VAT?",
          "Then it is an operating company. {N} has no accounts for sales or VAT, and never will.",
          "If the answer is yes, {N} does not fit. If it is no, go on."),
-        ("Does the company have a bank loan, an overdraft facility or more than one account, or was its account overdrawn on 31 December?",
-         "Debt to the bank cannot be booked in {N}, and if the account is overdrawn at the end of the year, the guide stops. {N} also keeps the books for one bank account only, so a savings account or an account with a broker stops the year in the same way.",
+        ("Does the company have an overdraft facility or more than one bank account, or was its account overdrawn on 31 December?",
+         "An ordinary bank loan repaid in instalments is something {N} books, taking the instalments and the interest from the bank’s annual statement. An overdraft facility, a construction loan and a loan in another currency it cannot book, and if the account is overdrawn at the end of the year, the guide stops. {N} also keeps the books for one bank account only, so a savings account stops the year in the same way. The exception is an account with a broker, which is booked from the file of the year’s movements there.",
          "If the answer is yes, you should use an accountant. If it is no, go on."),
         ("Has the company lent money to you or to someone close to you?",
-         "A loan from the company to a shareholder is governed by rules of its own in both aksjeloven (the Limited Liability Companies Act) and skatteloven (the Tax Act), and the guide stops when it meets one. A loan the other way, from you to the company, {N} books when it is interest-free. If it carries interest, the guide stops.",
+         "A loan from the company to a shareholder is governed by rules of its own in both aksjeloven (the Limited Liability Companies Act) and skatteloven (the Tax Act), and the guide stops when it meets one. A long-term loan to a subsidiary, or to a company that neither you nor your close family controls, {N} does book. A loan the other way, from you to the company, {N} books when it is interest-free. If it carries interest, the guide stops.",
          "If the answer is yes, you should use an accountant. If it is no, go on."),
-        ("Does the company own anything besides shareholdings and money in the bank?",
-         "Property, loans to others, fund units and other investments cannot be booked. {N} knows only shares in subsidiaries, investments in associated companies, other shares and money in the bank.",
+        ("Does the company own anything besides shares, units in Norwegian equity funds, loans to other companies and money in the bank?",
+         "Property, bonds, funds other than Norwegian equity funds and other investments cannot be booked. {N} knows shareholdings in subsidiaries, associated companies and other companies, listed shares and units in Norwegian equity funds held in an account with a broker, loans the company has given to another company, and money in the bank.",
          "If the answer is yes, you should use an accountant. If it is no, go on."),
-        ("Has anything happened to the company’s capital this year, or are its shares foreign?",
-         "An increase in share capital, a repayment of paid-in capital, a merger and a demerger each need resolutions of their own, and foreign shares can fall outside the participation exemption (fritaksmetoden), the rule that exempts a company’s income from shares from tax. {N} books neither. Where a company is resident is not in the bank file, so the guide asks you at the end of the year and stops when the answer is yes.",
+        ("Has the share capital been reduced this year, has the company been part of a merger or a demerger, or does it own shares in a company outside the EEA, or unlisted shares in any foreign company?",
+         "An increase in share capital in which the shareholders pay in money for new shares is something {N} books, and so is a repayment of paid-in share premium. A reduction of the share capital, a merger, a demerger and a contribution in anything other than money it does not book. Listed shares in other EEA countries are booked from the account with the broker, but shares in a company outside the EEA, an American one for instance, and unlisted shares in any foreign company can fall outside the participation exemption (fritaksmetoden), the rule that exempts a company’s income from shares from tax. Where a company is resident is not in the bank file, so the guide asks you at the end of the year and stops when the answer is yes.",
          "If the answer is yes, you should use an accountant. If it is no, the company fits."),
     ]
     items = "".join(f'<li><h3>{q}</h3><p>{why}</p><p class="yes">{yes}</p></li>' for q, why, yes in qs)
     return page_head("Does it fit your company?", "Answer seven questions before you begin. It takes two minutes, and it spares you finding out halfway through the year that the company does not fit.", "accountant", "The squirrel and an owl in glasses going over a checklist together") + f"""
 <ol class="check">{items}</ol>
 <div class="verdict">
-  <div><h3>Yes to the first question and no to all the others</h3><p>Then the company is a passive holding company, and {NAME} can keep its books. Dividends in and out, buying and selling Norwegian shareholdings, and loans from you to the company all fall within what it does.</p><p>{a(e("download"), "Get started")} · {a(e("how"), "See how a year goes")}</p></div>
+  <div><h3>Yes to the first question and no to all the others</h3><p>Then the company is a passive holding company, and {NAME} can keep its books. Dividends in and out, buying and selling Norwegian shareholdings, listed shares and equity funds held with a broker, a bank loan repaid in instalments, loans to and from other companies, an increase in share capital, and loans from you to the company all fall within what it does.</p><p>{a(e("download"), "Get started")} · {a(e("how"), "See how a year goes")}</p></div>
   <div><h3>One “yes” or more from question two onwards</h3><p>Then the best advice is to use an accountant this year, and {NAME} will tell you the same, because it stops rather than guesses. If you have already begun, <code>ekorn review</code> (<code>gjennomgang</code>) makes a file with what the accountant needs to take over.</p><p>{a(e("needacc"), "When you should use an accountant")}</p></div>
 </div>
 <section class="more">
@@ -94,7 +94,7 @@ def check():
 # ---- The app in pictures ------------------------------------------------------
 
 META[("en", "app")] = (f"How to use {NAME}: the app in pictures, step by step",
-                       "Screenshots from the Linux app, from the overview of the year to the questions and the supporting documents, with the commands that do the same in the terminal.",
+                       "Screenshots from the Mac app, from the overview of the year to the questions and the supporting documents, with the commands that do the same in the terminal.",
                        "The app in pictures")
 
 
@@ -105,9 +105,9 @@ def app():
         ("year-card", "The year card shows where you stand", ["Each financial year has a card of its own in the app. Green dots are steps that are done, and the button for the next step is blue. The deadlines are on the left, with the number of days left before each.",
                                                              "In the terminal you type <code>ekorn</code>."], "app", "The app’s main window with the year card for 2025, a button for each step and the deadlines on the left"),
         ("the-guide", "The guide asks about one thing at a time", ["The <b>Open the guide</b> button takes you through the year line by line. The guide asks only about what it cannot decide for itself, and under each choice it says what that choice does to the accounts. Choices that stop the year are marked.",
-                                                                  "In the terminal you type <code>ekorn guide 2025 --bank statement.csv</code> (<code>foer</code>)."], "veiviser", "The guide asks what a payment of 10 000 kr to the owner was"),
-        ("finished", "You see the figures before anything is written", ["When every question has been answered, you see the profit and loss account, the balance sheet and the tax. The accounts are written only when you confirm, and they are then checked against the fixed rules the app books by.",
-                                                                       "To change an answer, press <code>a</code> in the terminal or type <code>ekorn guide 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "The guide once every question has been answered, with the year’s key figures"),
+                                                                  "In the terminal you type <code>ekorn guide 2025 --bank statement.csv</code> (<code>foer</code>)."], "veiviser", "The guide asks what a payment of 20 000 kr from the owner was"),
+        ("finished", "You see the figures before anything is written", ["When every question has been answered, you see the profit and loss account, the balance sheet and the tax. The accounts are written only when you confirm, and they are then checked against the fixed rules the app books by. The picture shows the figures just after that.",
+                                                                       "To change an answer, press <code>a</code> in the terminal or type <code>ekorn guide 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "The guide once the accounts have been written, with the year’s key figures"),
         ("documents", "The supporting documents the year needs", ["Under <b>Supporting documents</b> you see which documentation the year needs, worked out from what has been booked, and which of it is required and which only recommended. A file you attach is copied into the folder and given a checksum.",
                                                                  "In the terminal you type <code>ekorn receipts 2025</code> (<code>bilag</code>) to see the list, and <code>ekorn receipts 2025 3 protokoll.pdf</code> to attach a file."], "bilag", "The list of supporting documents the year needs, showing what is attached and what is missing"),
     ]
@@ -131,7 +131,7 @@ def app():
         ("<code>ekorn logg [&lt;year&gt;]</code>", "Shows what has been done, checked and written."),
     ]
     return page_head(f"How to use {NAME}", "Here are four screenshots of the app, and the commands that do the same in the terminal. The app and the terminal read the same files, so you can move between them whenever you like.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
-<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">The pictures were taken in the Linux app, with the example company that comes with it. The apps for Mac and Windows have the same screens and do the same things.</p></section>
+<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">The pictures were taken in the Mac app, with made-up companies. The apps for Windows and Linux have the same screens and do the same things.</p></section>
 <ol class="guide">{"".join(step(i + 1, *s) for i, s in enumerate(steps))}</ol>
 <section class="more"><h2>All the commands</h2><div>{table(["Command", "What it does"], cmds)}<p class="fine table-note"><code>ekorn help</code> (<code>hjelp</code>) lists every command with its options. With <code>--mappe &lt;folder&gt;</code> the app works in a folder other than the one you are in.</p></div></section>""" + closing("en")
 
@@ -156,7 +156,7 @@ def uses():
     ]
     wrong = [
         ("Operating companies", "If the company has employees, sales, invoices or VAT, you need an ordinary accounting program or an accountant.", ""),
-        ("Bank loans, or loans to the owner", "Debt to the bank and loans from the company to you cannot be booked in {N}.", ""),
+        ("Loans to the owner, or an overdraft facility", "Loans from the company to you, and debt to the bank that has no repayment plan, cannot be booked in {N}.", ""),
         ("When a fee is already running", f"Before you can send from {NAME} for the first time, the company must be set up with Maskinporten, and the approvals there can take time. If a fee is already running, use the quickest route that actually delivers today. {a(e('deadline'), 'Have you had a letter?')}", ""),
         ("When you want someone to hold responsible", "An accountant carries professional responsibility for their work, and a free tool does not.", ""),
     ]
@@ -294,7 +294,7 @@ def storage():
     ("A machine in Norway with Docker", "It can be a small rented server with a Norwegian provider, or a machine at home that can be reached from outside. Ports 80 and 443 must be open."),
     ("Two names that point to the machine", "One that people use, and one that only you use, for example <code>s3.dittdomene.no</code> and <code>admin.dittdomene.no</code>."),
     ("Somewhere for the backup", "It can be another disk, or another machine you reach with ssh, but it should not stand beside the server."),
-    ("The programs", "You need <code>git</code>, <code>openssl</code> and <code>rsync</code>, and preferably GitHub’s <code>gh</code>, which the script uses to check {NAME} before it puts the program to work. The script fetches the rest itself."),
+    ("The programs", f"You need <code>git</code>, <code>openssl</code> and <code>rsync</code>, and preferably GitHub’s <code>gh</code>, which the script uses to check {NAME} before it puts the program to work. The script fetches the rest itself."),
 ])}</section>
 <section class="more"><h2>How to set it up</h2><div>
 <p><strong>1. Fetch the files</strong> to the machine, and go to the folder with the set-up.</p>
@@ -381,7 +381,7 @@ def limits():
 <section class="more"><h2>Three things to know first</h2>{facts([
     ("It is not an accountant", "It is a tool for bookkeeping and documents, and neither an accountant, an auditor nor a legal adviser. Nobody carries professional responsibility for what it produces."),
     ("It sends only when you have confirmed", f"The annual accounts (årsregnskapet), the tax return (skattemeldingen) and the shareholder register return (aksjonærregisteroppgaven) are sent from the app once you have seen what will be sent and confirmed it. You complete the annual accounts and the tax return in Altinn with BankID. Submitting is the newest part of the app, so send to the test environment the first time. {a(e('send'), 'Submitting')}."),
-    ("Passive holding companies only", f"Employees, sales, VAT, bank loans, loans to the owner and assets other than shares and money in the bank are all outside what it can book. {a(e('check'), 'Check whether the company fits')}."),
+    ("Passive holding companies only", f"Employees, sales, VAT, an overdraft facility, loans to the owner and assets other than shares, units in Norwegian equity funds, loans to other companies and money in the bank are all outside what it can book. {a(e('check'), 'Check whether the company fits')}."),
 ])}</section>
 <section class="more"><h2>The responsibility is yours</h2><div>
 <p><strong>All use is at your own risk.</strong> You alone carry the full responsibility for what you submit to the authorities being correct and complete. The tool can be wrong. A transaction may be booked wrongly, the fixed rules the app books by may suit your particular company poorly, or a rule may have changed.</p>
@@ -475,7 +475,7 @@ def alt():
 <section class="more"><h2>Choose something else when</h2>{facts([
     ("You want one button that files", f"Then a product that submits without any set-up of its own is simpler. {NAME} needs a one-off set-up with Maskinporten, and you must sign in Altinn."),
     ("A fee is already running", "Use the route that delivers today, and try something new next year, preferably in February."),
-    ("The year is not an ordinary year", "If the company has sold foreign shares, changed its capital or lent money to you, you should use an accountant."),
+    ("The year is not an ordinary year", "If the company has sold an unlisted shareholding in a foreign company, reduced its share capital or lent money to you, you should use an accountant."),
     ("You want someone to hold responsible", "That is precisely what an accountant sells, and it is worth something."),
 ])}</section>
 <section class="more"><h2>Choose {NAME} when</h2>{facts([

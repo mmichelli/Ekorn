@@ -16,7 +16,7 @@ def ask_panel():
       <li><b>Repayment of the loan the company owes you</b>Reduces “shareholder loan”. Neither the result nor equity changes, and it is not a dividend.</li>
       <li><b>Dividend decided this year, with a decision dated 15.06.2025 or earlier</b>Reduces equity this year and is reported in the shareholder register return. The minutes of the meeting that decided it are the supporting document.</li>
       <li class="stop"><b>A loan from the company to you</b>A claim on a shareholder is outside what {N} books, and it has tax rules of its own.<span>If you choose this, the guide stops: an accountant must do the books for the year.</span></li>
-      <li class="stop"><b>Repayment of paid-in capital</b>Needs decisions of its own and is outside what {N} books.<span>If you choose this, the guide stops.</span></li>
+      <li class="stop"><b>Another repayment of paid-in capital</b>A reduction of the share capital, for example. It needs decisions of its own and is outside what {N} books.<span>If you choose this, the guide stops.</span></li>
     </ul>
     <p class="fine" style="padding-top:1rem">This is how the app puts the question, here with the example company that comes with it.</p>
   </figure>"""
@@ -107,7 +107,7 @@ needacc = entry(
      ]),
      ("Use an accountant all the same when", [
         ("It is the first year", "You then have a checked template for the years after, and that is the most important advice on this whole site."),
-        ("The year falls outside what the app books", "That covers loans to the owner, bank loans, changes to the share capital, foreign shares, and assets other than shares and bank deposits."),
+        ("The year falls outside what the app books", "That covers loans to the owner, an overdraft facility, a reduction of the share capital, mergers and demergers, unlisted shareholdings in foreign companies, and assets other than shares, units in Norwegian equity funds, loans to other companies and bank deposits."),
         ("You have sold a shareholding", f"{NAME} books the sale, but the calculation of the gain and the exceptions in the participation exemption (fritaksmetoden) are worth a look from someone who knows them."),
         ("You would rather not carry it alone", "An accountant bears professional responsibility, and a tool does not."),
      ])],
@@ -183,7 +183,7 @@ loan = entry(
     [("Money in from you", [
         ("A loan to the company", "Usually the company borrows the money from you and owes it back to you. The loan affects neither the result nor the equity."),
         ("Write a loan agreement", "The agreement says how much you lent and when, whether interest is to be paid, and when the money is to be repaid. It is the supporting document, the evidence, for the debt."),
-        ("Or an increase in share capital", "That takes a decision of the general meeting and registration in the Register of Business Enterprises (Foretaksregisteret), and the share capital changes. The app does not book it."),
+        ("Or an increase in share capital", "That takes a decision of the general meeting and registration in the Register of Business Enterprises (Foretaksregisteret), and the share capital changes. The app books the money paid in once the shareholders have paid for new shares and the increase has been registered in the year."),
      ]),
      ("Money out to you", f"<div>{ask_panel()}</div>"),
      ("Why the difference matters", [
@@ -195,7 +195,7 @@ loan = entry(
     ["The app books money in from the owner as a loan from the shareholder (lån fra aksjonær) when the bank text says loan or you confirm it, and otherwise asks whether it was a loan or equity.",
      "It asks what a payment out was when it could be more than one thing, instead of treating it as payment of last year’s dividend payable (avsatt utbytte) without asking.",
      "It blocks a repayment larger than what the company actually owes you.",
-     "It stops on a loan from the company to you and on repayment of capital, and an accountant must then do the books for the year.",
+     "It books a repayment of paid-in share premium once the general meeting has decided it, and stops on a loan from the company to you and on a reduction of the share capital. An accountant must then do the books for the year.",
      "It flags answers that contradict the bank’s text, for instance when a payment marked “utbytte” (dividend) is answered as repayment of a loan."],
     ["Whether an agreement between you and the company needs the board’s approval under § 3-8.", "Interest on the loan. Interest to the owner cannot be booked in the app, and it tells you so.", "Anything that looks like a loan from the company to you."],
     [("lan-fra-eier", "When you lend the company money", "The whole chapter."), ("utbytte-og-dekning", "How much dividend the company can pay", "When the payment was a dividend.")])
