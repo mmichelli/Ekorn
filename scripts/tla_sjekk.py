@@ -173,9 +173,9 @@ HVORFOR = {
     "skatt_fastsatt_lavere": "Skatt for fjoråret føres bare som fastsatt lavere når den "
                              "fastsatte skatten fortsatt er over 0, det som går ut ikke er mer "
                              "enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.",
-    "skatt_ikke_krevd": "Bare en skatt for fjoråret som er fastsatt til under 100 kr, kreves "
-                        "ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn "
-                        "det som står igjen. Avklar med regnskapsfører.",
+    "skatt_ikke_krevd": "Skatt for fjoråret går bare ut fordi den ikke kreves inn når det som er "
+                        "igjen å betale, er under 100 kr (skattebetalingsforskriften § 10-4-1), "
+                        "og da går hele resten ut. Avklar med regnskapsfører.",
     "leverandor_betalt": "Betalingen er større enn leverandørgjelden i balansen.",
     "nedbetaling_selskapslaan": "Nedbetalingen er større enn utestående lån fra selskap.",
     "banklaan_betalt": "Selskapet har ikke noe lån i banken å betale på.",
@@ -917,7 +917,7 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                               "beskrivelse": f"Skatt for {aar - 1} fastsatt lavere enn avsatt",
                               "bilag": f"Skatteoppgjøret for {aar - 1}"})
     # Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig»,
-    # og går ut til slutt: grensen på 100 kr gjelder skatten slik den er fastsatt.
+    # og går ut til slutt: grensen på 100 kr gjelder det som da er igjen å betale.
     ikke_krevd = skatt_ikke_krevd(r)
     if ikke_krevd:
         hendelser.append({"type": "skatt_ikke_krevd", "belop": ikke_krevd,
@@ -1340,8 +1340,10 @@ def tolk_tlc(utdata: str, spor: list[dict]) -> dict:
         if h["type"] == "aarsslutt" and til_gode and int(til_gode[-1]) > 0:
             hvorfor = ("Året kan ikke avsluttes: selskapet har skatt til gode 31.12, og Ekorn "
                        "fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet "
-                       "tilbake i året («Skatt til gode» i transaksjonsloggen). Avklar med "
-                       "regnskapsfører.")
+                       "tilbake i året («Skatt til gode» i transaksjonsloggen). Kommer de ikke "
+                       "tilbake, fordi beløpet er under 100 kr eller skatten ble fastsatt høyere, "
+                       "står de på raden «For lite (+) / for mye (−) avsatt skatt» under "
+                       "«Skattemessig». Avklar med regnskapsfører.")
         return {"ok": False, "feil": [
             f"Modellen tillater ikke hendelse {siste}: {beskriv(h)}. " + hvorfor]}
     m = re.search(r'<<\s*"EKORN-RESULTAT"', utdata)

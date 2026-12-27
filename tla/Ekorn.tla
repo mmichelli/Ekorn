@@ -834,14 +834,15 @@ SkattFastsattMotTilGode(h) ==
 \* banktransaksjon: skatteoppgjøret er bilaget. «Skatte- og avgiftskrav samt
 \* tilgodebeløp ... som alene utgjør under 100 kroner, betales eller
 \* tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Gjelden er borte, og
-\* går ut mot skattekostnaden. Gjelder bare når skatten slik den er fastsatt, er
-\* under 100 kr, og samlet aldri mer enn den; ellers flagg og spør.
+\* går ut mot skattekostnaden. Kravet er det som er igjen å betale etter
+\* forskuddsskatten: hele resten går ut, og bare når den er under 100 kr. Ellers
+\* flagg og spør.
 SkattIkkeKrevd(h) ==
     /\ h.type = "skatt_ikke_krevd"
     /\ h.belop > 0
-    /\ h.belop <= bal.skatt
-    /\ res.ikkeKrevd + h.belop <= FastsattFjor
-    /\ FastsattFjor < 100 * Krone
+    /\ h.belop = bal.skatt
+    /\ h.belop < 100 * Krone
+    /\ h.belop <= FastsattFjor
     /\ bal' = [bal EXCEPT !.skatt = @ - h.belop]
     /\ res' = [res EXCEPT !.ikkeKrevd = @ + h.belop]
     /\ Uendret
@@ -1408,10 +1409,10 @@ SkattKreverInntekt ==
 \* Kildeskatten er trukket av årets utbytte, og er aldri større enn det.
 KildeskattUnderUtbytte == res.kildeskatt >= 0 /\ res.kildeskatt <= res.utbAndre
 
-\* Skatt som ikke kreves inn: aldri mer enn skatten slik den er fastsatt, og bare når
-\* den er under 100 kr.
+\* Skatt som ikke kreves inn: aldri mer enn skatten slik den er fastsatt, og alltid
+\* under 100 kr.
 IkkeKrevdUnder100 ==
-    res.ikkeKrevd > 0 => (res.ikkeKrevd <= FastsattFjor /\ FastsattFjor < 100 * Krone)
+    res.ikkeKrevd > 0 => (res.ikkeKrevd <= FastsattFjor /\ res.ikkeKrevd < 100 * Krone)
 
 \* Fjorårets skatt føres bare som fastsatt annerledes når det var avsatt skatt, og
 \* den fastsatte skatten er over 0.

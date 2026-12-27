@@ -1163,9 +1163,9 @@ impl Tilstand {
             }
             SkattIkkeKrevd { belop } => {
                 // Bare et krav under 100 kr betales ikke (skattebetalingsforskriften § 10-4-1).
-                // Kravet er skatten slik den er fastsatt, ikke det som var avsatt. Etterpå er
-                // den gjort opp, og endres ikke igjen i året. Samlet går aldri mer ut enn det.
-                if belop <= 0 || belop > bal.skatt || res.ikke_krevd + belop > self.fastsatt_fjor() || self.fastsatt_fjor() >= 100 * KRONE {
+                // Kravet er det som er igjen å betale etter forskuddsskatten, og hele resten går
+                // ut. Etterpå er skatten gjort opp, og endres ikke igjen i året.
+                if belop <= 0 || belop != bal.skatt || belop >= 100 * KRONE || belop > self.fastsatt_fjor() {
                     return None;
                 }
                 bal.skatt -= belop;
@@ -1534,7 +1534,7 @@ impl Tilstand {
             ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt - f.utsatt - f.skatt_fastsatt <= 0 || self.fremfoert == 0),
             ("SkattKreverInntekt", f.skattekostnad - f.kildeskatt - f.utsatt - f.skatt_fastsatt <= 0 || f.skl_inntekt > f.anvendt),
             ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),
-            ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.fastsatt_fjor() && self.fastsatt_fjor() < 100 * KRONE)),
+            ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.fastsatt_fjor() && r.ikke_krevd < 100 * KRONE)),
             ("FastsattSkattErOverNull", r.skatt_fastsatt == 0 || (self.skatt_ib > 0 && self.skatt_ib + r.skatt_fastsatt > 0)),
             ("AvsluttetAarErDisponert", disponert),
             ("SkattTilGodeBareUtenGjeld", b.skatt == 0 || b.skatt_til_gode == 0),

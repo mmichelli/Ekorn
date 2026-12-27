@@ -1060,8 +1060,8 @@ en: The tax has been paid
 nb: Ingenting å betale: beløpet var under 100 kr
 en: Nothing to pay: the amount was under 100 kr
 
-nb: Skatten for {fjoraar} ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skatteoppgjøret er bilaget.
-en: The tax for {fjoraar} ({rest}) comes off the balance sheet, and this year's tax expense goes down by the same amount. The tax assessment is the supporting document.
+nb: Det som ikke er betalt av skatten for {fjoraar} ({rest}), går ut av balansen, og årets skattekostnad blir like mye lavere. Skatteoppgjøret er bilaget.
+en: What has not been paid of the tax for {fjoraar} ({rest}) is taken out of the balance sheet, and this year's tax expense drops by the same amount. The tax assessment is the supporting document.
 
 nb: Noe annet: Skatteetaten krevde et annet beløp, eller skatten ble betalt fra en annen konto
 en: Something else: the Norwegian Tax Administration (Skatteetaten) asked for a different amount, or the tax was paid from another account
@@ -1087,8 +1087,8 @@ en: The Norwegian Tax Administration (Skatteetaten) neither collects nor refunds
 nb: Skatteoppgjøret viser at det ikke er noe å betale, fordi kravet er under 100 kr (skattebetalingsforskriften § 10-4-1). Det dokumenterer at gjelden går ut (bokføringsloven § 10).
 en: The tax assessment shows there is nothing to pay, because the claim is under 100 kr (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). It documents why the liability comes off (bokføringsloven, the Bookkeeping Act, § 10).
 
-nb: Skatten for {fjoraar} ({rest}) kreves ikke inn, og går ut mot årets skattekostnad.
-en: The tax for {fjoraar} ({rest}) won't be collected, and comes off against this year's tax expense.
+nb: Det som ikke er betalt av skatten for {fjoraar} ({rest}), kreves ikke inn, og går ut mot årets skattekostnad.
+en: What has not been paid of the tax for {fjoraar} ({rest}) is not collected, and goes against this year's tax expense.
 
 nb: Skatten for {aar} er {skatt}. Skatteetaten krever ikke inn krav under 100 kr (skattebetalingsforskriften § 10-4-1). Står det i skatteoppgjøret for {aar} at det ikke er noe å betale, spør veiviseren for {neste} om det, og skatten går da ut av balansen.
 en: The tax for {aar} is {skatt}. The Norwegian Tax Administration (Skatteetaten) doesn't collect claims under 100 kr (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). If the tax assessment for {aar} says there is nothing to pay, the guide for {neste} will ask you about it, and the tax will then come off the balance sheet.
@@ -2961,8 +2961,8 @@ en: If the payment is larger than the tax in the balance sheet because the tax f
 nb: Innbetalingen er {belop}. Med {fastsatt} i fastsatt skatt og {renter} i renter stemmer den ikke med regnskapet: selskapet har betalt {betalt} av skatten for {fjoraar}, og skulle da fått tilbake {tilbake} uten rentene. Kontroller tallene mot skatteoppgjøret. Kom pengene i flere deler, eller gjelder innbetalingen noe mer, er det utenfor det Ekorn fører: avklar med regnskapsfører.
 en: The payment received is {belop}. With the tax assessed at {fastsatt} and {renter} in interest, it doesn't agree with the accounts: the company has paid {betalt} of the tax for {fjoraar}, and should then have received {tilbake} before interest. Check the figures against the tax assessment. If the money came in several parts, or the payment covers something more, that is outside what Ekorn can do: check with your accountant.
 
-nb: Selskapet har betalt {betalt} av skatten for {fjoraar}. Er skatten fastsatt lavere enn avsatt og gjort opp, er det {betalt} skatteoppgjøret viser. Viser det et annet beløp, skylder selskapet fortsatt skatt, eller det har penger til gode: velg «Noe annet». Ingenting er lagret.
-en: The company has paid {betalt} of the tax for {fjoraar}. If the tax was assessed at less than was set aside and is settled, {betalt} is what the tax assessment shows. If it shows another amount, the company still owes tax, or is owed money: choose "Something else". Nothing has been saved.
+nb: Selskapet har betalt {betalt} av skatten for {fjoraar}, og {avsatt} var avsatt. Svaret gjelder når skatteoppgjøret viser mer enn 0 og mindre enn {avsatt}, og under 100 kr fra det som er betalt: så lite kreves ikke inn og betales ikke tilbake. Viser det et annet beløp, skylder selskapet fortsatt skatt, eller det har penger til gode: velg «Noe annet». Ingenting er lagret.
+en: The company has paid {betalt} of the tax for {fjoraar}, and {avsatt} was set aside. This answer applies when the tax assessment shows more than 0 and less than {avsatt}, and is within 100 kr of what has been paid: amounts that small are neither collected nor refunded. If it shows another amount, the company still owes tax, or is due a refund: choose "Something else". Nothing has been saved.
 
 nb: Selskapet har betalt {betalt}. Resten ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skattepliktig inntekt endres ikke. Skatteoppgjøret er bilaget.
 en: The company has paid {betalt}. The rest ({rest}) leaves the balance sheet, and this year's tax expense is lower by the same amount. Taxable income does not change. The tax assessment is the supporting document.
@@ -2985,14 +2985,14 @@ en: Tax back from the Norwegian Tax Administration (Skatteetaten), because the t
 nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble {fastsatt} mer enn avsatt. Det som manglet, er skattekostnad i år, og endrer ikke skattepliktig inntekt.
 en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, and the tax for {fjoraar} came to {fastsatt} more than was set aside. What was missing is tax expense this year, and does not change taxable income.
 
-nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} lavere enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.
-en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, and the tax for {fjoraar} was assessed at {fastsatt} less than was set aside. That is deducted, so the tax expense can be negative, and the result for the year is higher by the same amount.
+nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble {fastsatt} mindre enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.
+en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, and the tax for {fjoraar} came to {fastsatt} less than was set aside. That is deducted, so the tax expense can be negative, and the result for the year is higher by the same amount.
 
-nb: Skatten ble fastsatt lavere enn avsatt, og det som ble fastsatt, er betalt
-en: The tax was assessed at less than was set aside, and the assessed amount is paid
+nb: Ingenting mer å betale: skatten ble fastsatt lavere enn avsatt
+en: Nothing more to pay: the tax was assessed at less than was set aside
 
-nb: Skatten for {fjoraar} ble fastsatt til {betalt}. Resten ({rest}) går ut mot årets skattekostnad.
-en: The tax for {fjoraar} was assessed at {betalt}. The rest ({rest}) is taken out against this year's tax expense.
+nb: Skatten for {fjoraar} ble fastsatt til {fastsatt}. Det som ikke er betalt av det avsatte ({rest}), går ut mot årets skattekostnad.
+en: The tax for {fjoraar} was assessed at {fastsatt}. What has not been paid of the amount set aside ({rest}) goes against this year's tax expense.
 
 nb: Skatten for {fjoraar}, slik skatteoppgjøret viser den
 en: The tax for {fjoraar}, as the tax assessment shows it
@@ -3018,8 +3018,8 @@ en: Enter the tax for {fjoraar} as the tax assessment shows it, and the interest
 nb: Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Ekorn fører tilbakebetalingen når hele beløpet kommer i én innbetaling. Ble skatten fastsatt høyere enn avsatt, så mindre kommer tilbake, velg svaret for det. Kom pengene i flere deler, er det utenfor det Ekorn fører: avklar med regnskapsfører.
 en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. Ekorn books the refund when the whole amount arrives in one payment. If the tax was assessed at more than was set aside, so that less comes back, choose the answer for that. If the money came in several parts, that is outside what Ekorn can do: check with your accountant.
 
-nb: Selskapet har {til_gode} til gode hos Skatteetaten, og {avsatt} var avsatt i skatt for {fjoraar}. Innbetalingen er {belop}. Skriv skatten slik skatteoppgjøret viser den, og rentene hvis det er noen: det som kommer tilbake uten rentene, skal være {til_gode} minus det skatten ble fastsatt høyere. Stemmer ikke tallene, eller kom det ingenting tilbake, er det utenfor det Ekorn fører: avklar med regnskapsfører.
-en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and {avsatt} was set aside for tax for {fjoraar}. The payment received is {belop}. Enter the tax as the tax assessment shows it, and the interest if there is any: what comes back before interest should be {til_gode} less the amount the tax was assessed above what was set aside. If the figures don't agree, or nothing came back, that is outside what Ekorn can do: check with your accountant.
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, og {avsatt} var avsatt i skatt for {fjoraar}. Innbetalingen er {belop}. Skriv skatten slik skatteoppgjøret viser den, og rentene hvis det er noen: det som kommer tilbake uten rentene, skal være {til_gode} minus det skatten ble fastsatt høyere. Kom det ingenting tilbake av skatten, er ikke dette svaret: velg det innbetalingen er, så spør veiviseren om skatten til slutt. Stemmer ikke tallene, er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and {avsatt} was set aside for tax for {fjoraar}. The payment received is {belop}. Enter the tax as the tax assessment shows it, and the interest if there is any: what comes back before interest should be {til_gode} less the amount the tax was assessed above what was set aside. If none of the tax came back, this is not the answer: choose what the payment is, and the wizard asks about the tax at the end. If the figures don't agree, that is outside what Ekorn can do: check with your accountant.
 
 nb: Skatt tilbake fra Skatteetaten, mindre enn selskapet hadde til gode fordi skatten for {fjoraar} ble fastsatt høyere enn avsatt
 en: Tax back from the Norwegian Tax Administration (Skatteetaten), less than the company was owed because the tax for {fjoraar} was assessed at more than was set aside
@@ -3038,21 +3038,6 @@ en: Tax set aside too low, against the tax refund due
 
 nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}. Skatten for {fjoraar} ble fastsatt {fastsatt} lavere enn avsatt, og de siste {ikke_krevd} kreves ikke inn. Begge trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.
 en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}. The tax for {fjoraar} was assessed at {fastsatt} less than was set aside, and the last {ikke_krevd} won't be collected. Both are deducted, so the tax expense can be negative, and the result for the year is higher by the same amount.
-
-nb: Ingenting å betale: skatten ble fastsatt lavere enn avsatt, og til under 100 kr
-en: Nothing to pay: the tax was assessed at less than was set aside, and at under 100 kr
-
-nb: Hele beløpet ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skattepliktig inntekt endres ikke. Skatteoppgjøret er bilaget.
-en: The whole amount ({rest}) is taken out of the balance sheet, and this year's tax expense drops by the same amount. Taxable income does not change. The tax assessment is the supporting document.
-
-nb: Svaret gjelder når skatten for {fjoraar} ble fastsatt til mer enn 0 og under 100 kr. Skriv den slik skatteoppgjøret viser den. Viser det 100 kr eller mer, skulle skatten vært betalt. Viser det 0, velg «Noe annet». Ingenting er lagret.
-en: This answer applies when the tax for {fjoraar} was assessed at more than 0 and under 100 kr. Enter it as the tax assessment shows it. If it shows 100 kr or more, the tax should have been paid. If it shows 0, choose "Something else". Nothing has been saved.
-
-nb: Skatteoppgjøret viser hva skatten ble fastsatt til, og at den ikke kreves inn fordi kravet er under 100 kr (skattebetalingsforskriften § 10-4-1). Det dokumenterer at gjelden går ut (bokføringsloven § 10).
-en: The tax assessment shows what the tax was assessed at, and that it is not collected because the claim is under 100 kr (skattebetalingsforskriften § 10-4-1). It documents that the liability is taken out (bokføringsloven, the Bookkeeping Act, § 10).
-
-nb: Skatten for {fjoraar} ble fastsatt til {fastsatt}, som ikke kreves inn. Hele beløpet i balansen ({rest}) går ut mot årets skattekostnad.
-en: The tax for {fjoraar} was assessed at {fastsatt}, which is not collected. The whole amount in the balance sheet ({rest}) goes against this year's tax expense.
 
 nb: Skatt til gode for {fjoraar}
 en: Tax refund due for {fjoraar}
@@ -3087,14 +3072,14 @@ en: {avsatt} was set aside for the tax. What the company was owed ({til_gode}) c
 nb: Pengene var ikke kommet tilbake 31.12.{aar}, eller noe annet
 en: The money had not come back by 31.12.{aar}, or something else
 
-nb: Skatt til gode som står over årsskiftet, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: A tax refund still due at year-end is outside what Ekorn can do. The year stops, and an accountant has to do it.
+nb: Etter regnskapet har selskapet {til_gode} til gode hos Skatteetaten. Skatt til gode over årsskiftet er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
+en: According to the books, the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten). A tax refund still due at year-end is outside what Ekorn can do. The year stops, and an accountant has to do it.
 
 nb: Tilbakebetalingen av skatten for {fjoraar} står ikke i fila fra banken. Kom den inn på selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Kom den ikke inn på selskapets konto i {aar}, velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
 en: The refund of the tax for {fjoraar} is not in the bank file. If it arrived in the company's account, it is missing from the file: download the whole year from your online bank, delete {aar}/bankeksport.csv and add the new file (ekorn foer {aar} --bank <file>). If it did not arrive in the company's account in {aar}, choose "The money had not come back". Nothing has been saved.
 
-nb: Skatten var avsatt med {avsatt}, og selskapet har betalt {betalt}. Kom ingenting tilbake, og ble ingenting mer krevd, er skatten i skatteoppgjøret høyere enn {avsatt}, ikke høyere enn {betalt}, og mindre enn 100 kr under det selskapet har betalt. Kontroller tallet. Stemmer det, er det utenfor det Ekorn fører: velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
-en: {avsatt} was set aside for the tax, and the company has paid {betalt}. If nothing came back and nothing more was demanded, the tax in the assessment is above {avsatt}, not above {betalt}, and less than 100 kr below what the company has paid. Check the figure. If it is right, this is outside what Ekorn can do: choose "The money had not come back". Nothing has been saved.
+nb: Skatten var avsatt med {avsatt}, og selskapet har betalt {betalt}. Kom ingenting tilbake, og ble ingenting mer krevd, er skatten i skatteoppgjøret høyere enn {avsatt}, og mindre enn 100 kr fra det selskapet har betalt. Kontroller tallet. Stemmer det, er det utenfor det Ekorn fører: velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
+en: {avsatt} was set aside for the tax, and the company has paid {betalt}. If nothing came back and nothing more was demanded, the tax in the assessment is above {avsatt}, and less than 100 kr away from what the company has paid. Check the figure. If it is right, this is outside what Ekorn can do: choose "The money had not come back". Nothing has been saved.
 
 nb: Skatteoppgjøret viser hva skatten ble, og at ingenting kommer tilbake. Det dokumenterer at beløpet er skattekostnad (bokføringsloven § 10).
 en: The tax assessment shows what the tax came to, and that nothing comes back. It documents that the amount is tax expense (bokføringsloven, the Bookkeeping Act, § 10).

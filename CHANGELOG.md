@@ -506,10 +506,13 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   kommer tilbake, også når det er mer enn selskapet hadde til gode. Har selskapet betalt det
   skatten ble fastsatt til, spør veiviseren ved årets slutt, og resten går ut av balansen.
   Skattekostnaden kan da bli negativ, og merknadene sier hvorfor.
-- **Fastsatt til under 100 kr:** var det avsatt 100 kr eller mer og ingenting er betalt, har
-  spørsmålet om skatteoppgjøret et svar for det. Hele beløpet går ut av balansen: Skatteetaten
-  krever ikke inn under 100 kr (skattebetalingsforskriften § 10-4-1). Før hadde spørsmålet
-  bare «Noe annet», og året stoppet.
+- **Restskatt under 100 kr:** Skatteetaten krever ikke inn under 100 kr
+  (skattebetalingsforskriften § 10-4-1), og det gjelder det som er igjen etter
+  forskuddsskatten. Før så Ekorn på hele skatten, så året stoppet når det var igjen for
+  eksempel 50 kr av 5 000. Det samme gjelder når skatten ble fastsatt lavere enn avsatt og
+  under 100 kr skiller den fra det som er betalt.
+- Skatt som ikke kreves inn, står i skattemeldingen på kode 8324 (for mye avsatt skatt), og
+  ikke lenger som et fradrag i årets betalbare skatt på 8300.
 - **Skatt til gode som ikke kommer tilbake:** Skatteetaten betaler heller ikke tilbake under
   100 kr. Har selskapet skatt til gode 31.12, spør veiviseren hva skatteoppgjøret viste, og et
   slikt beløp blir skattekostnad. Det samme gjelder når skatten ble fastsatt så mye høyere at

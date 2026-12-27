@@ -69,7 +69,7 @@ fn etikett(felt: &str) -> String {
 /// tilstanden `t` den ble nektet i.
 fn hvorfor(t: &Tilstand, h: &Hendelse) -> String {
     match h {
-        Hendelse::Aarsslutt { .. } if t.bal.skatt_til_gode > 0 => tr!("Året kan ikke avsluttes: selskapet har skatt til gode 31.12 ({til_gode}), og Ekorn fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet tilbake i året («Skatt til gode» i transaksjonsloggen). Avklar med regnskapsfører.", til_gode = kr(t.bal.skatt_til_gode)),
+        Hendelse::Aarsslutt { .. } if t.bal.skatt_til_gode > 0 => tr!("Året kan ikke avsluttes: selskapet har skatt til gode 31.12 ({til_gode}), og Ekorn fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet tilbake i året («Skatt til gode» i transaksjonsloggen). Kommer de ikke tilbake, fordi beløpet er under 100 kr eller skatten ble fastsatt høyere, står de på raden «For lite (+) / for mye (−) avsatt skatt» under «Skattemessig». Avklar med regnskapsfører.", til_gode = kr(t.bal.skatt_til_gode)),
         Hendelse::Kapitalforhoyelse { .. } => tr!("En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen kan ikke være overkurs."),
         Hendelse::OverkursTilbakebetalt { .. } => tr!("Tilbakebetalingen har ikke dekning i overkursen i sist godkjente balanse (aksjeloven § 8-1): et udekket tap binder like mye av overkursen, og overkursen fra en kapitalforhøyelse i året kan ikke betales tilbake før året er avsluttet."),
         Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
@@ -85,7 +85,7 @@ fn hvorfor(t: &Tilstand, h: &Hendelse) -> String {
         Hendelse::SkattFastsattHoyere { .. } => tr!("Skatt for fjoråret føres bare som fastsatt høyere når det var avsatt skatt ved inngangen til året, den er gjort opp, og selskapet ikke har skatt til gode."),
         Hendelse::SkattFastsattMotTilGode { .. } => tr!("Skatt for fjoråret føres bare som fastsatt høyere uten en betaling når det var avsatt skatt ved inngangen til året, og det som manglet, ikke er mer enn skatten selskapet har til gode."),
         Hendelse::SkattFastsattTilbake { .. } | Hendelse::SkattFastsattLavere { .. } => tr!("Skatt for fjoråret føres bare som fastsatt lavere når den fastsatte skatten fortsatt er over 0, det som går ut ikke er mer enn betalbar skatt i balansen, og selskapet ikke har skatt til gode."),
-        Hendelse::SkattIkkeKrevd { .. } => tr!("Bare en skatt for fjoråret som er fastsatt til under 100 kr, kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
+        Hendelse::SkattIkkeKrevd { .. } => tr!("Skatt for fjoråret går bare ut fordi den ikke kreves inn når det som er igjen å betale, er under 100 kr (skattebetalingsforskriften § 10-4-1), og da går hele resten ut. Avklar med regnskapsfører."),
         Hendelse::UtsattSkattefordel { .. } => tr!("Utsatt skattefordel 31.12 kan ikke være negativ. Utsatt skatt (gjeld) er utenfor det Ekorn kan føre."),
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
         Hendelse::NedbetalingSelskapslaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra selskap."),
@@ -1487,7 +1487,7 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
         }
     }
     // Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig»,
-    // og går ut til slutt: grensen på 100 kr gjelder skatten slik den er fastsatt.
+    // og går ut til slutt: grensen på 100 kr gjelder det som da er igjen å betale.
     if let Some(belop) = skatt_ikke_krevd(r).filter(|b| *b != 0) {
         let fjor = aar - 1;
         spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Betalbar skatt for {fjor} som ikke kreves inn"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattIkkeKrevd { belop } });

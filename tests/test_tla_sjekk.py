@@ -1140,9 +1140,14 @@ def test_skatt_fastsatt() -> None:
     assert ut["avvik"] == [], ut["avvik"]
     b = ut["res"]["beregnet"]
     assert (b["skatt_fastsatt_endring"], b["skatt_ikke_krevd"], b["skattekostnad"], b["betalbar_skatt"]) == (-493700, 6300, -409800, 90200), b
-    # Er den fastsatte skatten 100 kr, kreves den inn.
+    # Er det 100 kr igjen å betale, kreves det inn.
     feil = _skatt_fastsatt("under-100", [("| -4 937 |", "| -4 900 |"), ("| -63 |", "| -100 |")])["avvik"]
-    assert any("fastsatt til under 100 kr" in a for a in feil), feil
+    assert any("igjen å betale, er under 100 kr" in a for a in feil), feil
+    # 4 950 av 5 000 kr er betalt: de siste 50 kreves ikke inn.
+    ut = _skatt_fastsatt("under-100", start="restskatt-")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skatt_ikke_krevd"], b["skattekostnad"], b["betalbar_skatt"]) == (0, 5000, 85200, 90200), b
     # 50 kr til gode kommer ikke tilbake, og er skattekostnad.
     ut = _skatt_fastsatt("under-100", start="skatt-til-gode-")
     assert ut["avvik"] == [], ut["avvik"]

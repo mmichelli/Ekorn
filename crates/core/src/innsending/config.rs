@@ -66,8 +66,8 @@ pub struct Resultatregnskap {
     /// Den delen av skattekostnaden som er endring i utsatt skattefordel: nedgang er kostnad
     /// (positiv), økning trekker skattekostnaden ned (negativ). Resten er betalbar skatt.
     pub endring_utsatt_skattefordel: f64,
-    /// Den delen av skattekostnaden som er fjorårets skatt fastsatt annerledes enn avsatt:
-    /// for lite avsatt er kostnad (positiv), for mye avsatt trekker skattekostnaden ned.
+    /// Den delen av skattekostnaden som er fjorårets skatt: for lite avsatt er kostnad
+    /// (positiv), og for mye avsatt trekker skattekostnaden ned, også når skatten ikke kreves inn.
     pub for_lite_avsatt_skatt: f64,
 }
 

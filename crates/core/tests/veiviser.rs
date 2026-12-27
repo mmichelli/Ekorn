@@ -337,7 +337,7 @@ fn skatt_som_ikke_er_betalt_og_er_100_kr_eller_mer_stopper_aaret() {
     // At de 150 kr ikke kreves inn, er ikke et svar her. Ble skatten fastsatt til under 100 kr,
     // har spørsmålet et eget svar for det.
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(valg, ["betalt", "lavere_under_100", "annet"]);
+    assert_eq!(valg, ["betalt", "lavere", "annet"]);
     let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "betalt", &[])]);
     assert!(vv.utenfor.is_none() && vv.neste.unwrap().feil.is_some(), "betalt rettes i fila fra banken");
     let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "annet", &[])]);

@@ -365,21 +365,21 @@ fn skatt_som_ikke_kreves_har_vakter() {
     nektes(&delvis, H::SkattIkkeKrevd { belop: 3_301 });
     let rest = steg(&delvis, H::SkattIkkeKrevd { belop: 3_300 });
     nektes(&rest, H::SkattIkkeKrevd { belop: 1 });
-    // Grensen gjelder skatten slik den er fastsatt, ikke det som var avsatt. Etterpå er
-    // skatten gjort opp, og den endres ikke igjen i året.
+    // Grensen gjelder det som er igjen å betale, ikke det som var avsatt. Etterpå er skatten
+    // gjort opp, og den endres ikke igjen i året.
     let fastsatt = steg(&med_skatt(500_000), H::SkattFastsattLavere { belop: 493_700 });
     nektes(&steg(&med_skatt(500_000), H::SkattFastsattLavere { belop: 490_000 }), H::SkattIkkeKrevd { belop: 10_000 });
     let ute = steg(&fastsatt, H::SkattIkkeKrevd { belop: 6_300 });
     nektes(&ute, H::SkattFastsattTilbake { belop: 100 });
-    // I flere deler går det heller aldri ut mer enn den fastsatte skatten, selv om mer står
-    // igjen i balansen fordi penger er kommet tilbake.
-    let tilbake = steg(&steg(&med_skatt(9_000), H::SkattFastsattTilbake { belop: 5_000 }), H::SkattIkkeKrevd { belop: 3_000 });
-    nektes(&tilbake, H::SkattIkkeKrevd { belop: 1_001 });
-    steg(&tilbake, H::SkattIkkeKrevd { belop: 1_000 });
+    // Hele resten går ut, og aldri mer enn den fastsatte skatten, selv om mer står igjen i
+    // balansen fordi penger er kommet tilbake.
+    nektes(&med_skatt(6_300), H::SkattIkkeKrevd { belop: 6_299 });
+    nektes(&steg(&med_skatt(9_000), H::SkattFastsattTilbake { belop: 5_000 }), H::SkattIkkeKrevd { belop: 9_000 });
     nektes(&steg(&med_skatt(6_300), H::SkattIkkeKrevd { belop: 6_300 }), H::SkattFastsattHoyere { belop: 5_000 });
-    // Grensen gjelder skatten 01.01, ikke det som står igjen etter en betaling.
-    let betalt = steg(&med_skatt(20_000), H::SkattBetalt { belop: 15_000 });
-    nektes(&betalt, H::SkattIkkeKrevd { belop: 5_000 });
+    // Etter en betaling er kravet det som står igjen: restskatt under 100 kr kreves ikke inn.
+    let betalt = steg(&med_skatt(500_000), H::SkattBetalt { belop: 495_000 });
+    steg(&betalt, H::SkattIkkeKrevd { belop: 5_000 });
+    nektes(&steg(&med_skatt(500_000), H::SkattBetalt { belop: 490_000 }), H::SkattIkkeKrevd { belop: 10_000 });
     // Neste år: årets skatt er 63 kr, og kan gå ut året etter.
     let aar1 = steg(&steg(&Tilstand::ny(&aapning()), H::Renteinntekt { belop: 28_800 }), H::Aarsslutt { ubetalt: 0, avsetning: 0 });
     assert_eq!((aar1.bal.skatt, aar1.skatt_ib), (6_300, 6_300));
