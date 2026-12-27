@@ -12,6 +12,12 @@
 (* mellom to årskontroller svikter høyst MaksSvikt lagre. Svikter flere,    *)
 (* kan et år gå tapt, og det skal Ekorn ikke skjule.                        *)
 (*                                                                         *)
+(* Lagrene i modellen svikter hver for seg. Ekorns eget lagringssted tar    *)
+(* sin egen sikkerhetskopi et annet sted, og svarer derfor til to lagre     *)
+(* her: tjeneren og kopien av den. Slik teller appen det også (`vekt` i     *)
+(* crates/core/src/lager.rs). Modellen ser ikke på lagre som kan svikte     *)
+(* sammen, og ikke på at eieren selv tar et lager ut av lista.              *)
+(*                                                                         *)
 (* Dette er en kontroll av utformingen. Brukere av Ekorn trenger den ikke.  *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
@@ -62,8 +68,9 @@ Sikre(a) ==
 \* Et lager forsvinner, og tar kopiene med seg.
 (* Funnet av TLC: med to lagre i lista kan Ekorn ikke lage en ny andre kopi  *)
 (* når det ene forsvinner, og svikter det andre før et nytt lager kommer til, *)
-(* er året tapt. Derfor varsler Ekorn når færre enn tre lagre svarer, og     *)
-(* modellen antar at eieren legger til et nytt før det neste svikter.       *)
+(* er året tapt. Derfor sier Ekorn fra når færre enn tre lagre er satt opp,  *)
+(* og årskontrollen sier hvilke som ikke svarer. Modellen antar at eieren   *)
+(* legger til et nytt før det neste svikter.                                *)
 Forsvinn(l) ==
     /\ l \in lever
     /\ Cardinality(lever \cap i_lista) >= 3

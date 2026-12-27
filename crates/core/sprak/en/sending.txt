@@ -535,8 +535,8 @@ en: Ekorn fetches the party number (partsnummer) and document ID from the pre-fi
 nb: Skattemeldingen er ikke levert før du har logget inn i Altinn med BankID og trykket «Send inn».
 en: The tax return is not delivered until you have logged in to Altinn with BankID and pressed "Send inn".
 
-nb: Merk: det er usikkert om forrige innsending kom fram. Se i Altinn-innboksen før du sender på nytt.
-en: Note: it is uncertain whether the previous submission arrived. Look in the Altinn inbox before you send again.
+nb: Merk: skattemeldingen du har lastet opp fra før, kan fortsatt vente i Altinn. Slett den der hvis du ikke har trykket «Send inn», så det er den nye du leverer.
+en: Note: the tax return you uploaded earlier may still be waiting in Altinn. Delete it there if you have not pressed “Send inn”, so that the new one is the one you file.
 
 nb: DETTE ER DEN EKTE INNSENDINGEN TIL MYNDIGHETENE ({mottaker}). Den kan ikke tas tilbake.
 en: THIS IS THE REAL SUBMISSION TO THE AUTHORITIES ({mottaker}). It cannot be taken back.
@@ -569,8 +569,8 @@ nb: Ingenting er sendt. Før {aar} kan sendes til produksjon, altså til myndigh
 en: Nothing was sent. Before {aar} can go to production, that is to the authorities for real, the year must have no discrepancies and every document it needs. Correct these first:
     - {liste}
 
-nb: Det er usikkert om årsregnskapet for {aar} kom fram til signering i Altinn. Ekorn sender det ikke på nytt før du har sett etter, så du ikke får to til signering. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} aarsregnskap --funnet eller --ikke-funnet
-en: It is uncertain whether the annual accounts for {aar} arrived for signing in Altinn. Ekorn does not send them again until you have looked, so you do not get two to sign. Nothing was sent. Look in the Altinn inbox, and say what you found: ekorn send {aar} aarsregnskap --funnet or --ikke-funnet
+nb: {dokument} for {aar} kan ha kommet fram ved forrige forsøk. Ekorn sender ikke på nytt før du har sett etter. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet. Bare det siste forsøket teller, ikke en eldre innsending.
+en: {dokument} for {aar} may have arrived at the last attempt. Ekorn does not send again until you have looked. Nothing was sent. Look in the Altinn inbox, and say what you found: ekorn send {aar} {hva} --funnet or --ikke-funnet. Only the latest attempt counts, not an older submission.
 
 nb: Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.
 en: The annual accounts for {aar} have already been sent, and are waiting to be signed in Altinn (kvittering_aarsregnskap.json). Ekorn does not send them again, so you do not get two to sign. Nothing was sent. To send them again, delete them in Altinn and move the receipt out of {aar}/innsending.
@@ -581,11 +581,11 @@ en: Submission of {hva} ({miljo}).
 nb: Skattemeldingen er lastet opp og venter på at du bekrefter. Den er ikke levert før du har logget inn i Altinn med BankID og trykket «Send inn»: {innboks}
 en: The tax return is uploaded and waiting for you to confirm. It is not delivered until you have logged in to Altinn with BankID and pressed "Send inn": {innboks}
 
-nb: Svaret på siste steg ({steg}) kom ikke fram, så Ekorn vet ikke om {mottaker} fikk det. Det kan ha kommet fram. Se i Altinn-innboksen ({innboks}) før du gjør noe mer, og si så fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet
-en: The response to the last step ({steg}) did not arrive, so Ekorn does not know whether {mottaker} got it. It may have arrived. Look in the Altinn inbox ({innboks}) before you do anything else, then say what you found: ekorn send {aar} {hva} --funnet or --ikke-funnet
+nb: Fikk ikke et klart svar på siste steg ({steg}), så Ekorn vet ikke om {mottaker} fikk det. Det kan ha kommet fram. Se i Altinn-innboksen ({innboks}) før du gjør noe mer, og si så fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet
+en: There was no clear response to the last step ({steg}), so Ekorn does not know whether {mottaker} got it. It may have arrived. Look in the Altinn inbox ({innboks}) before you do anything else, then say what you found: ekorn send {aar} {hva} --funnet or --ikke-funnet
 
-nb: Svaret på siste steg kom ikke fram.
-en: The response to the last step did not arrive.
+nb: Fikk ikke et klart svar på siste steg.
+en: There was no clear response to the last step.
 
 nb: PRODUKSJON: dette er sendt til {mottaker} på ordentlig.
 en: PRODUCTION: this was sent to {mottaker} for real.
@@ -619,8 +619,8 @@ en: Say what to submit: ekorn send {aar} aksjonaerregister, ekorn send {aar} aar
 nb: Velg én: --funnet eller --ikke-funnet. Ingenting er endret.
 en: Choose one: --funnet or --ikke-funnet. Nothing was changed.
 
-nb: Fikk ikke svar på siste steg. Innsendingen kan ha kommet fram. Se i Altinn-innboksen før du gjør noe mer, og si så fra til Ekorn om den ligger der.
-en: There was no response to the last step. The submission may have arrived. Look in the Altinn inbox before you do anything else, then tell Ekorn whether it is there.
+nb: Fikk ikke et klart svar på siste steg. Innsendingen kan ha kommet fram. Se i Altinn-innboksen før du gjør noe mer, og si så fra til Ekorn om den ligger der.
+en: There was no clear response to the last step. The submission may have arrived. Look in the Altinn inbox before you do anything else, then tell Ekorn whether it is there.
 
 nb: opplasting av aksjenoten
 en: uploading the note on shares

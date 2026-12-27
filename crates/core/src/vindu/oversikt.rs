@@ -48,6 +48,8 @@ pub struct Sidefelt {
     pub mappe: Option<String>,
     pub bytt_selskap: String,
     pub bytt_selskap_hjelp: String,
+    /// «Rett opplysningene …», når selskapet er lagret: (knapp, hjelp, fila den åpner).
+    pub rett_selskap: Option<(String, String, PathBuf)>,
 }
 
 pub fn sidefelt(rot: &Path, u: &Utseende, i_dag: NaiveDate) -> Sidefelt {
@@ -95,6 +97,9 @@ pub fn sidefelt(rot: &Path, u: &Utseende, i_dag: NaiveDate) -> Sidefelt {
         mappe: (!u.skjult("mappe")).then(|| tf(u, "side.mappe", &[("sti", &super::tekst::kort_sti(rot))])),
         bytt_selskap: tr!("Åpne et annet selskap …"),
         bytt_selskap_hjelp: tr!("Ctrl+O. Hvert selskap har sin egen mappe."),
+        rett_selskap: Some(rot.join("selskap.yaml")).filter(|f| f.is_file() && !crate::skjema::kan_fylles(rot)).map(|f| {
+            (tr!("Rett opplysningene om selskapet …"), tr!("Åpner selskap.yaml, fila der navn, eiere, åpningsbalanse og aksjer står. Lagre den, så leser Ekorn den på nytt."), f)
+        }),
     }
 }
 
@@ -178,6 +183,7 @@ pub fn neste(rot: &Path, i_dag: NaiveDate) -> Option<(&'static str, Option<i32>)
 
 /// Lager selskap.yaml fra malen, og husker mappa.
 pub fn lag_selskap(rot: &Path) -> Result<String, String> {
+    super::skjema::ny_mappe(rot)?;
     let r = kjerne::start(rot).map(|k| k.linjer.join("\n"));
     mapper::husk(rot);
     r

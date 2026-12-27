@@ -3,6 +3,7 @@
 //! en stor tittel, og én liten flytende linje med knapper over nedre kant.
 
 use adw::prelude::*;
+use gtk::glib;
 
 use crate::utseende::uts;
 use crate::t;
@@ -106,12 +107,12 @@ pub fn tittel(tekst: &str) -> gtk::Label {
 
 /// Det som nettopp skjedde, eller det som er galt. Teksten kan merkes og kopieres.
 pub fn melding(tekst: &str, feil: bool) -> gtk::Label {
-    let l = etikett(&uten_fnr(tekst), if feil { &["melding", "error"] } else { &["melding"] });
+    let l = etikett(&vist(tekst), if feil { &["melding", "error"] } else { &["melding"] });
     l.set_selectable(true);
     l
 }
 
-pub use ekorn_core::vindu::tekst::uten_fnr;
+pub use ekorn_core::vindu::tekst::{uten_fnr, vist};
 
 /// En stille, rund knapp til de flytende linjene.
 pub fn pille(navn: &str, hjelp: &str) -> gtk::Button {
@@ -215,17 +216,36 @@ impl Side {
     /// Ruller så langt som trengs for at hele `w` står over den flytende linja, men aldri så
     /// langt at toppen av `w` forsvinner.
     pub fn rull_fram(&self, w: &impl IsA<gtk::Widget>) {
-        let Some(plass) = w.compute_bounds(&self.rull) else { return };
-        let mangler = f64::from(plass.y() + plass.height()) - f64::from(self.rull.height() - UNDER_LINJA);
-        let rom = f64::from(plass.y()) - 12.0;
-        let ned = mangler.min(rom);
-        if ned > 0.0 {
-            crate::bevegelse::rull(&self.rull, self.rull.vadjustment().value() + ned);
-        }
+        rull_fram(&self.rull, w);
+    }
+
+    /// Som [`Self::rull_fram`], for noe som nettopp ble lagt på siden: det har ingen plass før
+    /// siden er lagt ut på nytt, og det skjer etter den første bildeoppdateringen.
+    pub fn rull_fram_naar_klar(&self, w: &impl IsA<gtk::Widget>) {
+        let (rull, lagt_ut) = (self.rull.downgrade(), std::cell::Cell::new(false));
+        w.add_tick_callback(move |w, _| {
+            if !lagt_ut.replace(true) || w.height() == 0 {
+                return glib::ControlFlow::Continue;
+            }
+            if let Some(rull) = rull.upgrade() {
+                rull_fram(&rull, w);
+            }
+            glib::ControlFlow::Break
+        });
     }
 
     pub fn til_toppen(&self) {
         self.rull.vadjustment().set_value(0.0);
+    }
+}
+
+fn rull_fram(rull: &gtk::ScrolledWindow, w: &impl IsA<gtk::Widget>) {
+    let Some(plass) = w.compute_bounds(rull) else { return };
+    let mangler = f64::from(plass.y() + plass.height()) - f64::from(rull.height() - UNDER_LINJA);
+    let rom = f64::from(plass.y()) - 12.0;
+    let ned = mangler.min(rom);
+    if ned > 0.0 {
+        crate::bevegelse::rull(rull, rull.vadjustment().value() + ned);
     }
 }
 

@@ -25,6 +25,8 @@ ekorn start          # lager selskap.yaml (en mal) og .gitignore
 
 Fyll inn `selskap.yaml`: navn, org.nr., aksjekapital, aksjonærer, eierposter og åpningsbalansen (det som sto i balansen 31.12 året før det første året du fører i Ekorn). Fila forklarer hvert felt. I vinduet gjør «Fyll inn selskapet» det samme i et skjema, og kan søke opp selskapet i Brønnøysundregistrene og fylle inn det som står der, og hente åpningsbalansen fra det siste innsendte årsregnskapet. Skjemaet har plass til flere aksjonærer. Har du ikke tallene til åpningsbalansen for hånden, kan du lagre selskapet likevel: oversikten sier at åpningsbalansen ikke er ferdig, skjemaet kan åpnes igjen, og ingen år føres før den går opp. Tallene står i balansen i fjorårets årsregnskap, som er offentlig hos Brønnøysundregistrene, eller hos regnskapsføreren som sendte det inn. Fila inneholder fødselsnummer, og skal aldri i git.
 
+Er det første året også året selskapet ble stiftet, er åpningsbalansen balansen fra stiftelsen: aksjekapitalen som bankinnskudd, og ingenting annet. Innbetalingen av aksjekapitalen er da alt med, og har sitt eget svar i veiviseren.
+
 Ble selskapet stiftet ved at du skjøt inn aksjer i et annet selskap i stedet for penger, sett `tinginnskudd_ved_stiftelse` til den delen av aksjekapitalen.
 
 ## 3. Start

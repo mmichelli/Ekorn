@@ -19,9 +19,9 @@ Nettstedet forklarer mer enn denne fila: **[ekorn.michelli.no](https://ekorn.mic
 
 ## Hvem det er for
 
-**Passer:** et aksjeselskap som eier aksjer i andre selskaper og ellers bare har en bankkonto: bankgebyrer, bankrenter, noen få regninger, kanskje mottatt utbytte, rentefritt lån fra eier og utbytte til eier.
+**Passer:** et aksjeselskap som eier aksjer i andre selskaper og har én bankkonto. Ekorn fører gebyrer, renter og regninger, utbytte inn og ut, kjøp og salg av eierposter, børsnoterte aksjer og norske aksjefond hos en megler, lån fra eier, fra andre selskaper og i banken, lån til andre selskaper, og kapitalforhøyelser. [Modellen](docs/modellen.md) sier nøyaktig hva, og med hvilke grenser.
 
-**Passer ikke:** selskaper med ansatte, salg eller merverdiavgift, lån i banken eller kassekreditt, mer enn én bankkonto, lån fra selskapet til eier, lån fra eier med rente, utenlandske aksjer, eller andre eiendeler enn aksjer og bank (eiendom, utlån, fond). Ekorn stopper og sier fra når den møter noe den ikke kan føre. Den gjetter ikke. [Sjekk om selskapet passer](https://ekorn.michelli.no/passer-det/).
+**Passer ikke:** selskaper med ansatte, salg eller merverdiavgift, revisor, mer enn én bankkonto, kassekreditt, lån fra selskapet til eier, lån fra eier med rente, aksjer utenfor EØS eller i utenlandske selskaper som ikke er børsnotert, eller andre eiendeler (eiendom, valuta). Ekorn stopper og sier fra når den møter noe den ikke kan føre. Den gjetter ikke. [Sjekk om selskapet passer](https://ekorn.michelli.no/passer-det/).
 
 ## Et år i sju steg
 

@@ -53,12 +53,13 @@ struct Spoer: View {
     @Environment(\.dismiss) var dismiss
     let d: J
     @State private var verdi = ""
+    @FocusState private var fokus: String?
 
     var body: some View {
         Dialogramme(tittel: d["tittel"].t) {
             Tekst(d["tekst"].t)
             if let f = d["felt"].ikkeTom {
-                Felt(ledetekst: f, verdi: $verdi).onSubmit { svar() }
+                Felt(ledetekst: f, verdi: $verdi, fokus: $fokus, fokusId: "svar").onSubmit { if !tomt { svar() } }
             }
         } knapper: {
             Button(d["avbryt"].t) { dismiss() }
@@ -67,9 +68,12 @@ struct Spoer: View {
                 .keyboardShortcut(.defaultAction)
                 .tint(look.aksent)
                 .buttonStyle(.borderedProminent)
-                .disabled(d["felt"].finnes && verdi.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(tomt)
         }
+        .onAppear { fokus = "svar" }
     }
+
+    private var tomt: Bool { d["felt"].finnes && verdi.trimmingCharacters(in: .whitespaces).isEmpty }
 
     private func svar() {
         var args: [String: Any] = [:]
@@ -90,6 +94,7 @@ struct SendDialog: View {
     @Environment(\.dismiss) var dismiss
     let d: J
     @State private var skrevet = ""
+    @FocusState private var fokus: String?
 
     var body: some View {
         let ekte = d["ekte"].b
@@ -101,7 +106,7 @@ struct SendDialog: View {
             } else {
                 Tekst(d["tekst"].t)
             }
-            Felt(ledetekst: d["felt"].t, verdi: $skrevet).onSubmit { if rett { send() } }
+            Felt(ledetekst: d["felt"].t, verdi: $skrevet, fokus: $fokus, fokusId: "svar").onSubmit { if rett { send() } }
         } knapper: {
             Button(d["avbryt"].t) { dismiss() }.keyboardShortcut(.cancelAction)
             Button(d["knapp"].t) { send() }
@@ -109,6 +114,7 @@ struct SendDialog: View {
                 .tint(ekte ? look.feil : look.aksent)
                 .disabled(!rett)
         }
+        .onAppear { fokus = "svar" }
     }
 
     private func send() {

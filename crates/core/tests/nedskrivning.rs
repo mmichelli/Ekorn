@@ -529,7 +529,7 @@ fn fjoraarets_nedskrivning_maa_finne_eierposten() {
     let fjor = aaret_2026();
     let annet_navn = SELSKAP.replace("Fjordheim Teknologi AS", "Fjordheim Holding AS");
     let g = grunnlag(2027, &annet_navn, BANK_2027, Some(&fjor));
-    let feil = v::kjor(&g).err().expect("navnet finnes ikke lenger");
+    let feil = v::kjor(&g).expect_err("navnet finnes ikke lenger");
     assert!(feil.contains("Fjordheim Teknologi AS") && feil.contains("selskap.yaml"), "{feil}");
     // Eierandelen er endret slik at aksjene hører hjemme på en annen linje.
     let annen_linje = SELSKAP.replace("    eierandel_prosent: 10\n", "    eierandel_prosent: 30\n");
@@ -668,7 +668,20 @@ fn kontrollen_holder_foerste_aar_mot_selskap_yaml() {
 #[test]
 fn nedskrevet_fra_foer_paa_to_eierposter_i_samme_selskap_foeres_ikke() {
     let to = format!("{}  - selskap: \"Fjordheim Teknologi AS\"\n    org_nummer: \"987654321\"\n    eierandel_prosent: 5\n    kostpris: 10000\n", skrevet_ned_fra_foer()).replace("annen_egenkapital: 80000", "annen_egenkapital: 90000");
-    let mut g = grunnlag(2026, &to, BANK_2026, None);
-    let feil = v::kjor(&mut g).err().expect("året føres ikke");
+    let g = grunnlag(2026, &to, BANK_2026, None);
+    let feil = v::kjor(&g).expect_err("året føres ikke");
     assert!(feil.contains("Fjordheim Teknologi AS") && feil.contains("flere eierposter") && feil.contains("regnskapsfører"), "{feil}");
+}
+
+#[test]
+fn en_verdi_som_ligner_verdien_av_en_aksje_blir_nevnt() {
+    let kjoer = |verdi: &str| kjor(&mut grunnlag(2026, SELSKAP, BANK_2026, None), &med(SVAR_2026, "verdifall", "verdi", &[("post0", verdi)]), &[]);
+    let vv = kjoer("200");
+    assert!(vv.merknader.iter().any(|m| m.contains("verdien per aksje") && m.contains("Fjordheim")), "{:?}", vv.merknader);
+    assert!(!ferdig(&vv).contains("verdien per aksje"), "et spørsmål til eieren står ikke i regnskapet");
+    // 0 er verdien når aksjene er verdiløse, og en tidel eller mer er et vanlig fall.
+    for verdi in ["0", "5000", "20000"] {
+        let vv = kjoer(verdi);
+        assert!(!vv.merknader.iter().any(|m| m.contains("verdien per aksje")), "{verdi}: {:?}", vv.merknader);
+    }
 }

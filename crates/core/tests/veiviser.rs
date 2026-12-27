@@ -331,7 +331,7 @@ fn skatt_under_100_kr_som_ikke_kreves_inn_gaar_ut_mot_skattekostnaden() {
 #[test]
 fn skatt_som_ikke_er_betalt_og_er_100_kr_eller_mer_stopper_aaret() {
     let selskap = SELSKAP.replace("bankinnskudd: 45000", "bankinnskudd: 45150").replace("betalbar_skatt: 0 ", "betalbar_skatt: 150 ");
-    let (vv, g) = kjor(grunnlag(2025, &selskap, BANK, None), &EKSEMPEL[..3]);
+    let (vv, g) = kjor(grunnlag(2025, &selskap, BANK, None), &[EKSEMPEL[0], ("fjor", "tall", &[("andre_driftskostnader", "100"), ("skattekostnad", "150")]), EKSEMPEL[2]]);
     let s = vv.neste.clone().unwrap();
     assert_eq!(s.id, "skatteoppgjoer");
     // At de 150 kr ikke kreves inn, er ikke et svar her. Ble skatten fastsatt til under 100 kr,

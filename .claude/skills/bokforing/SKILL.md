@@ -123,7 +123,7 @@ Har selskapet både utestående avsatt utbytte og utestående lån fra aksjonær
 
 ### Utbetaling uten avsetning
 
-Går det penger til eier uten at det står en avsetning fra i fjor å dekke dem med, skal du **stoppe og spørre**, ikke føre det som utbytte. Det er fire mulige svar, og bare brukeren vet hvilket som gjelder:
+Går det penger til eier uten at det står en avsetning fra i fjor å dekke dem med, skal du **stoppe og spørre**, ikke føre det som utbytte. Det er fem mulige svar, og bare brukeren vet hvilket som gjelder:
 
 1. **Nedbetaling av lån fra aksjonær**, opp til utestående lån (inngående lån + årets innskudd − det som allerede er nedbetalt). Reduserer `laan_fra_aksjonaer` og rører ikke egenkapitalen. Er utbetalingen større enn utestående lån, er resten ikke en nedbetaling: spør om resten på nytt.
 2. **Utbytte vedtatt i løpet av året** på grunnlag av sist godkjente årsregnskap (aksjeloven § 8-2 andre ledd). Da føres beløpet som `utbytte_utbetalt` og reduserer egenkapitalen i utbetalingsåret. Krev at brukeren bekrefter at det finnes et vedtak datert senest på betalingsdagen. **Ekorn lager ikke det bilaget:** protokollen for dette året skrives våren etter og kan ikke tilbakedatere et vedtak. Mangler bilaget, si det rett ut i stedet for å produsere et. **Krev dekning i sist godkjente balanse:** utdelingsgrunnlaget er balansen i sist godkjente årsregnskap, ikke årets (aksjeloven § 8-1). Opptjent egenkapital (`annen_egenkapital`, uten overkursen) i fjorårets balanse per 31.12, minus andre utdelinger som allerede er vedtatt i år på grunnlag av samme balanse, må dekke beløpet. Årets resultat teller ikke med. Dekker den ikke, **stopp**: utdelingen kan være ulovlig (aksjeloven § 3-7), med mindre den bygger på en godkjent mellombalanse (§ 8-2 a). Be brukeren avklare med regnskapsfører.
@@ -535,7 +535,7 @@ Gir selskapet oversikten selv, står hvert norske selskap i konsernet med netto 
 
 ### Betegnelser i transaksjonsloggen
 
-Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start cella med nøyaktig én av betegnelsene under. Fri tekst kan følge etter.
+Kolonnen «Klassifisert som» leses maskinelt av `ekorn sjekk` og `scripts/tla_sjekk.py`. Start cella med nøyaktig én av betegnelsene under. Fri tekst kan følge etter.
 
 | Betegnelse | Brukes for |
 |---|---|
@@ -553,6 +553,7 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Avsatt utbytte (utbetaling)` | Penger ut til eier mot utestående avsatt utbytte |
 | `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året, uten forutgående avsetning |
 | `Tilbakebetaling av innbetalt overkurs` | Innbetalt overkurs betalt tilbake til aksjonærene etter vedtak i året (`kapitalendringer` i `selskap.yaml`) |
+| `Kapitalforhøyelse (aksjekapital N, overkurs N)` | Aksjeinnskudd ved en kapitalforhøyelse som står i `kapitalendringer` i `selskap.yaml`. De to beløpene er til sammen innbetalingen |
 | `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer. NN er eierandelen |
 | `Utbytte fra andre aksjer (NN %)` | Mottatt utbytte, eierandel under 20 % |
 | `Utbytte selskapet hadde til gode` | Betaling av et utbytte som ble vedtatt og inntektsført et tidligere år |
@@ -571,6 +572,18 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Skatt fastsatt lavere enn avsatt` | Skatt for fjoråret som kommer tilbake fordi den ble fastsatt lavere enn avsatt, utover det selskapet hadde til gode (penger inn) |
 | `Renter på skatt uten fradrag` | Renter Skatteetaten har lagt på skatten: rentetillegg på restskatt, eller renter fordi skatten er økt ved en endring |
 | `Leverandørgjeld` | Betaling av en regning som sto som leverandørgjeld 01.01 |
+| `Overføring til konto hos megler`, `Overføring fra konto hos megler` | Penger flyttet mellom banken og kontoen hos megleren |
+
+Linjene fra megleren (`<år>/megler.csv`) står i den samme loggen, med disse betegnelsene:
+
+| Betegnelse | Brukes for |
+|---|---|
+| `Kjøp av børsnoterte aksjer` | Kjøp, med kurtasjen |
+| `Salg av børsnoterte aksjer (kostpris N, nedskrevet M)` | Salg. N er kostprisen som går ut, og M det som var skrevet ned på de solgte aksjene |
+| `Utbytte fra børsnoterte aksjer` | Mottatt utbytte før kildeskatt |
+| `Kildeskatt på utbytte fra utlandet` | Skatt trukket av utbyttet i utlandet |
+| `Renter på konto hos megler` | Renteinntekt fra megleren |
+| `Gebyr hos megler` | Gebyr fra megleren |
 
 En utbetaling som deles mellom to rader i modellen, føres som to linjer i loggen med hvert sitt beløp. Beløp skrives med fortegn som i bankeksporten.
 
@@ -581,10 +594,10 @@ Har brukeren et bilag for en transaksjon (faktura, kvittering, vedtak), legg til
 Når `regnskap.md` er skrevet, kjør:
 
 ```
-python3 scripts/tla_sjekk.py <år>
+ekorn sjekk <år>
 ```
 
-Skriptet kjører transaksjonsloggen gjennom `tla/Ekorn.tla`, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml`, validert mot Skatteetatens XSD, og som `<år>/spesifikasjoner.md` (bokførings- og kontospesifikasjon, transaksjoner med eier).
+Kommandoen kjører transaksjonsloggen gjennom bokføringsmodellen, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml` og `<år>/spesifikasjoner.md` (bokførings- og kontospesifikasjon, transaksjoner med eier). `python3 scripts/tla_sjekk.py <år>` kjører loggen gjennom den formelle modellen i `tla/Ekorn.tla` i tillegg, og validerer SAF-T-fila mot Skatteetatens XSD. Den trenger Java, og ser ikke på fila fra megleren, eierpostene bak nedskrivningene eller rentebegrensningen: den erstatter ikke `ekorn sjekk`.
 
 - **Exit 0:** si at kontrollen gikk gjennom.
 - **Exit 1:** les avvikene. Et avvik i et tall betyr at du har regnet feil eller klassifisert feil: finn årsaken og rett `regnskap.md`. Nekter modellen en transaksjon, er det en situasjon som skal flagges: spør brukeren. **Rett aldri et tall bare for å få sjekken til å gå gjennom.**

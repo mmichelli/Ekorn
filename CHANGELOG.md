@@ -33,6 +33,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Et år som ikke er sendt inn, og som har skatt for året før som ikke kreves inn:** lag filene på
   nytt med `ekorn config <år>` og `ekorn innsending <år>`. Beløpet har fått en egen kode i
   skattemeldingen.
+- **Et år som ikke er sendt inn, der åpningsbalansen har betalbar skatt eller ubetalte regninger:**
+  veiviseren kan stille et nytt spørsmål om dem. Det gjelder bare det første året for skatten.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -517,6 +519,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   under 100 kr skiller den fra det som er betalt.
 - Skatt som ikke kreves inn, står i skattemeldingen på kode 8324 (for mye avsatt skatt), og
   ikke lenger som et fradrag i årets betalbare skatt på 8300.
+- **Penger tilbake på fjorårets skatt** føres bare når selskapet har betalt mer enn den fastsatte
+  skatten. Står tilbakebetalingen før betalingen, stopper året og sier det.
 - **Skatt til gode som ikke kommer tilbake:** Skatteetaten betaler heller ikke tilbake under
   100 kr. Har selskapet skatt til gode 31.12, spør veiviseren hva skatteoppgjøret viste, og et
   slikt beløp blir skattekostnad. Det samme gjelder når skatten ble fastsatt så mye høyere at
@@ -722,6 +726,70 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **En senere betaling for aksjer som alt er solgt** (earn-out, tilleggsvederlag, etteroppgjør)
   får sin egen forklaring: sto beløpet til gode, er det salgssum selskapet hadde til gode. Ble
   det først kjent senere, fører ikke Ekorn det, og «Noe annet» stopper året.
+
+### Veiviseren sier fra om de vanligste feilene
+
+- **De svarene som passer, står først.** Ekorn leser teksten og beløpet på banklinja, og viser i
+  terminalen bare svarene som kan stemme. `v` viser alle.
+- **Kjøpet av en eierpost kan ikke bli en kostnad.** Er eierposten kjøpt i år, og sier teksten kjøp
+  eller er beløpet lik kostprisen, er kostnadssvarene sperret. Før ble aksjene ført både som en
+  eiendel og som en kostnad.
+- **Aksjekapitalen fra stiftelsen føres én gang.** Det første året har innbetalingen sitt eget svar.
+  Pengene står alt i åpningsbalansen, og stiftelsesdokumentet er påkrevd bilag.
+- **En regning fra i fjor som blir betalt i år,** gjenkjennes på beløpet. Står det fortsatt igjen
+  leverandørgjeld fra 01.01 når linjene er ført, spør Ekorn hva som skjedde med den.
+- **Betalbar skatt uten skattekostnad i fjor,** eller sammen med et underskudd til fremføring, blir
+  spurt om det første året.
+- **Åpningsbalansen som ikke går opp,** får et hint som passer: aksjer kjøpt i år, eller et selskap
+  stiftet i år.
+- **Eierposter som ikke stemmer med balansen,** stopper `ekorn config`: aksjonærregisteroppgaven og
+  skattemeldingen bygger på begge.
+- **Rester av malen i `selskap.yaml`,** som et testnummer i stedet for et fødselsnummer, blir nevnt.
+  Et testnummer kan ikke sendes til myndighetene på ordentlig.
+- **Protokollen** peker ikke lenger på en frist som kan ha gått ut. Den sier hvordan et møte kan
+  holdes uten å møtes fysisk (aksjeloven § 5-7), og sier fra når regnskapet er skrevet etter møtet.
+
+### Vinduet
+
+- **Svaret på et steg står på raden med knappen du trykket på,** og siden ruller til det. Før sto det
+  nederst på kortet, ofte utenfor vinduet.
+- **Kan ikke et svar i veiviseren brukes, står grunnen på svaret du valgte,** og markøren står i
+  feltet som skal rettes. Tastaturet står på det første svaret når et nytt spørsmål kommer.
+- **Selskapsskjemaet** sier over «Lagre» hva som mangler, og går til det første feltet som må rettes.
+  Det spør før det kaster noe du har skrevet. Knappen som henter balansen fra årsregnskapet, står
+  over feltene den fyller ut.
+- **«Rett opplysningene om selskapet …»** i sidefeltet åpner `selskap.yaml`.
+- **Stopper året fordi noe er utenfor det Ekorn fører,** er neste knapp «Vis gjennomgangen», med det
+  regnskapsføreren trenger.
+- **Teksten og den framhevede knappen for neste steg sier alltid det samme.** Er tallgrunnlaget
+  utdatert, lages det på nytt først. Meldinger i vinduet viser til knapper, ikke til kommandoer.
+- **Startes appen fra menyen for første gang,** legges selskapet i mappa `Ekorn` under dokumentene, og
+  ikke løst i hjemmemappa.
+- **Dialogene** godtar bare det steget kan bruke: knappen er grå til datoen eller beløpet er skrevet.
+- **Et dobbelttrykk på det siste svaret** skriver ikke lenger regnskapet før du har sett tallene (Linux).
+- **Å fjerne et lagringssted og å godkjenne hvem som kan lese kopiene** må bekreftes med et ord, likt
+  på Linux, Mac og Windows. Feiler det å legge til et sted, blir det du har skrevet stående.
+
+### Terminalen
+
+- En merknad skrives én gang, og ikke på nytt etter hvert svar.
+- Er verdien du oppgir av aksjer under en tidel av det de står til, spør Ekorn om det er verdien per
+  aksje.
+- Kontrollen før låsing sier at Ekorn lager filene til skattemeldingen når den sendes. Før ba den om et
+  nummer du ikke trenger å finne selv.
+- De engelske tekstene bruker de engelske navnene på kommandoene, som `ekorn guide`.
+
+### Innsendingen
+
+- **Et uklart svar på det siste steget er nå usikkert, ikke «ikke levert».** Feilet det siste kallet
+  hos Skatteetaten eller Altinn (HTTP 5xx), eller kunne svaret ikke leses, sa Ekorn at dokumentet
+  ikke var levert og ba deg sende på nytt, selv om det kunne ha kommet fram. Nå ber Ekorn deg se
+  etter i Altinn-innboksen først, som når svaret ble helt borte.
+- **Ingenting sendes på nytt mens det er usikkert om det kom fram.** Det gjaldt før bare
+  årsregnskapet i terminalen. Du sier fra hva du fant, med `--funnet` eller `--ikke-funnet`.
+- **Sender du skattemeldingen en gang til,** minner Ekorn om den forrige, som kan vente i Altinn.
+- **Ble en innsending avbrutt,** holder det å svare én gang på om du fant den. Før ble det første
+  svaret avvist.
 
 ### Skattemeldingen
 

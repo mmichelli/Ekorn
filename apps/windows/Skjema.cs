@@ -17,6 +17,7 @@ public sealed partial class MainWindow
         public string Id { get; } = id;
         public Control Box { get; } = box;
         public TextBlock Fault { get; } = fault;
+        public bool Faulty { get; private set; }
         public string Value => Box switch { TextBox t => t.Text, PasswordBox p => p.Password, _ => "" };
         public void Set(string v) { if (Box is TextBox t) t.Text = v; else if (Box is PasswordBox p) p.Password = v; }
 
@@ -30,6 +31,7 @@ public sealed partial class MainWindow
 
         public void Mark(bool on)
         {
+            Faulty = on;
             if (on) Box.BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SystemFillColorCriticalBrush"];
             else Box.ClearValue(Control.BorderBrushProperty);
         }
@@ -61,7 +63,7 @@ public sealed partial class MainWindow
         var timer = DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(350);
         timer.IsRepeating = false;
-        var scroll = new ScrollViewer { MaxHeight = 620, Padding = new Thickness(0, 0, 16, 0) };
+        var scroll = new ScrollViewer { MaxHeight = 560, Padding = new Thickness(0, 0, 16, 0) };
 
         void Say(TextBlock t, string text, string style)
         {
@@ -260,13 +262,20 @@ public sealed partial class MainWindow
         };
 
         // --- the groups: the company, the shareholders and the opening balance ---
-        var form = Ui.Stack(18, note, Ui.Card(find, 14));
+        var form = Ui.Stack(18, Ui.Card(find, 14));
         var groups = new Dictionary<string, StackPanel>();
         foreach (var g in d.A("grupper"))
         {
             var group = Ui.Stack(10, Ui.H3(g.S("tittel")));
             groups[g.S("id")] = group;
             if (g.Maybe("beskrivelse") is { } about) group.Children.Add(Ui.Small(about));
+            if (g.S("id") == "balanse")
+            {
+                // Filed before, the balance comes with one button: it stands over the fields, not after them.
+                group.Children.Add(Ui.Buttons(fetch));
+                group.Children.Add(Ui.Small(d.S("hent_regnskap_hjelp")));
+                group.Children.Add(fetched);
+            }
             foreach (var fd in g.A("felt"))
             {
                 var f = Field(fd);
@@ -281,11 +290,8 @@ public sealed partial class MainWindow
                     group.Children.Add(Ui.Buttons(Ui.Button(d.S("ny_aksjonaer"), () => { AddRow(true); Changed(); })));
                     break;
                 case "balanse":
-                    // The sum stands right under the numbers. Under it: fetch them from the annual accounts.
+                    // The sum stands right under the numbers.
                     group.Children.Add(balance);
-                    group.Children.Add(Ui.Buttons(fetch));
-                    group.Children.Add(Ui.Small(d.S("hent_regnskap_hjelp")));
-                    group.Children.Add(fetched);
                     break;
             }
             form.Children.Add(group);
@@ -307,22 +313,43 @@ public sealed partial class MainWindow
         if (owners.Count == 0) AddRow(true);
         Balance(d["balanse"]);
 
+        // What is typed is not thrown away without asking: Esc and Cancel show this line first.
+        // It and what stops the saving stand over the form, in view wherever the owner has scrolled.
+        var leaving = false;
+        var leave = new InfoBar { IsOpen = false, IsClosable = false, Severity = InfoBarSeverity.Warning, Title = d.S("forkast_tittel") };
         scroll.Content = form;
-        var dialog = NewDialog(d.S("tittel"), scroll, d.S("lagre"), d.S("avbryt"), width: 680);
+        var dialog = NewDialog(d.S("tittel"), Ui.Stack(10, leave, note, scroll), d.S("lagre"), d.S("avbryt"), width: 680);
+        leave.Content = Gap(Ui.Buttons(Ui.Button(d.S("forkast"), () => { leaving = true; dialog.Hide(); }), Ui.Button(d.S("fortsett"), () => leave.IsOpen = false)), 4);
+        string Typed() => string.Join("\n", fields.Concat(owners.Concat(posts).SelectMany(r => r.Fields)).Select(f => f.Value));
+        var before = Typed();
+        dialog.Closing += (_, e) =>
+        {
+            if (leaving || e.Result == ContentDialogResult.Primary || Typed() == before) return;
+            e.Cancel = true;
+            leave.IsOpen = true;
+        };
         var template = false;
         // The long "only the template" choice is a link under the form, not a third button.
-        form.Children.Add(Ui.Link(d.S("bare_malen"), () => { template = true; dialog.Hide(); }));
+        form.Children.Add(Ui.Link(d.S("bare_malen"), () => { template = true; leaving = true; dialog.Hide(); }));
+
+        // The cursor in the topmost field that is marked.
+        void ToFirstFault()
+        {
+            var first = fields.Concat(owners.Concat(posts).SelectMany(r => r.Fields)).Where(f => f.Faulty)
+                .MinBy(f => f.Box.TransformToVisual(form).TransformPoint(new Windows.Foundation.Point(0, 0)).Y);
+            first?.Box.Focus(FocusState.Programmatic);
+            first?.Box.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = !Motion.Still, VerticalAlignmentRatio = 0.3 });
+        }
 
         // Faults stop the saving and stand at their fields; an opening balance that does not add up does not.
         async Task<bool> Save()
         {
             var chk = await core.Ask("skjema_sjekk", Form());
-            if (chk.B("ok") && chk["result"] is { } res && Mark(res)) { scroll.ChangeView(null, 0, null); return false; }
+            if (chk.B("ok") && chk["result"] is { } res && Mark(res)) { ToFirstFault(); return false; }
             var r = await core.Ask("skjema_lagre", Form());
             if (r.B("ok")) return true;
             note.Message = r.S("error");
             note.IsOpen = true;
-            scroll.ChangeView(null, 0, null);
             return false;
         }
         dialog.PrimaryButtonClick += async (_, args) =>
@@ -338,7 +365,7 @@ public sealed partial class MainWindow
         {
             if (!State.B("proeve")) return;
             if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_REGNSKAP") is { Length: > 0 }) FetchAccounts();
-            if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_LAGRE") is { Length: > 0 } && await Save()) { dialog.Hide(); return; }
+            if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_LAGRE") is { Length: > 0 } && await Save()) { leaving = true; dialog.Hide(); return; }
             if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_VIS") is { Length: > 0 } gid && groups.TryGetValue(gid, out var to))
             {
                 await Task.Delay(300);   // once the form is laid out

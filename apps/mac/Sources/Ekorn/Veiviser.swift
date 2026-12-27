@@ -53,6 +53,10 @@ struct Veiviser: View {
                 Boks(farge: look.advarsel) {
                     Text(inn["tittel"].t).font(look.h3).foregroundStyle(look.blekk)
                     Tekst(inn["grunn"].t)
+                    // Veien videre er regnskapsføreren, med det Ekorn har kommet fram til.
+                    Knapp(navn: inn["gjennomgang"]["knapp"].t, hjelp: inn["gjennomgang"]["hjelp"].s, framhevet: true, ikon: "doc.text.magnifyingglass") {
+                        core.send("vis", ["skjerm": "gjennomgang", "aar": aar])
+                    }
                     if inn["ta_tilbake"].finnes { AngreKnapp(a: inn["ta_tilbake"], aar: aar) }
                 }
             case "spoersmaal":
@@ -105,7 +109,6 @@ struct Spoersmaal: View {
             VStack(spacing: look.px(8)) {
                 ForEach(q["valg"].liste) { valg($0.j) }
             }
-            if let feil { Varsel(tekst: feil, klasse: "error") }
             HStack(spacing: 10) {
                 Knapp(navn: q["svar"].t, hjelp: q["svar_hjelp"].s, framhevet: true, aktiv: valgt != nil, tast: core.tast("svar")) { svar() }
                 if q["angre"].finnes { AngreKnapp(a: q["angre"], aar: aar, tast: core.tast("angre")) }
@@ -147,13 +150,15 @@ struct Spoersmaal: View {
             }
             if paa && !v["felt"].a.isEmpty {
                 VStack(alignment: .leading, spacing: look.px(10)) {
-                    ForEach(v["felt"].liste) { f in feltet(f.j) }
+                    ForEach(v["felt"].liste) { f in feltet(f.j, i: v) }
                 }
                 .padding(.leading, 26)
                 .padding(.top, 4)
                 .id("felt-" + id)
                 .transition(.opacity)
             }
+            // Grunnen til at svaret ikke kunne brukes, der det skal rettes.
+            if paa, let feil { Varsel(tekst: feil, klasse: "error").padding(.leading, 26).id("feil-" + id) }
         }
         .padding(look.px(12))
         .background(look.aksent.opacity(paa ? 0.07 : (over == id && sperret == nil ? 0.04 : 0)), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -177,17 +182,17 @@ struct Spoersmaal: View {
         guard !alle.isEmpty else { return }
         DispatchQueue.main.async {
             withAnimation(rolig ? nil : .easeOut(duration: 0.25)) { core.rull?("felt-" + id) }
-            fokus = alle.first { $0["slag"].t != "valg" }?["id"].t
+            fokus = tekstfelt(v).first
         }
     }
 
     @ViewBuilder
-    private func feltet(_ f: J) -> some View {
+    private func feltet(_ f: J, i v: J) -> some View {
         let id = f["id"].t
         let binding = Binding(get: { felt[id] ?? "" }, set: { felt[id] = $0 })
         if f["slag"].t == "valg" {
             VStack(alignment: .leading, spacing: 4) {
-                Text(ledetekst(f)).font(look.liten).foregroundStyle(look.dempet)
+                Text(f["ledetekst"].t).font(look.liten).foregroundStyle(look.dempet)
                 Picker("", selection: binding) {
                     Text("–").tag("")
                     ForEach(f["alternativer"].liste) { a in Text(a.j["tekst"].t).tag(a.j["id"].t) }
@@ -196,24 +201,15 @@ struct Spoersmaal: View {
                 .frame(maxWidth: 360, alignment: .leading)
             }
         } else {
-            Felt(ledetekst: ledetekst(f), verdi: binding, fokus: $fokus, fokusId: id)
+            Felt(ledetekst: f["ledetekst"].t, verdi: binding, merket: feil != nil && tekstfelt(v).count == 1, fokus: $fokus, fokusId: id)
                 .frame(maxWidth: f["slag"].t == "tekst" ? .infinity : 260, alignment: .leading)
                 .onSubmit { svar() }
         }
     }
 
-    /// Ledeteksten med enheten, slik GTK-appen viser den.
-    private func ledetekst(_ f: J) -> String {
-        let l = f["ledetekst"].t
-        let mal: String
-        switch (f["slag"].t, f["valgfritt"].b) {
-        case ("belop", false): mal = core.tx("veiviser.felt.belop")
-        case ("belop", true): mal = core.tx("veiviser.felt.belop_valgfritt")
-        case ("dato", _): mal = core.tx("veiviser.felt.dato")
-        case (_, true): mal = core.tx("veiviser.felt.valgfritt")
-        default: mal = "{ledetekst}"
-        }
-        return (mal.isEmpty ? "{ledetekst}" : mal).fyll(["ledetekst": l])
+    /// Feltene svaret skrives i, uten nedtrekkslistene.
+    private func tekstfelt(_ v: J) -> [String] {
+        v["felt"].a.filter { $0["slag"].t != "valg" }.map { $0["id"].t }
     }
 
     private func svar() {
@@ -227,7 +223,12 @@ struct Spoersmaal: View {
         }
         core.send("veiviser_svar", ["aar": aar, "svar": q["id"].t, "valg": id, "felt": ut], stille: true) { r in
             // Et svar som ikke kan brukes lagres ikke: skjemaet står som det var, med grunnen.
-            if !r["ok"].b { feil = r["error"].s }
+            guard !r["ok"].b else { return }
+            feil = r["error"].s
+            DispatchQueue.main.async {
+                withAnimation(rolig ? nil : .easeOut(duration: 0.25)) { core.rull?("feil-" + id) }
+                fokus = v.map(tekstfelt)?.first
+            }
         }
     }
 }

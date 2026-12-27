@@ -13,12 +13,12 @@ Ført med Ekorns veiviser fra `2026/bankeksport.csv`. Svarene står i `2026/svar
 | Utbytte fra datterselskap og tilknyttet selskap | 0 | 0 |
 | Utbytte fra andre aksjer | 0 | 0 |
 | Gevinst ved realisasjon av aksjer | 0 | 0 |
-| Andre finansinntekter (renteinntekter) | 5 000 | 0 |
+| Andre finansinntekter (renteinntekter) | 5 000 | 30 000 |
 | Rentekostnader | 0 | 0 |
 | Tap ved realisasjon av aksjer | 0 | 0 |
 | Andre finanskostnader | 0 | 0 |
-| Skattekostnad | 852 | 0 |
-| **Årsresultat** | 3 248 | 0 |
+| Skattekostnad | 852 | 5 000 |
+| **Årsresultat** | 3 248 | 25 000 |
 
 ## Balanse per 31.12
 ### Eiendeler

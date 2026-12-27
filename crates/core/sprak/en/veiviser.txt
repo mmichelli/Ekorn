@@ -156,8 +156,8 @@ en: Dividend notice or minutes from the company that paid it
 nb: Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder.
 en: Recommended: shows that the payment is a dividend, and which year it is for.
 
-nb: Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag: er betalingen en av dem, angre svaret og velg «En kostnad som ikke gir fradrag i skatten». Er den selskapets skatt, velg det, og er den renter på skatt, velg «Noe annet». Er du i tvil om hva betalingen var, avklar med regnskapsfører.
-en: The payment looks like it went to a public body, and is recorded as an ordinary expense with a tax deduction. Additional tax, late-filing fees and coercive fines normally give no deduction: if the payment is one of those, undo the answer and choose "An expense that gives no tax deduction". If it is the company's tax, choose that, and if it is interest on tax, choose "Something else". If you are unsure what the payment was, check with your accountant.
+nb: Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag: er betalingen en av dem, angre svaret og velg «En kostnad som ikke gir fradrag i skatten». Er den selskapets skatt, velg det, og er den renter på skatt, velg «Renter Skatteetaten har lagt på skatten (rentetillegg)» eller «Forsinkelsesrenter til Skatteetaten». Er du i tvil om hva betalingen var, avklar med regnskapsfører.
+en: The payment looks like it went to a public body, and is recorded as an ordinary expense with a tax deduction. Additional tax, late-filing fees and coercive fines normally give no deduction: if the payment is one of those, undo the answer and choose "An expense that gives no tax deduction". If it is the company's tax, choose that, and if it is interest on tax, choose the answer for interest the Norwegian Tax Administration (Skatteetaten) has added to the tax, or the one for late-payment interest. If you are unsure what the payment was, check with your accountant.
 
 nb: Hvilken linje i balansen står aksjene på?
 en: Which line of the balance sheet are the shares on?
@@ -1099,8 +1099,8 @@ en: The shareholdings in selskap.yaml that are associates (20 % or more) have a 
 nb: Eierposter med eierandel 20 % eller mer står nå på linjen «Investeringer i tilknyttet selskap» (regnskapsloven § 1-4), ikke under andre aksjer. Kostprisen {belop} er flyttet i åpningsbalansen og i sammenligningstallene for {fjoraar} (regnskapsloven § 6-6 første ledd). Summen av eiendelene er den samme.
 en: Shareholdings of 20 % or more now go on the line "Investeringer i tilknyttet selskap" (investments in associates; regnskapsloven, the Accounting Act, § 1-4), not under other shares. The cost price of {belop} has been moved in the opening balance and in the comparative figures for {fjoraar} (regnskapsloven § 6-6, first paragraph). Total assets are unchanged.
 
-nb: Betalingen av skatten for {fjoraar} står ikke i fila fra banken. Ble den betalt fra selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.
-en: The payment of the tax for {fjoraar} isn't in the file from your bank. If it was paid from the company's account, it's missing from the file: download the whole year from online banking, delete {aar}/bankeksport.csv, and add the new file (ekorn guide {aar} --bank <file>). If it was paid from another account, or by you personally, choose "Something else". Nothing was saved.
+nb: Ingen linje i fila fra banken er ført som betaling av skatten for {fjoraar}. Står den der, er den besvart med noe annet: ta det svaret tilbake, og velg «Betaling av selskapets skatt til Skatteetaten». Mangler den i fila, last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.
+en: No line in the file from your bank is recorded as payment of the tax for {fjoraar}. If it is there, it was answered with something else: take that answer back, and choose the one for paying the company's tax. If it is missing from the file, download the whole year from online banking, delete {aar}/bankeksport.csv, and add the new file (ekorn guide {aar} --bank <file>). If it was paid from another account, or by you personally, choose "Something else". Nothing was saved.
 
 nb: Da mangler betalingen i fila fra banken, og den rettes der. Ekorn sier hva du gjør.
 en: Then the payment is missing from your bank file, and that's where it gets fixed. Ekorn will tell you how.
@@ -1163,7 +1163,7 @@ nb: Føres som lån fra selskap, som er gjeld. Ved årets slutt spør Ekorn om r
 en: Entered as a loan from a company, which is debt. At the end of the year Ekorn asks about the interest and about when the loan is to be repaid.
 
 nb: Føres som «rentekostnader», og gir fradrag i skatten.
-en: Entered as “interest costs”, and deductible for tax.
+en: Entered as “interest expense”, and deductible for tax.
 
 nb: Lån fra selskap (innbetaling)
 en: Loan from company (received)
@@ -1436,7 +1436,7 @@ nb: Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når 
 en: The board proposes a dividend of {belop}, but the company has {ledig} in the bank once bills, tax and earlier dividends are paid. How will it be paid, and is there enough left to run the company? A dividend may only be paid if the company has sound equity and liquidity afterwards (aksjeloven § 8-1, fourth paragraph).
 
 nb: Andeler i et norsk aksjefond fører Ekorn når fila med kjøpene og salgene er lagt ved, som for en konto hos megler (ekorn foer <år> --megler <fil>). For andre fond gjelder fritaksmetoden bare aksjeandelen (skatteloven § 10-20), og den regner Ekorn ikke ut. Uten fila stopper året, og en regnskapsfører må føre det.
-en: Ekorn books units in a Norwegian equity fund once the file with the purchases and sales is attached, as for an account at a broker (ekorn foer <year> --megler <file>). For other funds the exemption method only covers the share portion (skatteloven § 10-20), and Ekorn does not work that out. Without the file the year stops, and an accountant has to do the books.
+en: Ekorn books units in a Norwegian equity fund once the file with the purchases and sales is attached, as for an account at a broker (ekorn guide <year> --megler <file>). For other funds the exemption method only covers the share portion (skatteloven § 10-20), and Ekorn does not work that out. Without the file the year stops, and an accountant has to do the books.
 
 nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler.
 en: Does the company have other bank accounts than the one the bank export is from? Think of savings accounts, currency accounts, accounts at other banks and an account at Nordnet or another broker.
@@ -1451,7 +1451,7 @@ nb: Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av
 en: The text suggests a fund or an account at a broker. That is not buying shares in a company, and it is not taxed the same way.
 
 nb: Teksten tyder på et fond eller en konto hos en megler. Andeler i norske aksjefond og aksjer hos en megler fører Ekorn fra en fil med kjøpene og salgene (ekorn foer <år> --megler <fil>). For andre fond er gevinsten bare skattefri for aksjeandelen (skatteloven § 10-20): velg «Noe annet», så stopper året, og en regnskapsfører må føre det.
-en: The text suggests a fund or an account at a broker. Ekorn books units in Norwegian equity funds and shares at a broker from a file with the purchases and sales (ekorn foer <year> --megler <file>). For other funds the gain is only tax-free for the share portion (skatteloven § 10-20): choose "Something else", and the year stops and an accountant has to do the books.
+en: The text suggests a fund or an account at a broker. Ekorn books units in Norwegian equity funds and shares at a broker from a file with the purchases and sales (ekorn guide <year> --megler <file>). For other funds the gain is only tax-free for the share portion (skatteloven § 10-20): choose "Something else", and the year stops and an accountant has to do the books.
 
 nb: Utbytte som ikke er betalt
 en: Unpaid dividend
@@ -1736,7 +1736,7 @@ nb: Oversikten fra megleren over alle transaksjonene i {aar}
 en: The broker's overview of all the transactions in {aar}
 
 nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Har selskapet aksjer i norske børsnoterte selskaper eller andeler i norske aksjefond der, fører Ekorn kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
-en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies or units in Norwegian equity funds there, Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies or units in Norwegian equity funds there, Ekorn books the account once the file with the movements at the broker has been added (ekorn guide <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
 
 nb: Penger på kontoen hos megleren 31.12.{aar}
 en: Cash in the account at the broker on 31.12.{aar}
@@ -1754,7 +1754,7 @@ nb: Samme beløp står i banken {dato} og i fila fra megleren: pengene er flytte
 en: The same amount is in the bank on {dato} and in the file from the broker: the money was moved between the company's own accounts.
 
 nb: Selskapet hadde {belop} hos megler 01.01.{aar}, i innskudd og børsnoterte aksjer. Legg ved fila med bevegelsene hos megleren i {aar}: ekorn foer {aar} --megler <fil>. Skjedde det ingenting der i året, skal fila bare ha overskriften.
-en: The company had {belop} at a broker on 01.01.{aar}, in cash and listed shares. Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. If nothing happened there during the year, the file has only the header line.
+en: The company had {belop} at a broker on 01.01.{aar}, in cash and listed shares. Add the file with the movements at the broker in {aar}: ekorn guide {aar} --megler <file>. If nothing happened there during the year, the file has only the header line.
 
 nb: Skriv innskuddet som et beløp i kroner, for eksempel 67413 eller 67 413,50.
 en: Write the cash balance as an amount in kroner, for example 67413 or 67 413,50.
@@ -1799,7 +1799,7 @@ nb: Dette skjer nå:
   - Var svaret feil, ta det tilbake og svar på nytt.
 en: What happens now:
   - Your answers are saved, and nothing is lost.
-  - Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. The guide then carries on.
+  - Add the file with the movements at the broker in {aar}: ekorn guide {aar} --megler <file>. The guide then carries on.
   - If the account holds anything other than shares in Norwegian listed companies, your accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn review {aar}.
   - If the answer was wrong, take it back and answer again.
 
@@ -1810,7 +1810,7 @@ nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring}
 en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring}
 
 nb: Ekorn fører kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
-en: Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+en: Ekorn books the account once the file with the movements at the broker has been added (ekorn guide <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
 
 nb: Ja, en konto hos en megler med aksjer i norske børsnoterte selskaper
 en: Yes, an account at a broker with shares in Norwegian listed companies
@@ -2635,7 +2635,7 @@ nb: Dette skjer nå:
 en: What happens now:
   - Your answers are saved, and nothing is lost.
   - If the ownership share in selskap.yaml is wrong, correct it and run the wizard again. If you chose the wrong line for a purchase in {aar}, take the answer back and answer again.
-  - If the holding has crossed one of the thresholds, an accountant has to do the books for {aar}: ekorn gjennomgang {aar} shows what Ekorn has worked out so far.
+  - If the holding has crossed one of the thresholds, an accountant has to do the books for {aar}: ekorn review {aar} shows what Ekorn has worked out so far.
 
 nb: «{linje}»: {liste} i selskap.yaml og {balanse} i regnskapet
 en: "{linje}": {liste} in selskap.yaml and {balanse} in the accounts
@@ -3076,7 +3076,7 @@ nb: Etter regnskapet har selskapet {til_gode} til gode hos Skatteetaten. Skatt t
 en: According to the books, the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten). A tax refund still due at year-end is outside what Ekorn can do. The year stops, and an accountant has to do it.
 
 nb: Tilbakebetalingen av skatten for {fjoraar} står ikke i fila fra banken. Kom den inn på selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Kom den ikke inn på selskapets konto i {aar}, velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
-en: The refund of the tax for {fjoraar} is not in the bank file. If it arrived in the company's account, it is missing from the file: download the whole year from your online bank, delete {aar}/bankeksport.csv and add the new file (ekorn foer {aar} --bank <file>). If it did not arrive in the company's account in {aar}, choose "The money had not come back". Nothing has been saved.
+en: The refund of the tax for {fjoraar} is not in the bank file. If it arrived in the company's account, it is missing from the file: download the whole year from your online bank, delete {aar}/bankeksport.csv and add the new file (ekorn guide {aar} --bank <file>). If it did not arrive in the company's account in {aar}, choose "The money had not come back". Nothing has been saved.
 
 nb: Skatten var avsatt med {avsatt}, og selskapet har betalt {betalt}. Kom ingenting tilbake, og ble ingenting mer krevd, er skatten i skatteoppgjøret høyere enn {avsatt}, og mindre enn 100 kr fra det selskapet har betalt. Kontroller tallet. Stemmer det, er det utenfor det Ekorn fører: velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
 en: {avsatt} was set aside for the tax, and the company has paid {betalt}. If nothing came back and nothing more was demanded, the tax in the assessment is above {avsatt}, and less than 100 kr away from what the company has paid. Check the figure. If it is right, this is outside what Ekorn can do: choose "The money had not come back". Nothing has been saved.
@@ -3095,3 +3095,99 @@ en: The tax assessment and the demand from the Norwegian Tax Administration (Ska
 
 nb: Skatten er fastsatt til det som var avsatt, eller mer, og mindre enn 100 kr er igjen å betale. Så lite kreves ikke inn: velg «Ingenting å betale: beløpet var under 100 kr». Ingenting er lagret.
 en: The tax was assessed at what was set aside, or more, and less than 100 kr is left to pay. That little is not collected: choose "Nothing to pay: the amount was under 100 kr". Nothing has been saved.
+
+nb: Åpningsbalansen har {bank} i banken fra stiftelsen, og beløpet er {belop}. Rett bankinnskudd og aksjekapital i åpningsbalansen hvis innskuddet var større.
+en: The opening balance has {bank} in the bank from the founding, and the amount is {belop}. If more was paid in, correct bankinnskudd and aksjekapital in the opening balance.
+
+nb: selskap.yaml sier at aksjene i {selskap} er kjøpt i {aar} for {kostpris}. Aksjer er ikke en kostnad: de står i balansen til det de kostet, og gir ikke fradrag i skatten. Velg «Kjøp av aksjer i et annet selskap».
+en: selskap.yaml says the shares in {selskap} were bought in {aar} for {kostpris}. Shares are not an expense: they stand in the balance sheet at what they cost, and give no tax deduction. Choose the answer for buying shares in another company.
+
+nb: innskuddet fra stiftelsen
+en: the share capital paid in when the company was founded
+
+nb: Aksjekapitalen fra stiftelsen
+en: The share capital from the founding
+
+nb: Selskapet er stiftet i år, og innskuddet står allerede i åpningsbalansen. Linja føres derfor ikke en gang til.
+en: The company was founded this year, and the money is already in the opening balance. The line is therefore not recorded a second time.
+
+nb: kjøp av aksjer, som ikke er en kostnad og ikke gir fradrag
+en: a purchase of shares, which is not an expense and gives no deduction
+
+nb: betaling av regningen som sto ubetalt 31.12 i fjor. Den ble en kostnad i fjor, og skal ikke trekkes fra to ganger
+en: payment of the bill that was unpaid at 31.12 last year. It became an expense last year, and must not be deducted twice
+
+nb: Åpningsbalansen har {bank} i banken fra stiftelsen, og linjene du har svart det samme på, er {sum} til sammen. Er denne linja noe annet, velg det.
+en: The opening balance has {bank} in the bank from the founding, and the lines you have given this answer come to {sum} in all. If this line is something else, choose that.
+
+nb: Stiftelsesdokumentet
+en: The memorandum of association (stiftelsesdokument)
+
+nb: Aksjekapitalen står i åpningsbalansen. Stiftelsesdokumentet viser hvor stor den er, og når den skulle betales inn (aksjeloven § 2-11). Bokførte opplysninger skal være dokumentert (bokføringsloven § 10).
+en: The share capital is in the opening balance. The memorandum of association shows how large it is, and when it was to be paid in (the Limited Liability Companies Act (aksjeloven) § 2-11). Recorded information must be documented (the Bookkeeping Act (bokføringsloven) § 10).
+
+nb: Aksjekapitalen fra stiftelsen. Den står i åpningsbalansen, og føres ikke en gang til.
+en: The share capital from the founding. It is in the opening balance, and is not recorded a second time.
+
+nb: Både skatt og underskudd
+en: Both tax and a loss
+
+nb: Åpningsbalansen har {skatt} i betalbar skatt, og du svarte at selskapet hadde {underskudd} i underskudd til fremføring. Viser skattemeldingen for {fjoraar} begge deler?
+en: The opening balance has {skatt} in tax payable, and you answered that the company had {underskudd} in losses carried forward. Does the tax return for {fjoraar} show both?
+
+nb: Et underskudd trekkes fra før skatten regnes ut. Et selskap som skylder skatt for {fjoraar}, har derfor normalt ikke noe underskudd igjen. Er det skatten som er feil, retter du betalbar_skatt i åpningsbalansen.
+en: A loss is deducted before the tax is calculated. A company that owes tax for {fjoraar} therefore normally has no loss left. If it is the tax that is wrong, correct betalbar_skatt in the opening balance.
+
+nb: Nei, selskapet hadde ikke noe underskudd igjen
+en: No, the company had no loss left
+
+nb: Ja, skattemeldingen viser både skatten og underskuddet
+en: Yes, the tax return shows both the tax and the loss
+
+nb: Begge tallene brukes. Et underskudd som ikke finnes, gir for lite skatt.
+en: Both figures are used. A loss that does not exist gives too little tax.
+
+nb: Åpningsbalansen har {skatt} i betalbar skatt, men det står ingen «Skattekostnad» for {fjoraar}. Skatten selskapet skylder for {fjoraar}, er også en kostnad i resultatregnskapet for {fjoraar}. Skriv skattekostnaden derfra, eller rett betalbar_skatt i åpningsbalansen.
+en: The opening balance has {skatt} in tax payable, but there is no "Tax expense" for {fjoraar}. The tax the company owes for {fjoraar} is also an expense in the income statement for {fjoraar}. Enter the tax expense from there, or correct betalbar_skatt in the opening balance.
+
+nb: Regningene fra i fjor
+en: Last year's bills
+
+nb: Selskapet hadde {foer} i ubetalte regninger 01.01.{aar}, og {rest} av det er ikke gjort opp. Var det fortsatt ubetalt 31.12.{aar}?
+en: The company had {foer} in unpaid bills at 01.01.{aar}, and {rest} of that has not been settled. Was it still unpaid at 31.12.{aar}?
+
+nb: Regningene ble en kostnad året de gjaldt. Er en av dem betalt i år, skal betalingen gjøre opp gjelden, og ikke bli en kostnad en gang til.
+en: The bills became an expense in the year they were for. If one of them was paid this year, the payment settles the debt, and must not become an expense a second time.
+
+nb: Ja, det er fortsatt ubetalt
+en: Yes, it is still unpaid
+
+nb: Gjelden blir stående i balansen til den betales.
+en: The debt stays in the balance sheet until it is paid.
+
+nb: Nei, det ble betalt fra kontoen i år
+en: No, it was paid from the account this year
+
+nb: Da er betalingen ført som noe annet. Ekorn sier hvordan du retter det.
+en: Then the payment has been recorded as something else. Ekorn tells you how to correct it.
+
+nb: Nei, regningen er kreditert, ettergitt eller betalt av noen andre
+en: No, the bill was credited, waived or paid by someone else
+
+nb: Da skal gjelden ut av balansen på en annen måte enn med en betaling, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: Then the debt leaves the balance sheet in another way than by a payment, and that is outside what Ekorn can do. The year stops, and an accountant must record it.
+
+nb: Finn betalingen blant svarene, ta det svaret tilbake, og velg «Betaling av en regning som sto ubetalt 31.12 i fjor». Blir den stående som en kostnad, trekkes regningen fra to ganger.
+en: Find the payment among the answers, take that answer back, and choose the one for paying a bill that was unpaid at 31.12 last year. If it stays an expense, the bill is deducted twice.
+
+nb: {rest} fra før {aar} er fortsatt ubetalt.
+en: {rest} from before {aar} is still unpaid.
+
+nb: Forskjellen er {forskjell}, like mye som aksjene i {selskap} kostet. Ble de kjøpt i {aar}, skriver du kjopt_aar: {aar} på eierposten i selskap.yaml: da er de ikke med i åpningsbalansen. Eide selskapet dem fra før, mangler pengene de ble kjøpt for på den andre siden.
+en: The difference is {forskjell}, the same as the shares in {selskap} cost. If they were bought in {aar}, write kjopt_aar: {aar} on the shareholding in selskap.yaml: then they are not part of the opening balance. If the company already owned them, the money they were bought for is missing on the other side.
+
+nb: Forskjellen er {forskjell}. Selskapet er stiftet i {aar}, så åpningsbalansen er balansen fra stiftelsen: bankinnskudd er pengene aksjonærene betalte inn, og aksjekapital og overkursfond er det samme beløpet på den andre siden.
+en: The difference is {forskjell}. The company was founded in {aar}, so the opening balance is the balance sheet from the founding: bankinnskudd is the money the shareholders paid in, and aksjekapital and overkursfond are the same amount on the other side.
+
+nb: Du oppga {verdi} som verdien av aksjene i {selskap}, som står til {bokfoert}. Er det verdien per aksje? Her skal verdien av alle aksjene til sammen stå. Er tallet feil, ta svaret tilbake.
+en: You entered {verdi} as the value of the shares in {selskap}, which are carried at {bokfoert}. Is that the value per share? This should be the value of all the shares together. If the figure is wrong, undo the answer.

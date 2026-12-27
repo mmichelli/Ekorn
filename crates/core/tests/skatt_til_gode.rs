@@ -86,7 +86,7 @@ fn fixtur(navn: &str, md: &str) {
 /// Renter 5 000 kr, bankgebyr 900 kr. Forskuddsskatten for 2025 er to terminer på 4 000 kr,
 /// 3 000 kr mer enn skatten på 5 000 kr, og i oktober kommer de 3 000 tilbake med 34 kr i renter.
 const BANK: &str = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskuddsskatt 1. termin,-4000\n2026-03-31,Gebyr nettbank,-900\n2026-04-15,Skatteetaten forskuddsskatt 2. termin,-4000\n2026-06-30,Kreditrenter,5000\n2026-10-20,Skatteetaten tilbakebetaling,3034\n";
-const AARSSLUTT: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("saldo", "oppgi", &[("belop", "49134")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])];
+const AARSSLUTT: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "tall", &[("andre_finansinntekter", "30000"), ("skattekostnad", "5000")]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("saldo", "oppgi", &[("belop", "49134")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])];
 const FORSKUDD: (&str, &str, &[(&str, &str)]) = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
 const TILBAKE: (&str, &str, &[(&str, &str)]) = ("Skatteetaten tilbakebetaling", "skatt_tilbake", &[("renter", "34")]);
 

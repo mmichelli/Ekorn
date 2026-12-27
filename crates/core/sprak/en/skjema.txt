@@ -348,8 +348,8 @@ en: The opening balance isn't finished: assets {e}, equity and liabilities {g}. 
 nb: Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. Ingen år føres før den går opp. Åpne skjemaet igjen fra oversikten når du har tallene.
 en: The opening balance isn't finished: assets {e}, equity and liabilities {g}. No year is done until it balances. Open the form again from the overview when you have the figures.
 
-nb: Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml. Tallene står i balansen i årsregnskapet for {fjor}.
-en: The opening balance isn't finished: assets {e}, equity and liabilities {g}. The books for {aar} aren't done until it balances. Fill it in with "Fill in the opening balance" on the overview, or in aapningsbalanse in selskap.yaml. The figures are in the balance sheet of the annual accounts for {fjor}.
+nb: Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml.
+en: The opening balance isn't finished: assets {e}, equity and liabilities {g}. The books for {aar} aren't done until it balances. Fill it in with "Fill in the opening balance" on the overview, or in aapningsbalanse in selskap.yaml.
 
 nb: Årsregnskapet har ikke gjelden. Fyll den inn fra årsregnskapet, eller spør regnskapsføreren.
 en: The annual accounts don't give the liabilities. Fill them in from the annual accounts, or ask the accountant.

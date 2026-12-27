@@ -124,6 +124,9 @@ fn haandrettet_protokoll_er_eierens_og_gir_ikke_avvik() {
     assert_eq!(fs::read_to_string(&sti).unwrap(), rettet);
 }
 
+/// Gyldige kontrollsifre og en måned fra 01 til 12, men født i 1860: ingen levende person har det.
+const IKKE_TESTNUMMER: &str = "01016050012";
+
 /// Testeren byttet navn og org.nr., men lot styreleder, aksjonær og adresse stå som i malen.
 #[test]
 fn rester_av_malen_i_selskapsfila_nevnes_felt_for_felt() {
@@ -132,7 +135,7 @@ fn rester_av_malen_i_selskapsfila_nevnes_felt_for_felt() {
     for felt in ["forretningsadresse", "aksjonaerer", "daglig_leder"] {
         assert!(merk.contains(felt), "{felt}: {merk}");
     }
-    let rett = s.replace("Kari Nordmann", "Nora Nordlys").replace("Eksempelgata 1", "Storgata 5").replace("kari@example.no", "nora@nordlys.no");
+    let rett = s.replace("Kari Nordmann", "Nora Nordlys").replace("Eksempelgata 1", "Storgata 5").replace("kari@example.no", "nora@nordlys.no").replace("24847799354", IKKE_TESTNUMMER).replace("Fjordheim Teknologi AS", "Fjordheim Drift AS");
     assert!(kjerne::eksempeldata(&ekorn_core::spor::Selskap::les(&rett).unwrap()).is_none());
 }
 

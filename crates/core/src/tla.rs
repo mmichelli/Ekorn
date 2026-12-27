@@ -73,6 +73,59 @@ fn sekvens(deler: Vec<String>) -> String {
     format!("<<\n    {}\n>>", deler.join(",\n    "))
 }
 
+/// Det som gjelder i hver tilstand, i rekkefølgen fra tla/Ekorn.tla. `tests/tla_lister.rs` holder listene like.
+pub const INVARIANTER: [&str; 19] = [
+    "BalansenGaarOpp",
+    "Proevebalanse",
+    "HovedbokStemmer",
+    "AvsluttetAarErDisponert",
+    "SkattefordelDekketAvUnderskudd",
+    "BanklaanFordeltVedAarsslutt",
+    "IngenNegativePoster",
+    "SkattTilGodeBareUtenGjeld",
+    "MarkedTilLavesteVerdi",
+    "EierposterHoeystTilKostpris",
+    "VedtattHarDekning",
+    "UtdelingHarDekning",
+    "IngenSkattMedUnderskudd",
+    "SkattKreverInntekt",
+    "KildeskattUnderUtbytte",
+    "IkkeKrevdUnder100",
+    "FastsattSkattErOverNull",
+    "SkattHoeystFastsatt",
+    "BankenIkkeIMinusVedAarsslutt",
+];
+
+/// Det som gjelder for hvert steg fra en tilstand til den neste, i rekkefølgen fra tla/Ekorn.tla.
+pub const EGENSKAPER: [&str; 26] = [
+    "UtsattSkattErSkattekostnad",
+    "UtenFradragGirIkkeFradrag",
+    "RenteAvSkattGirIkkeFradrag",
+    "SkattTilGodeErIkkeResultat",
+    "RenteSkattefriErIkkeInntekt",
+    "FastsattSkattErSkattekostnad",
+    "OppgjoerRoererIkkeEK",
+    "VedtattUbetaltErGjeld",
+    "LaanRoererIkkeEK",
+    "SelskapslaanBareRenterIResultat",
+    "SelskapslaanNedBetaltEllerMotregnet",
+    "BanklaanBareRenterIResultat",
+    "PaaloepteRenterErRentekostnad",
+    "UtlaanBareRenterIResultat",
+    "BetalingErIkkeKostnad",
+    "InnbetaltFordringErIkkeInntekt",
+    "FordringErInntekt",
+    "InnbetaltSalgssumErIkkeInntekt",
+    "SalgssumKommerAvSalg",
+    "OverfoeringErIkkeResultat",
+    "KjopMarkedErIkkeKostnad",
+    "VerdiendringErIkkeSkatt",
+    "NedskrivningErIkkeSkatt",
+    "SalgMaalesMotKostpris",
+    "InnskuttKapitalBareInnbetalt",
+    "OverkursBareTilbakebetalt",
+];
+
 /// (RustData.tla, RustData.cfg). `tilstander` har én mer enn `spor`, og `proever[n]`
 /// er hendelsene som ble prøvd i `tilstander[n]`, med svaret Rust ga.
 pub fn modul(a: &Aapning, spor: &[Hendelse], tilstander: &[Tilstand], proever: &[Vec<(Hendelse, bool)>]) -> (String, String) {
@@ -86,7 +139,9 @@ pub fn modul(a: &Aapning, spor: &[Hendelse], tilstander: &[Tilstand], proever: &
         sekvens(proever.iter().map(|p| format!("<<{}>>", p.iter().map(|(h, ok)| felt(&[("h", hendelse(h)), ("ok", sann(*ok))])).collect::<Vec<_>>().join(", "))).collect()),
     );
     let cfg = format!(
-        "SPECIFICATION SporSpec\nCONSTANTS\n    Krone = {KRONE}\n    Aapning <- d_Aapning\n    Hendelser <- d_Hendelser\n    Spor <- d_Spor\n    Forventet <- d_Forventet\n    Proever <- d_Proever\nINVARIANTS\n    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n    IngenNegativePoster\n    SkattTilGodeBareUtenGjeld\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n    VedtattHarDekning\n    UtdelingHarDekning\n    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    FastsattSkattErOverNull\n    KildeskattUnderUtbytte\n    AvsluttetAarErDisponert\n    BanklaanFordeltVedAarsslutt\n    SkattefordelDekketAvUnderskudd\n    RustStemmer\n    RustVakter\n"
+        "SPECIFICATION SporSpec\nCONSTANTS\n    Krone = {KRONE}\n    Aapning <- d_Aapning\n    Hendelser <- d_Hendelser\n    Spor <- d_Spor\n    Forventet <- d_Forventet\n    Proever <- d_Proever\nINVARIANTS\n{}\n    RustStemmer\n    RustVakter\nPROPERTIES\n{}\n",
+        INVARIANTER.map(|n| format!("    {n}")).join("\n"),
+        EGENSKAPER.map(|n| format!("    {n}")).join("\n"),
     );
     (tla, cfg)
 }
@@ -161,7 +216,6 @@ impl Tilfeldig {
             42 => BanklaanBetalt { belop },
             43 => RenterBanklaan { belop },
             44 => RenterPaaloept { belop },
-            // Oftest null eller et lite beløp, så året kan avsluttes, og av og til for mye.
             47 => KostnadUtenFradrag { belop },
             50 => FordringMotregnet { belop },
             51 => SalgssumMotregnet { belop },
@@ -180,6 +234,7 @@ impl Tilfeldig {
             62 => SkattFastsattTilbake { belop },
             65 | 66 => SkattFastsattMotTilGode { belop: [5_000, 100, 33, belop][self.neste(4) as usize] },
             63 | 64 => SkattFastsattLavere { belop: [33, 100, 5_000, belop][self.neste(4) as usize] },
+            // Oftest null eller et lite beløp, så året kan avsluttes, og av og til for mye.
             45 | 46 => UtsattSkattefordel { belop: [0, 0, 33, 100_000, belop][self.neste(5) as usize] },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
         }

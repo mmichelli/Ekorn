@@ -1,12 +1,12 @@
 //! Rust mot tla/Innsending.tla: tilfeldige forløp av innsendinger mot en falsk myndighet
-//! som vet hva som faktisk kom fram. Hvert kall kan gå bra, få et feilsvar, eller miste
-//! svaret (og da kanskje ha kommet fram likevel). Etter hvert steg sjekkes invariantene
+//! som vet hva som faktisk kom fram. Hvert kall kan gå bra, bli avvist, eller gi et uklart
+//! svar (og da kanskje ha kommet fram likevel). Etter hvert steg sjekkes invariantene
 //! fra modellen på det Ekorn har skrevet ned:
 //!
-//! - KvitteringErSann: en kvittering finnes bare for det som er levert
-//! - IngenStilleLevering: er noe levert uten kvittering, er statusen «usikker»
+//! - KvitteringErSann: en kvittering finnes bare for det som kom fram
+//! - IngenStilleLevering: kom noe fram uten kvittering, er statusen «usikker»
 //! - en tidligere kvittering forsvinner ikke fordi et nytt forsøk feiler
-//! - SendtErGjeldende: «sendt» betyr at filene ikke er endret siden
+//! - SendtErGjeldende: «sendt» betyr at det som sist kom fram, er det som står i mappa nå
 //! - LaastErLaast: et låst år får ingen nye eller endrede filer
 //! - EnOmGangen: ingen lås for sending blir liggende igjen etter et forsøk
 //!
@@ -46,10 +46,24 @@ impl Tall {
 /// Det som er sant hos myndigheten.
 #[derive(Default, Clone, Debug)]
 struct Myndighet {
-    levert: BTreeMap<&'static str, bool>,
+    /// Dokumentene som er endret, og hvor mange ganger.
+    endret: BTreeMap<&'static str, u32>,
+    /// Hvor mange ganger dokumentet var endret da det sist kom fram.
+    framme: BTreeMap<&'static str, u32>,
+    /// Kom det siste forsøket fram?
+    siste: BTreeMap<&'static str, bool>,
+}
+
+impl Myndighet {
+    fn kom_fram(&mut self, dok: &'static str) {
+        let endret = self.endret.get(dok).copied().unwrap_or(0);
+        self.framme.insert(dok, endret);
+        self.siste.insert(dok, true);
+    }
 }
 
 struct Falsk {
+    dok: &'static str,
     sann: Rc<RefCell<Myndighet>>,
     tall: Rc<RefCell<Tall>>,
 }
@@ -73,6 +87,8 @@ impl Transport for Falsk {
         let u = f.url.as_str();
         // Hva kallet gjør hos myndigheten når det kommer fram, og svaret når alt går bra.
         let (virkning, status, kropp): (Option<&'static str>, u16, String) = if u.ends_with("/token") {
+            // Et nytt forsøk begynner.
+            self.sann.borrow_mut().siste.insert(self.dok, false);
             (None, 200, r#"{"access_token":"t"}"#.into())
         } else if u.contains("/exchange/maskinporten") {
             (None, 200, "\"a\"".into())
@@ -101,19 +117,23 @@ impl Transport for Falsk {
         match t.under(20) {
             0..=14 => {
                 if let Some(d) = virkning {
-                    self.sann.borrow_mut().levert.insert(d, true);
+                    self.sann.borrow_mut().kom_fram(d);
                 }
                 Ok(Svar { status, kropp: kropp.into_bytes() })
             }
-            15..=16 => Ok(Svar { status: 500, kropp: br#"{"kode":"FEIL-500"}"#.to_vec() }),
-            _ => {
-                // Svaret ble borte. Kanskje kom kallet fram.
+            15 => Ok(Svar { status: 400, kropp: br#"{"kode":"FEIL-400"}"#.to_vec() }),
+            n => {
+                // Svaret er uklart. Kanskje kom kallet fram.
                 if t.under(2) == 0 {
                     if let Some(d) = virkning {
-                        self.sann.borrow_mut().levert.insert(d, true);
+                        self.sann.borrow_mut().kom_fram(d);
                     }
                 }
-                Err("tidsavbrudd".into())
+                match n {
+                    16 => Ok(Svar { status: 500, kropp: br#"{"kode":"FEIL-500"}"#.to_vec() }),
+                    17 if virkning == Some("aksjonaerregister") => Ok(Svar { status: 200, kropp: b"<html>".to_vec() }),
+                    _ => Err("tidsavbrudd".into()),
+                }
             }
         }
     }
@@ -204,7 +224,7 @@ fn tilfeldige_forloep_holder_invariantene_fra_modellen() {
             let foer = kvittering(rot, d);
             let navn = match hendelse {
                 0..=5 => {
-                    let mut falsk = Falsk { sann: sann.clone(), tall: tall.clone() };
+                    let mut falsk = Falsk { dok: d.navn(), sann: sann.clone(), tall: tall.clone() };
                     let r = kjerne::send(rot, 2025, d, "send", &avtrykket(rot, d, Miljo::Test), &klient, Miljo::Test, &mut falsk);
                     // Et nytt forsøk som ikke ble levert, rører ikke kvitteringen fra før.
                     if kjerne::sendestatus(rot, 2025, d) != Sendestatus::Sendt {
@@ -213,8 +233,8 @@ fn tilfeldige_forloep_holder_invariantene_fra_modellen() {
                     format!("send {}: {}", d.navn(), if r.is_err() { "avvist" } else { "kjørt" })
                 }
                 6 => {
-                    // Eieren ser etter i Altinn og sier det som står der.
-                    let funnet = *sann.borrow().levert.get(d.navn()).unwrap_or(&false);
+                    // Eieren ser etter det siste forsøket i Altinn og sier det som står der.
+                    let funnet = *sann.borrow().siste.get(d.navn()).unwrap_or(&false);
                     let r = kjerne::avklar_usikker(rot, 2025, d, funnet);
                     format!("avklar {} ({funnet}): {}", d.navn(), if r.is_err() { "avvist" } else { "ok" })
                 }
@@ -227,6 +247,7 @@ fn tilfeldige_forloep_holder_invariantene_fra_modellen() {
                     let mut x = fs::read(&fil).unwrap();
                     x.extend_from_slice(b"\n");
                     fs::write(&fil, x).unwrap();
+                    *sann.borrow_mut().endret.entry(d.navn()).or_default() += 1;
                     format!("endre {}", d.navn())
                 }
                 8 if laast.is_none() => {
@@ -243,15 +264,19 @@ fn tilfeldige_forloep_holder_invariantene_fra_modellen() {
 
             // Invariantene, for hvert dokument.
             for d in DOK {
-                let levert = *sann.borrow().levert.get(d.navn()).unwrap_or(&false);
+                let framme = sann.borrow().framme.get(d.navn()).copied();
+                let endret = sann.borrow().endret.get(d.navn()).copied().unwrap_or(0);
                 let status = kjerne::sendestatus(rot, 2025, d);
                 *sett.entry(format!("status {}", status.navn())).or_default() += 1;
                 assert_ne!(status, Sendestatus::Sender, "frø {froe}: låsen for sending ble liggende igjen: {spor:?}");
                 if kvittering(rot, d).is_some() {
-                    assert!(levert, "frø {froe}: kvittering for {} som ikke er levert: {spor:?}", d.navn());
+                    assert!(framme.is_some(), "frø {froe}: kvittering for {} som ikke kom fram: {spor:?}", d.navn());
                 }
-                if levert && kvittering(rot, d).is_none() {
-                    assert_eq!(status, Sendestatus::Usikker, "frø {froe}: {} er levert uten kvittering, og Ekorn sier ikke at det er usikkert: {spor:?}", d.navn());
+                if status == Sendestatus::Sendt {
+                    assert_eq!(framme, Some(endret), "frø {froe}: {} vises som sendt, men det som kom fram er et annet: {spor:?}", d.navn());
+                }
+                if framme.is_some() && kvittering(rot, d).is_none() {
+                    assert_eq!(status, Sendestatus::Usikker, "frø {froe}: {} kom fram uten kvittering, og Ekorn sier ikke at det er usikkert: {spor:?}", d.navn());
                 }
                 if status == Sendestatus::Sendt || status == Sendestatus::SendtMenEndret {
                     assert!(kvittering(rot, d).is_some(), "frø {froe}: «{}» uten kvittering: {spor:?}", status.navn());

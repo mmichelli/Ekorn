@@ -145,6 +145,16 @@ pub fn protokoll(rot: &Path, aar: i32, moetedato: &str) -> Result<String, String
     kjerne::skriv_protokoll(rot, aar, moetedato.trim()).and_then(svar_av)
 }
 
+/// Om det eieren har skrevet, er en møtedato. Knappen i dialogen virker først da.
+pub fn er_moetedato(tekst: &str) -> bool {
+    crate::dokumenter::les_dato(tekst.trim()).is_some()
+}
+
+/// Om det eieren har skrevet, er en formuesverdi, eller «vet ikke».
+pub fn er_formuesverdi(tekst: &str) -> bool {
+    kjerne::vet_ikke(tekst) || crate::regnskap::til_ore(tekst.trim()).is_some_and(|v| v >= 0)
+}
+
 /// Tallgrunnlaget: uten aksjer per 31.12 er formuesverdien 0, og ingenting må spørres om.
 pub enum Tallgrunnlag {
     /// Spør eieren om formuesverdien av disse aksjepostene.

@@ -289,7 +289,7 @@ fn uten_laantakere_finnes_ikke_valgene_for_utlaan() {
 fn et_laan_uten_laantaker_i_selskap_yaml_stopper() {
     let selskap = SELSKAP.replace("laantakere:\n  - selskap: \"Fjordheim Teknologi AS\"\n    org_nummer: \"987654321\"\n", "").replace("  bankinnskudd: 300000\n  annen_egenkapital: 320000", "  bankinnskudd: 200000\n  laan_til_foretak_i_samme_konsern: 100000\n  annen_egenkapital: 320000");
     let g = grunnlag(2026, &selskap, BANK_2026, None);
-    let feil = v::kjor(&g).err().expect("veiviseren stopper");
+    let feil = v::kjor(&g).expect_err("veiviseren stopper");
     assert!(feil.contains("laantakere"), "{feil}");
 }
 
@@ -298,7 +298,7 @@ fn et_laan_uten_laantaker_i_selskap_yaml_stopper() {
 fn laan_til_et_datterselskap_som_er_solgt_i_aaret_stopper() {
     let selskap = SELSKAP.replace("    kostpris: 50000\n", "    kostpris: 50000\n    solgt_aar: 2026\n");
     let g = grunnlag(2026, &selskap, BANK_2026, None);
-    let feil = v::kjor(&g).err().expect("veiviseren stopper");
+    let feil = v::kjor(&g).expect_err("veiviseren stopper");
     assert!(feil.contains("solgt i 2026") && feil.contains("laantakere"), "{feil}");
 }
 

@@ -97,7 +97,7 @@ const FORSKUDD: &str = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskudd
 type Ett<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
 
 fn aarsslutt<'a>(saldo: &'a [(&'a str, &'a str)], ekstra: Svarene<'a>) -> Vec<Ett<'a>> {
-    let faste: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])];
+    let faste: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "tall", &[("andre_finansinntekter", "30000"), ("skattekostnad", "5000")]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])];
     faste.iter().copied().chain(std::iter::once(("saldo", "oppgi", saldo))).chain(ekstra.iter().copied()).collect()
 }
 

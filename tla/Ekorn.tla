@@ -7,12 +7,14 @@
 (* En hendelse som modellen ikke tillater i gjeldende tilstand er ikke     *)
 (* aktivert: det er det CLAUDE.md kaller «flagg og spør».                  *)
 (*                                                                         *)
-(* Samme modul brukes på to måter:                                         *)
+(* Samme modul brukes på tre måter:                                        *)
 (*   MC.tla    sjekker reglene selv, for alle hendelsesforløp innenfor     *)
 (*             små grenser.                                                *)
 (*   Spor.tla  sjekker ett faktisk regnskapsår: transaksjonsloggen i       *)
 (*             <år>/regnskap.md må være et lovlig forløp, og sluttallene   *)
 (*             må være de modellen gir (scripts/tla_sjekk.py).             *)
+(*   Rust.tla  holder utgaven appen kjører (crates/core/src/modell.rs) lik *)
+(*             denne: tilfeldige forløp i begge (scripts/rust_mot_tla.sh). *)
 (*                                                                         *)
 (* Hver hendelse gir også ett eller flere bilag i en dobbelt hovedbok       *)
 (* (Bilag og saldo under). Hovedboken er det som eksporteres som SAF-T     *)
@@ -44,49 +46,57 @@ VARIABLES
 vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 
 \* Kontoplanen (NS 4102-nummer). Grupperingskodene for SAF-T ligger i
-\* scripts/tla_sjekk.py.
-\*   1300 Aksjer i datterselskap        2400 Leverandørgjeld
-\*   1330 Investeringer i tilknyttet    2500 Betalbar skatt
-\*        selskap
+\* scripts/tla_sjekk.py. [1]: alltid 0 når året er avsluttet.
+\*   1070 Utsatt skattefordel (av underskudd til fremføring)
+\*   1300 Aksjer i datterselskap
+\*   1320 Lån til foretak i samme konsern (datterselskap)
+\*   1330 Investeringer i tilknyttet selskap
+\*   1340 Lån til tilknyttet selskap
 \*   1350 Andre aksjer
-\*   1920 Bankinnskudd                  2800 Avsatt utbytte
-\*   2000 Aksjekapital                  7790 Andre driftskostnader
-\*   2020 Overkurs                      8000 Utbytte, eierpost 20 % eller mer
-\*   2050 Annen egenkapital             8050 Renteinntekt
-\*   2250 Lån fra aksjonær              8071 Utbytte, eierpost under 20 %
-\*   2290 Andre langsiktige lån (lån fra selskap)
-\*   8078 Gevinst ved salg av aksjer    8150 Rentekostnad
-\*   8155 Renter på skatt, uten fradrag (rentetillegg på restskatt)
-\*   8178 Tap ved salg av aksjer        8300 Skattekostnad
-\*   8920 Avsatt utbytte (disponering)  8960 Overført annen egenkapital
-\*   1810 Markedsbaserte aksjer, til    1930 Innskudd på konto hos megler
-\*        kostpris minus nedskrivning
-\*   8079 Reversering av nedskrivning   8115 Nedskrivning av finansielle
-\*        av finansielle eiendeler           eiendeler (aksjer hos megler og
-\*                                           aksjer i andre selskaper)
+\*   1390 Andre langsiktige fordringer (lån til andre selskaper)
 \*   1570 Andre kortsiktige fordringer (utbytte selskapet har til gode)
 \*   1575 Salgssum til gode (for aksjer selskapet har solgt)
-\*   1320 Lån til foretak i samme       1340 Lån til tilknyttet selskap
-\*        konsern (datterselskap)
-\*   1390 Andre langsiktige fordringer  8030 Renteinntekt fra foretak i samme
-\*        (lån til andre selskaper)          konsern
+\*   1579 Skatt til gode (forskuddsskatt betalt utover skatten)          [1]
+\*   1580 Betalt til banken på lånet, ikke fordelt på avdrag og renter   [1]
+\*   1810 Markedsbaserte aksjer, til kostpris minus nedskrivning
+\*   1920 Bankinnskudd
+\*   1930 Innskudd på konto hos megler
+\*   2000 Aksjekapital
+\*   2020 Overkurs
+\*   2050 Annen egenkapital
 \*   2220 Gjeld til kredittinstitusjoner (lån i banken)
+\*   2250 Lån fra aksjonær
+\*   2290 Andre langsiktige lån (lån fra selskap)
+\*   2400 Leverandørgjeld
+\*   2500 Betalbar skatt
+\*   2800 Avsatt utbytte
 \*   2950 Påløpte renter (på lånet i banken, ikke forfalt)
-\*   8130 Rentekostnad til foretak i samme konsern (renter på lån fra et selskap
-\*        i samme konsern, regnskapsloven § 6-1 nr. 17)
-\*   1580 Betalt til banken på lånet, ikke fordelt på avdrag og renter (alltid 0
-\*        når året er avsluttet)
-\*   1070 Utsatt skattefordel (av underskudd til fremføring)
-\*   8320 Endring i utsatt skattefordel (skattekostnad)
+\*   7790 Andre driftskostnader
 \*   7791 Andre driftskostnader uten fradrag (tvangsmulkt, forsinkelsesgebyr,
 \*        tilleggsskatt, bøter og gaver)
-\*   1579 Skatt til gode (forskuddsskatt betalt utover skatten, alltid 0 når året
-\*        er avsluttet)
+\*   8000 Utbytte, eierpost 20 % eller mer
+\*   8030 Renteinntekt fra foretak i samme konsern
+\*   8050 Renteinntekt
 \*   8055 Renter på tilbakebetalt skatt, skattefrie (skatteloven § 5-60)
-Kontoer == {1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1579, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250,
-            2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8055, 8071, 8078, 8079, 8115, 8130, 8150,
-            8155, 8178,
-            8300, 8320, 8920, 8960}
+\*   8071 Utbytte, eierpost under 20 %
+\*   8078 Gevinst ved salg av aksjer
+\*   8079 Reversering av nedskrivning av finansielle eiendeler
+\*   8115 Nedskrivning av finansielle eiendeler (aksjer hos megler og i andre
+\*        selskaper)
+\*   8130 Rentekostnad til foretak i samme konsern (renter på lån fra et selskap
+\*        i samme konsern, regnskapsloven § 6-1 nr. 17)
+\*   8150 Rentekostnad
+\*   8155 Renter på skatt, uten fradrag (rentetillegg på restskatt)
+\*   8178 Tap ved salg av aksjer
+\*   8300 Skattekostnad
+\*   8320 Endring i utsatt skattefordel (skattekostnad)
+\*   8920 Avsatt utbytte (disponering)
+\*   8960 Overført annen egenkapital
+Kontoer == {1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1579,
+            1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290,
+            2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8055,
+            8071, 8078, 8079, 8115, 8130, 8150, 8155, 8178, 8300, 8320,
+            8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
 \* (over 50 % av stemmene), tilknyttet selskap ved betydelig innflytelse (normalt
@@ -799,6 +809,8 @@ SkattFastsattTilbake(h) ==
     /\ bal.skattTilGode = 0
     /\ res.skattFastsatt <= 0
     /\ FastsattFjor - h.belop > 0
+    \* Penger kommer tilbake bare når mer enn den fastsatte skatten er betalt.
+    /\ bal.skatt <= FastsattFjor - h.belop
     /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
     /\ res' = [res EXCEPT !.skattFastsatt = @ - h.belop]
     /\ Uendret
@@ -1150,6 +1162,8 @@ Aarsslutt(h) ==
     /\ h.ubetalt >= 0
     /\ h.avsetning >= 0
     /\ res.rente + res.renteTilKonsern - res.fin - res.renteKonsern <= RenteTerskel * Krone
+    \* En konto i minus er gjeld til banken (kassekreditt, overtrekk), utenfor modellen.
+    /\ bal.bank >= 0
     \* Skatt til gode skal være gjort opp i året: modellen fører den ikke over årsskiftet.
     /\ bal.skattTilGode = 0
     \* Det som er betalt på lånet i banken, er fordelt på avdrag og renter, og uten
@@ -1280,7 +1294,8 @@ Next == \E h \in Hendelser : Utfoer(h)
 Spec == Init /\ [][Next]_vars
 
 -----------------------------------------------------------------------------
-(* Egenskaper *)
+(* Egenskaper. Alle står i hvert oppsett i MC*.cfg, og sjekkes også i sporet *)
+(* av et virkelig år: crates/core/tests/tla_lister.rs passer på det.        *)
 
 \* Balansen går alltid opp, også midt i året.
 BalansenGaarOpp == Eiendeler = Egenkapital + Gjeld
@@ -1419,6 +1434,12 @@ IkkeKrevdUnder100 ==
 FastsattSkattErOverNull ==
     res.skattFastsatt # 0 => (skattIB > 0 /\ FastsattFjor > 0)
 
+\* Skatten som gjenstår å betale, er aldri mer enn skatten slik den er fastsatt.
+SkattHoeystFastsatt == bal.skatt <= FastsattFjor
+
+\* Et avsluttet år har aldri gjeld til banken på kontoen.
+BankenIkkeIMinusVedAarsslutt == aarNr > 0 => ub[1920] >= 0
+
 \* Utsatt skattefordel går ikke gjennom banken, og endringen i den er
 \* skattekostnad, krone for krone: ingen annen post i resultatet røres, så
 \* skattepliktig inntekt og betalbar skatt er de samme som uten.
@@ -1521,8 +1542,6 @@ VedtattUbetaltErGjeld ==
 LaanRoererIkkeEK ==
     [][bal'.laan # bal.laan => (Egenkapital' = Egenkapital /\ res' = res)]_vars
 
-\* Betaling av skatt og leverandørgjeld er ikke en ny kostnad. (Skatt som ikke
-\* kreves inn, går ikke gjennom banken, og reduserer skattekostnaden.)
 \* Lån fra selskap: innbetaling, nedbetaling og motregning rører verken resultat
 \* eller egenkapital. Det eneste som endrer lånet ellers, er renter lagt til det, og
 \* de er en rentekostnad like stor som økningen, uten bevegelse i banken: på linjen
@@ -1582,6 +1601,8 @@ UtlaanBareRenterIResultat ==
             /\ Utlaan' > Utlaan
             /\ Egenkapital' - Egenkapital = Utlaan' - Utlaan]_vars
 
+\* Betaling av skatt og leverandørgjeld er ikke en ny kostnad. (Skatt som ikke
+\* kreves inn, går ikke gjennom banken, og reduserer skattekostnaden.)
 BetalingErIkkeKostnad ==
     [][(bal'.bank < bal.bank /\ (bal'.skatt < bal.skatt \/ bal'.lev < bal.lev))
            => res' = res]_vars

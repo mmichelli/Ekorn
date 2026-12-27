@@ -85,7 +85,7 @@ fn fixtur(navn: &str, md: &str) {
 /// Renter 5 000 kr, bankgebyr 900 kr, og skatten for 2025 betalt i oktober med 58 kr i
 /// rentetillegg.
 const BANK: &str = "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-900\n2026-06-30,Kreditrenter,5000\n2026-10-20,Skatteetaten restskatt 2025,-5058\n";
-const AARSSLUTT: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("saldo", "oppgi", &[("belop", "49042")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])];
+const AARSSLUTT: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "tall", &[("andre_finansinntekter", "30000"), ("skattekostnad", "5000")]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("saldo", "oppgi", &[("belop", "49042")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])];
 
 fn med<'a>(ekstra: Svarene<'a>) -> Vec<(&'a str, &'a str, &'a [(&'a str, &'a str)])> {
     AARSSLUTT.iter().chain(ekstra).copied().collect()
@@ -205,7 +205,7 @@ fn renter_paa_en_egen_linje() {
 #[test]
 fn uten_mer_enn_skatten_er_alt_som_foer() {
     let bank = "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-900\n2026-06-30,Kreditrenter,5000\n2026-05-20,Skatteetaten restskatt 2025,-5000\n";
-    let vv = foer(bank, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("saldo", "oppgi", &[("belop", "49100")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let vv = foer(bank, &[("fremfoert", "ingen", &[]), ("fjor", "tall", &[("andre_finansinntekter", "30000"), ("skattekostnad", "5000")]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("saldo", "oppgi", &[("belop", "49100")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = md(&vv);
     assert!(rad(md, "Rentekostnader").contains("| 0 |"), "{md}");
     assert!(!md.contains("Renter på skatt uten fradrag"), "{md}");

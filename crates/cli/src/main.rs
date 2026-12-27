@@ -16,7 +16,7 @@ mod foer;
 mod lager;
 
 use ekorn_core::logg::{self, Utfall};
-use ekorn_core::sprak::{self, Sprak};
+use ekorn_core::sprak::{self, Sprak, ENGELSKE_NAVN};
 use ekorn_core::utseende::{self, Utseende};
 use ekorn_core::{doktor, gjennomgang, i_dag, kjerne, laas, mapper, n_, regnskapsforer, sikre, tr, veiviser};
 use std::path::{Path, PathBuf};
@@ -96,23 +96,6 @@ const HJELP: &[Rad] = &[
 
 /// Plassholderne i kommandoene, som vises på språket som brukes.
 const PLASSHOLDERE: [&str; 14] = [n_!("<nøkkel>"), n_!("<år>"), n_!("<fil>"), n_!("<mappe>"), n_!("<sti>"), n_!("<navn>"), n_!("<dato>"), n_!("<kr>"), n_!("<dokument>"), n_!("<lov>"), n_!("<paragraf>"), n_!("<nr eller navn>"), n_!("<valg>"), n_!("[felt=verdi ...]")];
-
-/// Engelske navn på kommandoene: (engelsk, norsk).
-const ENGELSKE_NAVN: [(&str, &str); 13] = [
-    ("help", "hjelp"),
-    ("language", "sprak"),
-    ("accountant", "regnskapsforer"),
-    ("letter", "brev"),
-    ("guide", "foer"),
-    ("receipts", "bilag"),
-    ("minutes", "protokoll"),
-    ("deadlines", "frister"),
-    ("check", "sjekk"),
-    ("review", "gjennomgang"),
-    ("lock", "laas"),
-    ("law", "lov"),
-    ("doctor", "doktor"),
-];
 
 /// Hjelpen, med kolonnene tilpasset den lengste kommandoen på språket som brukes.
 fn hjelp() -> String {
@@ -824,8 +807,8 @@ fn main() {
                 let dato_gf = match forsoek.take() {
                     Some(d) => d,
                     None => {
-                        println!("{}", tr!("Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.\nDen bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når møtet ble holdt.", a));
-                        match spoer(&format!("{} ", tr!("Hvilken dato ble generalforsamlingen holdt (DD.MM.ÅÅÅÅ)? Frist: 30.06.{neste}.", neste = a + 1))) {
+                        println!("{}", tr!("Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.\nDen bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når møtet ble holdt.\nEr det ikke holdt ennå, hold det først. Når ingen aksjeeiere motsetter seg det, trengs det ikke noe fysisk møte (aksjeloven § 5-7).\nSkriv datoen møtet faktisk ble holdt, også når fristen er gått ut.", a));
+                        match spoer(&format!("{} ", tr!("Hvilken dato ble generalforsamlingen holdt (DD.MM.ÅÅÅÅ)?"))) {
                             Some(d) => d,
                             None => break Err(tr!("Ingen dato oppgitt. Protokollen er ikke skrevet.")),
                         }

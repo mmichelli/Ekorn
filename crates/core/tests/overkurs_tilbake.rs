@@ -244,8 +244,8 @@ fn kontrollen_holder_loggen_mot_selskapsfila() {
 #[test]
 fn et_vedtak_foer_foerste_aar_tas_ikke_imot() {
     let selskap = med_vedtak().replace("vedtatt: 2026-06-10", "vedtatt: 2025-06-10");
-    let mut g = grunnlag(2026, &selskap, BANK_2026, None);
-    let feil = v::kjor(&mut g).err().expect("veiviseren tar ikke imot året");
+    let g = grunnlag(2026, &selskap, BANK_2026, None);
+    let feil = v::kjor(&g).expect_err("veiviseren tar ikke imot året");
     assert!(feil.contains("10.06.2025") && feil.contains("første året") && feil.contains("innbetalt_overkurs"), "{feil}");
 }
 
@@ -378,7 +378,7 @@ fn utbetalinger_paa_ulike_dager_lages_ikke() {
     let bank = BANK_2026.replace("2026-06-15,Tilbakebetaling overkurs Ola", "2026-06-22,Tilbakebetaling overkurs Ola");
     let mut g = grunnlag(2026, &med_vedtak(), &bank, None);
     let md = ferdig(&kjor(&mut g, SVAR_2026, TILBAKE)).to_string();
-    let feil = config(&md, &med_vedtak()).err().expect("lages ikke");
+    let feil = config(&md, &med_vedtak()).expect_err("lages ikke");
     assert!(feil.contains("15.06.2026") && feil.contains("22.06.2026") && feil.contains("regnskapsfører"), "{feil}");
 }
 

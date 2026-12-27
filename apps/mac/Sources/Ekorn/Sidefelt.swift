@@ -49,6 +49,13 @@ struct Sidefelt: View {
                     Text(m).font(look.f(look.tekst * 0.74)).foregroundStyle(look.dempet).lineLimit(2).truncationMode(.middle)
                 }
                 Lenke(tekst: s["bytt_selskap"].t, ikon: "building.2", hjelp: s["bytt_selskap_hjelp"].t) { core.gjoer("bytt_selskap") }
+                if s["rett_selskap"].finnes {
+                    let r = s["rett_selskap"]
+                    Lenke(tekst: r["knapp"].t, ikon: "pencil", hjelp: r["hjelp"].t) {
+                        // Uten en app for .yaml vises fila i Finder i stedet.
+                        if !core.aapne(r["path"].t) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: r["path"].t)]) }
+                    }
+                }
             }
             .padding(.horizontal, 14).padding(.bottom, 12)
             .background(look.grunn)

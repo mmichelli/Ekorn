@@ -155,6 +155,12 @@ def test_nedbetaling_over_laanet_nektes() -> None:
     assert any("tillater ikke" in a and "utestående lån" in a for a in ut["avvik"]), ut["avvik"]
 
 
+def test_minus_i_banken_aarsslutt_nektes() -> None:
+    ut = _kjor([("| Utbytte til aksjonaer | -10 000 | Utbytte vedtatt i året |",
+                 "| Utbytte til aksjonaer | -200 000 | Andre driftskostnader |")])
+    assert any("i minus 31.12" in a for a in ut["avvik"]), ut["avvik"]
+
+
 def test_utbytte_uten_dekning_nektes() -> None:
     """Fri egenkapital i fjorårets balanse er 15 000."""
     ut = _kjor([("| Utbytte til aksjonaer | -10 000 |", "| Utbytte til aksjonaer | -20 000 |")])
@@ -1572,34 +1578,8 @@ def main() -> int:
                 test_megler_leses,
                 test_utbytte_til_gode_leses, test_utlaan_leses, test_salgssum_til_gode_leses,
                 test_nedskrivning_av_aksjer_leses, test_salg_av_nedskrevne_aksjer_leses]
-    med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
-               test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
-               test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
-               test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges,
-               test_spesifikasjoner, test_saft_innhold_henger_sammen,
-               test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
-               test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap,
-               test_utbytte_vedtatt_og_ikke_betalt,
-               test_selskapslaan_gaar_gjennom_tlc, test_banklaan_gaar_gjennom_tlc,
-               test_skattefordel_gaar_gjennom_tlc,
-               test_megler_gaar_gjennom_tlc,
-               test_kildeskatt_er_skattekostnad_uten_fradrag,
-               test_kildeskatt_som_ikke_stemmer_fanges,
-               test_utbytte_til_gode_er_inntekt_i_vedtaksaaret,
-               test_utbytte_til_gode_som_ikke_stemmer_fanges,
-               test_utlaan_er_en_fordring_og_rentene_er_inntekt,
-               test_utlaan_som_ikke_stemmer_fanges,
-               test_salgssum_til_gode_gir_gevinsten_i_salgsaaret,
-               test_salgssum_som_ikke_stemmer_fanges,
-               test_nedskrivning_av_aksjer_er_kostnad_uten_fradrag,
-               test_nedskrivning_som_ikke_stemmer_fanges,
-               test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
-               test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse,
-               test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent,
-               test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap,
-               test_laan_fra_selskap_som_er_blitt_kortsiktig,
-               test_renter_til_selskap_i_samme_konsern, test_rentebegrensning_er_ikke_bokfoering,
-               test_rente_av_skatt, test_skatt_til_gode, test_skatt_fastsatt]
+    # Alle de andre: en ny test kan ikke glemmes i en liste.
+    med_tlc = [f for navn, f in globals().items() if navn.startswith("test_") and f not in uten_tlc]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

@@ -115,8 +115,8 @@ pub(crate) struct App {
     pub transport: Lag,
     pub skjerm: &'static str,
     pub aar: i32,
-    /// Siste svar per år, på årskortet: (tekst, er det en feil).
-    pub meldinger: BTreeMap<i32, (String, bool)>,
+    /// Siste svar per år, på årskortet: (steget i loggen, tekst, er det en feil).
+    pub meldinger: BTreeMap<i32, (String, String, bool)>,
     pub startmelding: Option<(String, bool)>,
     pub laasmelding: Option<(String, bool)>,
     /// Det siste som skjedde på skjermen som er åpen, vist øverst.
@@ -195,7 +195,7 @@ impl App {
 fn svar(id: u64, r: Result<Value, String>, app: &App) -> Value {
     match r {
         Ok(v) => json!({"id": id, "ok": true, "result": v, "state": app.state()}),
-        Err(e) => json!({"id": id, "ok": false, "error": e, "state": app.state()}),
+        Err(e) => json!({"id": id, "ok": false, "error": ekorn_core::vindu::tekst::vist(&e), "state": app.state()}),
     }
 }
 

@@ -13,7 +13,7 @@ pub fn skjema(navn: &str) -> Value {
 }
 
 /// Typen etter `#/$defs/`.
-fn type_i<'a>(spes: &'a Value) -> Option<&'a str> {
+fn type_i(spes: &Value) -> Option<&str> {
     spes.get("$ref").or_else(|| spes.get("items").and_then(|i| i.get("$ref"))).and_then(Value::as_str).map(|r| r.trim_start_matches("#/$defs/"))
 }
 

@@ -7,6 +7,11 @@ use crate::{laas, regnskapsforer, tr};
 
 use super::tekst::uten_kommandoer;
 
+/// Navnet på knappen som lager pakken.
+pub(super) fn pakkeknapp() -> String {
+    tr!("Lag pakke til regnskapsføreren")
+}
+
 /// Det som står om regnskapsføreren på kortet for et ført år.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Kort {
@@ -31,7 +36,7 @@ pub fn kort(rot: &Path, aar: i32, foert: bool) -> Option<Kort> {
     Some(Kort {
         linjer: linjer.into_iter().enumerate().map(|(i, l)| (uten_kommandoer(l.trim_start_matches("  - ")), !(uendret && i + 1 == n))).collect(),
         pakke: (
-            tr!("Lag pakke til regnskapsføreren"),
+            pakkeknapp(),
             tr!("Lag en pakke til regnskapsføreren i en mappe du velger: regnskapet, SAF-T, saldobalanse, hovedbok, bilag, protokoll, innsendingsstatus og et utkast til uttalelse fra styret. Filer med fødselsnummer er ikke med."),
             tr!("Velg mappa pakken skal i"),
         ),

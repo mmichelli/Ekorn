@@ -127,7 +127,7 @@ fn skattemeldingen_kontrolleres_og_skatten_vises() {
     let (kode, ut) = kjor(t.path(), &[]);
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("Skattemelding: kontrollert. Beregnet skatt 63 kr, ført skattekostnad 63 kr."), "{ut}");
-    assert!(ut.contains("--partsnummer"), "{ut}");
+    assert!(ut.contains("henter Ekorn partsnummeret, Skatteetatens nummer for selskapet, selv."), "{ut}");
     assert!(!filer(&t.path().join("2025/innsending")).iter().any(|f| f.starts_with("skattemelding_")));
 }
 
