@@ -2847,8 +2847,8 @@ en: {skatt} settles "tax payable" in the balance sheet. The rest, {rente}, is en
 nb: Kravet fra Skatteetaten, som viser forsinkelsesrentene
 en: The demand from the Norwegian Tax Administration (Skatteetaten), showing the late-payment interest
 
-nb: Oppgi hvor mye av {belop} som er forsinkelsesrenter: mer enn 0, og ikke mer enn {rest}, som er det betalingen er større enn skatten i balansen med.
-en: Enter how much of {belop} is late-payment interest: more than 0, and no more than {rest}, which is the amount by which the payment exceeds the tax in the balance sheet.
+nb: Oppgi forsinkelsesrentene og rentetillegget slik kravet fra Skatteetaten viser dem. Forsinkelsesrentene skal være mer enn 0, og de to skal til sammen være {rest}: betalingen er {belop}, og betalbar skatt i balansen er {skatt}. Viser kravet en annen sum, krevde Skatteetaten en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.
+en: Enter the late-payment interest and the interest charge (rentetillegg) as the demand from the Norwegian Tax Administration (Skatteetaten) shows them. The late-payment interest must be more than 0, and the two must add up to {rest}: the payment is {belop}, and tax payable in the balance sheet is {skatt}. If the demand shows a different total, the tax Skatteetaten charged differs from the tax in the accounts. That is outside what Ekorn can do: check with your accountant.
 
 nb: Betaling av selskapets skatt etter forfall, med forsinkelsesrenter
 en: Payment of the company's tax after its due date, with late-payment interest
@@ -2861,3 +2861,18 @@ en: How much of the amount is late-payment interest?
 
 nb: Forsinkelsesrenter til Skatteetaten (skatten ble betalt etter forfall)
 en: Late-payment interest to the Norwegian Tax Administration (the tax was paid after its due date)
+
+nb: Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skulle vært {rest}. Du skrev {renter}. Viser skatteoppgjøret {renter} i renter, krevde Skatteetaten en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The payment is {belop}, and tax payable in the balance sheet is {skatt}, so the interest should be {rest}. You entered {renter}. If the tax assessment shows {renter} in interest, the tax Skatteetaten charged differs from the tax in the accounts. That is outside what Ekorn can do: check with your accountant.
+
+nb: Oppgi rentene slik skatteoppgjøret viser dem. Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skal være {rest}.
+en: Enter the interest as the tax assessment shows it. The payment is {belop}, and tax payable in the balance sheet is {skatt}, so the interest should be {rest}.
+
+nb: Rentene, slik skatteoppgjøret viser dem
+en: The interest, as the tax assessment shows it
+
+nb: Renter Skatteetaten har lagt på skatten (rentetillegg), la stå tomt hvis ingen
+en: Interest Skatteetaten has added to the tax (rentetillegg), leave empty if none
+
+nb: Kravet fra Skatteetaten, som viser skatten og forsinkelsesrentene
+en: The demand from the Norwegian Tax Administration (Skatteetaten), showing the tax and the late-payment interest

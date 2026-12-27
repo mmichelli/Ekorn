@@ -678,8 +678,10 @@ fn aar_i(dato: &str) -> i32 {
 fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, valgt: &str, automatisk: bool, vedtak: Option<&str>) -> Option<Bilagskrav> {
     use Hendelse::*;
     let (dokument, hvorfor, paakrevd): (String, String, bool) = match h {
-        // Forsinkelsesrenter til Skatteetaten står ikke på kontoutskriften som renter.
+        // Forsinkelsesrenter til Skatteetaten står ikke på kontoutskriften som renter, og
+        // skatteoppgjøret viser dem ikke.
         Debetrente { .. } if valgt == "forsinkelsesrente" => (tr!("Kravet fra Skatteetaten, som viser forsinkelsesrentene"), b10(), true),
+        SkattBetalt { .. } if valgt == "skatt_forsinket" => (tr!("Kravet fra Skatteetaten, som viser skatten og forsinkelsesrentene"), b10(), true),
         // Banken er selv motparten, og kontoutskriften er dokumentasjonen.
         Renteinntekt { .. } | Debetrente { .. } => return None,
         Driftskostnad { .. } if automatisk => return None,
@@ -1442,20 +1444,49 @@ impl Regler<'_> {
             "debetrente" => vec![Debetrente { belop }],
             "skatt" => vec![SkattBetalt { belop }],
             // Skatten i balansen gjøres opp, og resten er renter Skatteetaten har lagt på.
-            "skatt_rente" if skyldig_skatt > 0 && belop > skyldig_skatt => vec![SkattBetalt { belop: skyldig_skatt }, RenteAvSkatt { belop: belop - skyldig_skatt }],
+            // Eieren skriver rentene slik skatteoppgjøret viser dem: er de noe annet enn
+            // resten, krevde Skatteetaten en annen skatt enn regnskapet har. Beløpet står i
+            // svaret, så betalingen deles ikke på nytt i stillhet om skatten i balansen endres.
+            "skatt_rente" if skyldig_skatt > 0 && belop > skyldig_skatt => {
+                let rest = belop - skyldig_skatt;
+                match svar.and_then(|s| s.belop("renter")).filter(|r| *r > 0) {
+                    Some(renter) if renter == rest => vec![SkattBetalt { belop: skyldig_skatt }, RenteAvSkatt { belop: rest }],
+                    Some(renter) => {
+                        return Err(tr!(
+                            "Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skulle vært {rest}. Du skrev {renter}. Viser skatteoppgjøret {renter} i renter, krevde Skatteetaten en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.",
+                            belop = kr(belop),
+                            skatt = kr(skyldig_skatt),
+                            rest = kr(rest),
+                            renter = kr(renter)
+                        ))
+                    }
+                    None => return Err(tr!("Oppgi rentene slik skatteoppgjøret viser dem. Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skal være {rest}.", belop = kr(belop), skatt = kr(skyldig_skatt), rest = kr(rest))),
+                }
+            }
             "rente_skatt" => vec![RenteAvSkatt { belop }],
             // Skatten betalt etter forfall: forsinkelsesrentene gir fradrag som andre renter
             // (skatteloven § 6-40 første ledd). Det som er igjen, er renter Skatteetaten har
             // lagt på skatten.
             "skatt_forsinket" if skyldig_skatt > 0 && belop > skyldig_skatt => {
                 let rest = belop - skyldig_skatt;
-                let forsinket = svar
-                    .and_then(|s| s.belop("forsinkelsesrenter"))
-                    .filter(|f| *f > 0 && *f <= rest)
-                    .ok_or_else(|| tr!("Oppgi hvor mye av {belop} som er forsinkelsesrenter: mer enn 0, og ikke mer enn {rest}, som er det betalingen er større enn skatten i balansen med.", belop = kr(belop), rest = kr(rest)))?;
+                // Begge rentene står i svaret, og skal til sammen være resten. Et tomt felt
+                // for rentetillegget er 0.
+                let forsinket = svar.and_then(|s| s.belop("forsinkelsesrenter")).filter(|f| *f > 0);
+                let tillegg = match svar.and_then(|s| s.felt.get("rentetillegg")).filter(|t| !t.trim().is_empty()) {
+                    Some(t) => til_ore(t).filter(|t| *t >= 0),
+                    None => Some(0),
+                };
+                let (forsinket, tillegg) = forsinket.zip(tillegg).filter(|(f, t)| f + t == rest).ok_or_else(|| {
+                    tr!(
+                        "Oppgi forsinkelsesrentene og rentetillegget slik kravet fra Skatteetaten viser dem. Forsinkelsesrentene skal være mer enn 0, og de to skal til sammen være {rest}: betalingen er {belop}, og betalbar skatt i balansen er {skatt}. Viser kravet en annen sum, krevde Skatteetaten en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.",
+                        rest = kr(rest),
+                        belop = kr(belop),
+                        skatt = kr(skyldig_skatt)
+                    )
+                })?;
                 let mut ut = vec![SkattBetalt { belop: skyldig_skatt }];
-                if rest > forsinket {
-                    ut.push(RenteAvSkatt { belop: rest - forsinket });
+                if tillegg > 0 {
+                    ut.push(RenteAvSkatt { belop: tillegg });
                 }
                 ut.push(Debetrente { belop: forsinket });
                 ut
@@ -1770,17 +1801,20 @@ impl Regler<'_> {
                 alle.push(valg("debetrente", &tr!("Renter banken har belastet kontoen (overtrekk)"), &tr!("Føres som «rentekostnader».")));
                 alle.push(valg("skatt", &tr!("Betaling av selskapets skatt til Skatteetaten"), &tr!("Gjør opp «betalbar skatt» i balansen. Det er ikke en ny kostnad.")));
                 if b.skatt > 0 && belop > b.skatt {
-                    alle.push(valg(
+                    let mut med_renter = valg(
                         "skatt_rente",
                         &tr!("Betaling av selskapets skatt, med renter Skatteetaten har lagt på"),
                         &tr!("{skatt} gjør opp «betalbar skatt» i balansen. Resten, {rente}, føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.", skatt = kr(b.skatt), rente = kr(belop - b.skatt)),
-                    ));
+                    );
+                    med_renter.felt.push(belopsfelt("renter", &tr!("Rentene, slik skatteoppgjøret viser dem")));
+                    alle.push(med_renter);
                     let mut forsinket = valg(
                         "skatt_forsinket",
                         &tr!("Betaling av selskapets skatt etter forfall, med forsinkelsesrenter"),
                         &tr!("{skatt} gjør opp «betalbar skatt» i balansen. Forsinkelsesrentene føres som «rentekostnader», og gir fradrag i skatten. Er det noe igjen av {rente}, er det renter Skatteetaten har lagt på skatten, uten fradrag.", skatt = kr(b.skatt), rente = kr(belop - b.skatt)),
                     );
                     forsinket.felt.push(belopsfelt("forsinkelsesrenter", &tr!("Hvor mye av beløpet er forsinkelsesrenter?")));
+                    forsinket.felt.push(Felt { valgfritt: true, ..belopsfelt("rentetillegg", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg), la stå tomt hvis ingen")) });
                     alle.push(forsinket);
                 }
                 alle.push(valg("rente_skatt", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg)"), &tr!("Føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.")));

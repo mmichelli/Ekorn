@@ -405,7 +405,6 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   `tla/Ekorn.tla` (med egen modellsjekk, `MCUtenFradrag.cfg`) og `modell.rs`.
 - Ekorn avgjør ikke om en betaling gir fradrag. Tyder teksten på en betaling til det offentlige,
   sier veiviseren hva de to svarene betyr, og et svar som vanlig kostnad blir fortsatt merket.
-  Renter på skatt er fortsatt utenfor det Ekorn fører.
 - Sier teksten gave, bot eller forelegg, peker veiviseren på det samme svaret, og et svar som
   vanlig kostnad blir merket.
 - `config.yaml` har en ny valgfri linje under `skattemelding`, `kostnader_uten_fradrag`.
@@ -428,19 +427,24 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Rentene gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). De står i
   «rentekostnader» i regnskapet, på en egen rad under «Skattemessig», og skattemeldingen legger
   dem til igjen som «rentekostnad på fastsatt skatt». Skatteoppgjøret er bilaget.
-- Ekorn velger ikke svaret selv: du ser i skatteoppgjøret at resten er renter. Krevde
-  Skatteetaten en annen skatt enn den i balansen, er det fortsatt utenfor det Ekorn fører.
+- Ekorn velger ikke svaret selv: du skriver rentene slik skatteoppgjøret viser dem, og de skal
+  være det betalingen er større enn skatten i balansen med. Er de noe annet, krevde
+  Skatteetaten en annen skatt enn den i balansen, og det er fortsatt utenfor det Ekorn fører.
+  Beløpet står i svaret, så en senere endring i skatten i balansen stiller spørsmålet på nytt i
+  stedet for å dele betalingen annerledes i stillhet.
 - **Forsinkelsesrenter til Skatteetaten kan føres.** Betales skatten etter forfall, kommer
   forsinkelsesrenter i tillegg. De er ikke blant unntakene i skatteloven § 6-40 femte ledd, og
   føres som vanlige rentekostnader med fradrag. Spørsmålet om betalingen har et svar for
-  forsinkelsesrenter alene, og et for skatten betalt etter forfall, der du skriver hvor mye av
-  beløpet som er forsinkelsesrenter. Er det noe igjen, er det renter Skatteetaten har lagt på
-  skatten, uten fradrag. Kravet fra Skatteetaten er bilaget.
+  forsinkelsesrenter alene, og et for skatten betalt etter forfall, der du skriver
+  forsinkelsesrentene og rentetillegget (renter Skatteetaten har lagt på skatten, uten fradrag)
+  hver for seg. De skal til sammen være resten av betalingen. Kravet fra Skatteetaten er
+  bilaget.
 - Bokføringsmodellen har fått hendelsen i alle tre utgavene, med konto 8155 i hovedboken og
   SAF-T-fila, og modellsjekken har fått `MCRenteAvSkatt.cfg`.
 - `config.yaml` har fått `rentekostnad_paa_skatt` under `skattemelding`. Et tallgrunnlag der
   den er negativ eller større enn rentekostnadene, blir avvist før noe bygges.
-- Rentene på skatt er ikke med i netto rentekostnader i oversikten over rentene i konsernet.
+- Rentene på skatt er ikke med i netto rentekostnader i oversikten over rentene i konsernet,
+  og gjennomgangen (`ekorn gjennomgang`) viser dem på en egen rad utenfor fradraget.
 
 ### Kortsiktig lån fra selskap
 
@@ -504,6 +508,12 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   for én långiver. Hadde du skrevet flere i `selskap.yaml`, forsvant de andre når skjemaet ble
   lagret på nytt. Nå står de igjen, også når den første byttes. Står det flere i fila, tar et
   tomt felt ikke bort noen av dem: det gjøres i fila.
+- **Skjemaet leser listene i `selskap.yaml` slik du har skrevet dem.** Hadde du skrevet
+  aksjonærene, eierpostene eller långiverne med et annet innrykk enn skjemaet bruker, eller
+  skilt dem med en tom linje, kunne skjemaet skrive en aksjonær eller eierpost to ganger, eller
+  ta bort en långiver og det du hadde skrevet om datterselskap, utland og konsern. Nå skrives
+  hver post én gang, og det du har skrevet på den, står igjen. Det gjaldt bare en fil skjemaet
+  selv hadde skrevet, før åpningsbalansen gikk opp: ellers skriver skjemaet ikke over fila.
 - Gjennomgangen sier fra når `regnskap.md` og `selskap.yaml` er uenige om långiveren er i
   konsernet. Et år som er ført før denne versjonen, stopper ikke i kontrollen av den grunn.
 - Det første året i Ekorn kan fjorårets rentekostnad til foretak i samme konsern oppgis sammen
