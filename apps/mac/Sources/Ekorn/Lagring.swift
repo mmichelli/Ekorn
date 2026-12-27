@@ -150,8 +150,8 @@ struct Lagring: View {
 
     @ViewBuilder
     private func steg(_ s: J) -> some View {
-        Kort(framhevet: true) {
-            Text(s["overskrift"].t.uppercased()).font(look.f(look.tekst * 0.72, .semibold)).foregroundStyle(look.aksent)
+        Kort {
+            Text(s["overskrift"].t).font(look.liten).foregroundStyle(look.dempet)
             Text(s["tittel"].t).font(look.h3).foregroundStyle(look.blekk)
             Tekst(s["setning"].t)
             if s["id"].t == "velg_sted" { Maater(side: side) }
@@ -183,7 +183,7 @@ struct Lagring: View {
     }
 
     private func sted(_ s: J) -> some View {
-        Kort(framhevet: true) {
+        Kort {
             Tekst(s["linje"].t)
             ForEach(s["forklaring"].liste) { Tekst($0.j.t, dempet: true, liten: true) }
             HStack {

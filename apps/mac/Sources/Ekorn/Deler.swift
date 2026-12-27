@@ -51,19 +51,17 @@ struct Del: View {
 /// Et kort som ligger over siden.
 struct Kort<Innhold: View>: View {
     @Environment(\.look) var look
-    var framhevet = false
     @ViewBuilder let innhold: () -> Innhold
     var body: some View {
         VStack(alignment: .leading, spacing: look.px(12)) { innhold() }
             .padding(look.px(18))
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(look.hevet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(framhevet ? look.aksent.opacity(0.5) : look.strek))
-            .shadow(color: .black.opacity(look.mork ? 0 : 0.04), radius: 6, y: 2)
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(look.strek))
     }
 }
 
-/// En boks med en farge langs kanten: en melding, en advarsel eller en feil.
+/// En farget boks: en melding, en advarsel eller en feil.
 struct Boks<Innhold: View>: View {
     @Environment(\.look) var look
     let farge: Color
@@ -73,10 +71,7 @@ struct Boks<Innhold: View>: View {
             .padding(.vertical, look.px(12))
             .padding(.horizontal, look.px(14))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(farge.opacity(0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .overlay(alignment: .leading) {
-                UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, style: .continuous).fill(farge.opacity(0.75)).frame(width: 3)
-            }
+            .background(farge.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 }
 

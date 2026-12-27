@@ -144,8 +144,6 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oversikt.oppdater.hjelp` | Les mappa på nytt, hvis noe er endret utenfor Ekorn |
 | `oversikt.kommandoer` | Kommandoer |
 | `oversikt.kommandoer.hjelp` | Søk i alt som kan gjøres nå |
-| `oversikt.neste` | Neste steg for {aar} |
-| `oversikt.neste.hjelp` | Åpne neste steg på årskortet |
 | `oversikt.frister.hjelp` | Vis eller skjul fristene |
 | `kort.veiviser` | Åpne veiviseren |
 | `kort.veiviser.ny` | Før året |

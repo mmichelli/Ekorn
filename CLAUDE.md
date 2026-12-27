@@ -121,6 +121,18 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 7. **Lås året** når innsendingen er bekreftet: eieren kjører `ekorn laas <år>` selv i sin terminal (eller «Lås» i vinduet), for `laas` og `send` godtar bare en bekreftelse fra tastaturet. Deretter commit, tagg `innsendt/<år>` og push. En lås skrives ikke på nytt
 8. **Sikre året** med `ekorn sikre <år> --til <mappe>` (kryptert kopi av alt, også det som ikke ligger i git). Er brukeren usikker på hvor de står, kjør `ekorn`
 
+## Utseendet
+
+Gjelder når du endrer vinduene (GTK, Mac, Windows) eller nettstedet:
+
+- Ekorn er et rolig regnskapsverktøy for én eier som bruker det noen få ganger i året. Følg utseendet, kontrollene og skriften til hver plattform.
+- Én blå aksentfarge, bare på hovedknappen og steget eieren står på. Grønt, gult og rødt bare for en reell status.
+- Grupper med luft og overskrifter før du bruker en boks. En boks er noe som kan trykkes på, eller en melding.
+- Ingen pynt: ikke striper langs kanten, skygger på kort, overskrifter i store bokstaver eller slagord.
+- Én hovedknapp per skjerm. En handling står ett sted, ikke to.
+- Hjelpetekst sier bare det eieren ikke alt ser. Kan du ikke si hva et element forteller eieren, tar du det bort.
+- Animasjoner viser hva som skjedde, er korte, og følger redusert bevegelse.
+
 ## Innsendingen
 
 - Ekorn sender selv. `ekorn config <år>` skriver `<år>/config.yaml` (tallgrunnlaget, med fødselsnummer, utenfor git), `ekorn innsending <år>` bygger og kontrollerer filene fra den, og eieren sender med `ekorn send`.

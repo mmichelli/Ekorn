@@ -307,7 +307,6 @@ public sealed partial class MainWindow : Window
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         top.ColumnDefinitions.Add(new ColumnDefinition());
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         if (Screen != "oversikt")
         {
@@ -315,14 +314,6 @@ public sealed partial class MainWindow : Window
             ToolTipService.SetToolTip(back, Text("felles.alle_aar.hjelp") + (KeyOf("oversikt") is { } k ? $" ({Keys.Display(k)})" : ""));
             back.Click += (_, _) => Show("oversikt");
             top.Children.Add(back);
-        }
-
-        // «Neste steg for 2025»: the year that has the key on its card.
-        if (State["oversikt"].A("aar").FirstOrDefault(k => k.B("tast")) is { } kort && Screen == "oversikt")
-        {
-            var next = Ui.Button(Ui.Fill(Text("oversikt.neste"), ("aar", kort.I("aar").ToString())), () => Act("neste"), accent: true, help: Text("oversikt.neste.hjelp"), key: KeyOf("neste"));
-            next.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(next, 2); top.Children.Add(next);
         }
 
         var bar = new CommandBar { DefaultLabelPosition = CommandBarDefaultLabelPosition.Right, IsDynamicOverflowEnabled = true, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), VerticalAlignment = VerticalAlignment.Center };
@@ -348,7 +339,7 @@ public sealed partial class MainWindow : Window
         }
         foreach (var id in new[] { "kommandoer", "kalender", "lagring", "bytt_selskap", "brev", "frister" })
             if (!inBar.Contains(id) && ActionName(id) is { Length: > 0 } n) bar.SecondaryCommands.Add(Item(id, n, null));
-        Grid.SetColumn(bar, 3); top.Children.Add(bar);
+        Grid.SetColumn(bar, 2); top.Children.Add(bar);
     }
 
     private UIElement Sidebar()
