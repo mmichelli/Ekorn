@@ -277,7 +277,7 @@ nb: Snakk med en regnskapsfører om hva utbetalingen var.
 en: Talk to your accountant about what the payment was.
 
 nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Er dette forskuddsskatt som er større enn skatten, velg svaret for det: da står resten til gode hos Skatteetaten. Annen skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
-en: Tax payable on the balance sheet is {skatt}, and the amount is {belop}. If this is advance tax that came to more than the tax, choose the answer for that: the rest is then owed to the company by the Norwegian Tax Administration (Skatteetaten). Other tax beyond what was provided for is outside what Ekorn can do. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
+en: Tax payable in the balance sheet is {skatt}, and the amount is {belop}. If this is advance tax that came to more than the tax, choose the answer for that: the rest is then owed to the company by the Norwegian Tax Administration (Skatteetaten). Other tax beyond what was provided for is outside what Ekorn can do. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
 
 nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
 en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill came to more than was set aside, choose the answer for that: {lev} then settles the debt, and the rest is an expense this year. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
@@ -981,6 +981,12 @@ en: Shown in the accounts as "Lån fra aksjonær" (shareholder loan) under long-
 
 nb: Svaret ble gitt før Ekorn spurte om utbyttet var ordinært utbytte for {fjoraar} eller tilleggsutbytte. Protokollen sier derfor bare når det ble vedtatt. Svar på nytt for å få det med: ekorn foer {aar} --angre {id}.
 en: The answer was given before Ekorn asked whether the dividend was the ordinary dividend for {fjoraar} or an additional dividend. The minutes therefore only say when it was decided. Answer again to include it: ekorn guide {aar} --angre {id}.
+
+nb: Teksten sier renter, og selskapet har {til_gode} til gode hos Skatteetaten. Er dette skatten som kommer tilbake, med eller uten renter, velg svaret for det. Er det renter fra banken, velg renteinntekt.
+en: The text says interest, and the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten). If this is the tax coming back, with or without interest, choose the answer for that. If it is interest from the bank, choose interest income.
+
+nb: Leverandørgjeld fra i fjor er 0 kr, så ingen regning sto ubetalt 31.12 i fjor. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Accounts payable from last year are 0 kr, so no bill was unpaid on 31.12 last year. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
 
 nb: Teksten sier lån, og penger inn fra eier som lån føres som lån fra aksjonær.
 en: The text says loan, and money in from the owner as a loan is entered as a shareholder loan.
@@ -2914,7 +2920,7 @@ nb: Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {bel
 en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. The interest should then be {rest}: enter it as the tax assessment shows it. If the tax assessment shows different interest, the tax was assessed at a different amount from the one in the accounts. That is outside what Ekorn can do: check with your accountant.
 
 nb: Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Ekorn fører tilbakebetalingen når hele beløpet kommer i én innbetaling. Har Skatteetaten fastsatt en høyere skatt enn regnskapet har, eller kom pengene i flere deler, er det utenfor det Ekorn fører: avklar med regnskapsfører.
-en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. Ekorn records the refund when the whole amount arrives in one payment. If the tax was assessed at a higher amount than the one in the accounts, or the money came in several parts, that is outside what Ekorn can do: check with your accountant.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. Ekorn books the refund when the whole amount arrives in one payment. If the tax was assessed at a higher amount than the one in the accounts, or the money came in several parts, that is outside what Ekorn can do: check with your accountant.
 
 nb: Skatteoppgjøret, som viser hva selskapet fikk tilbake og rentene
 en: The tax assessment, showing what the company got back and the interest
@@ -2929,7 +2935,7 @@ nb: Renter på tilbakebetalt skatt
 en: Interest on refunded tax
 
 nb: Selskapet har betalt {til_gode} mer i forskuddsskatt enn skatten i balansen, og pengene er ikke kommet tilbake i {aar}: de står til gode hos Skatteetaten 31.12.{aar}. Ekorn fører skatt til gode som kommer tilbake i løpet av året, og ikke en som står over årsskiftet.
-en: The company has paid {til_gode} more in advance tax than the tax in the balance sheet, and the money has not come back in {aar}: it is owed by the Norwegian Tax Administration (Skatteetaten) on 31.12.{aar}. Ekorn records a tax refund that comes back during the year, and not one still outstanding at the year end.
+en: The company has paid {til_gode} more in advance tax than the tax in the balance sheet, and the money has not come back in {aar}: it is owed by the Norwegian Tax Administration (Skatteetaten) on 31.12.{aar}. Ekorn books a tax refund that comes back during the year, and not one still outstanding at the year end.
 
 nb: Dette skjer nå:
   - Svarene dine er lagret, og ingenting er gått tapt.

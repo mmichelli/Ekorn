@@ -1652,7 +1652,8 @@ impl Regler<'_> {
                 deler.join(" ")
             }
             "skatt" => tr!("Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Er dette forskuddsskatt som er større enn skatten, velg svaret for det: da står resten til gode hos Skatteetaten. Annen skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.", skatt = kr(b.skatt), belop),
-            "leverandor" => tr!("Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.", lev = kr(b.lev), belop),
+            "leverandor" if b.lev > 0 => tr!("Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.", lev = kr(b.lev), belop),
+            "leverandor" => tr!("Leverandørgjeld fra i fjor er 0 kr, så ingen regning sto ubetalt 31.12 i fjor. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere."),
             _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører."),
         })
     }
@@ -1812,6 +1813,10 @@ impl Regler<'_> {
                 auto_utbytte = Some((format!("utbytte:{}", poster[0]), grunn));
             } else if tekst.contains("utbytte") || !poster.is_empty() {
                 hjelp.push(tr!("Teksten tyder på utbytte eller oppgjør fra en eierpost, men Ekorn kan ikke se hvilken."));
+            } else if tekst.contains("rente") && b.skatt_til_gode > 0 && belop >= b.skatt_til_gode && !har(&tekst, &["kreditrente", "innskuddsrente"]) {
+                // Stor nok til å være tilbakebetalingen med renter, og teksten er ikke bankens
+                // egen: den føres ikke som renter fra banken av seg selv.
+                hjelp.push(tr!("Teksten sier renter, og selskapet har {til_gode} til gode hos Skatteetaten. Er dette skatten som kommer tilbake, med eller uten renter, velg svaret for det. Er det renter fra banken, velg renteinntekt.", til_gode = kr(b.skatt_til_gode)));
             } else if tekst.contains("rente") {
                 auto = Some(("rente_inn", tr!("Renter inn på kontoen er renteinntekt fra banken.")));
             } else if har(&tekst, &["lån", "laan"]) && self.er_bare_eieren(&tekst) {
@@ -1837,7 +1842,7 @@ impl Regler<'_> {
                 if har(&tekst, &ORD_TERMIN) || har(&tekst, &["lån", "laan"]) {
                     hjelp.push(tr!("Selskapet har lån i banken ({laan}). Er dette et terminbeløp, et ekstra avdrag eller innfrielsen, velg betaling på lånet i banken. Ekorn gjetter ikke: teksten kan også gjelde et annet lån.", laan = kr(b.banklaan)));
                 }
-            } else if har(&tekst, &ORD_TERMIN) {
+            } else if har(&tekst, &ORD_TERMIN) && !har(&tekst, &ORD_SKATT) {
                 hjelp.push(tr!("Teksten tyder på en betaling på et lån, men selskapet har ikke noe lån i banken i regnskapet. Kom lånet inn på kontoen i år, velg «Lån fra banken» på den linjen først. Er lånet eldre enn det første året i Ekorn, skal det stå i åpningsbalansen i selskap.yaml (gjeld_til_kredittinstitusjoner)."));
             }
             let stor = belop > STOR_POST;
@@ -3919,8 +3924,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let navn = g.selskap.navn.clone();
         let andre = g.selskap.norsk_konsern(aar)?;
         let liste = |navn: Vec<&str>| navn.join(", ");
-        // Samme avrunding som skattemeldingen: hver linje i hele kroner.
-        let egen = tilstand.fradrag_rente() + hele_kroner(tilstand.res.rente_til_konsern) - hele_kroner(tilstand.res.fin) - hele_kroner(tilstand.res.rente_konsern);
+        // Samme avrunding som skattemeldingen: hver linje i hele kroner. Renter på
+        // tilbakebetalt skatt er ikke med (`skl_finansinntekt`).
+        let egen = tilstand.fradrag_rente() + hele_kroner(tilstand.res.rente_til_konsern) - tilstand.skl_finansinntekt() - hele_kroner(tilstand.res.rente_konsern);
         let mut hjelp = vec![
             tr!("Et selskap er i konsern etter denne regelen når det ved utgangen av året før var med i et konsernregnskap, eller kunne ha vært det. Det gjelder også små konsern som ikke lager konsernregnskap: et holdingselskap med et datterselskap er nok (skatteloven § 6-41 femte ledd)."),
             tr!("Netto rentekostnader er rentekostnadene minus renteinntektene. Er de 25 millioner kroner eller lavere til sammen i den norske delen av konsernet, kuttes ikke fradraget, og det er nok med en oversikt over tallet for hvert selskap. Ett selskap gir den, og de andre viser til det i sine skattemeldinger."),

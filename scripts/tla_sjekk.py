@@ -1263,9 +1263,16 @@ def tolk_tlc(utdata: str, spor: list[dict]) -> dict:
         return {"ok": False, "feil": [f"{forklaring} Oppstod {hvor}."]}
     if "Deadlock reached" in utdata:
         h = spor[siste - 1]
+        hvorfor = HVORFOR.get(h["type"], "Hendelsen er ikke tillatt i denne tilstanden.")
+        # Tilstanden hendelsen ble nektet i, er den siste TLC skrev ut.
+        til_gode = re.findall(r"skattTilGode \|-> (\d+)", utdata)
+        if h["type"] == "aarsslutt" and til_gode and int(til_gode[-1]) > 0:
+            hvorfor = ("Året kan ikke avsluttes: selskapet har skatt til gode 31.12, og Ekorn "
+                       "fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet "
+                       "tilbake i året («Skatt til gode» i transaksjonsloggen). Avklar med "
+                       "regnskapsfører.")
         return {"ok": False, "feil": [
-            f"Modellen tillater ikke hendelse {siste}: {beskriv(h)}. "
-            + HVORFOR.get(h["type"], "Hendelsen er ikke tillatt i denne tilstanden.")]}
+            f"Modellen tillater ikke hendelse {siste}: {beskriv(h)}. " + hvorfor]}
     m = re.search(r'<<\s*"EKORN-RESULTAT"', utdata)
     if not m or "No error has been found" not in utdata:
         raise Feil("TLC ga et uventet svar:\n" + utdata[-3000:])

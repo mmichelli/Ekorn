@@ -110,7 +110,9 @@ impl Resultatregnskap {
     pub fn sum_finansinntekter(&self) -> f64 {
         self.sum_utbytte() + self.sum_renteinntekter() + self.gevinst_ved_realisasjon_av_aksjer + self.reversering_av_nedskrivning
     }
-    /// Renter fra banken og renter på lån selskapet har gitt. Alt er skattepliktig fullt ut.
+    /// Renter fra banken og renter på lån selskapet har gitt, og renter på tilbakebetalt skatt.
+    /// Alt er skattepliktig fullt ut, unntatt rentene på tilbakebetalt skatt
+    /// (`renteinntekt_paa_skatt`, skatteloven § 5-60).
     pub fn sum_renteinntekter(&self) -> f64 {
         self.renteinntekt_fra_foretak_i_samme_konsern + self.andre_finansinntekter
     }

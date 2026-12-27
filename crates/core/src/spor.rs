@@ -64,9 +64,11 @@ fn etikett(felt: &str) -> String {
     }
 }
 
-/// Hvorfor modellen kan nekte en hendelse (vaktene i `modell.rs` og `tla/Ekorn.tla`).
-fn hvorfor(h: &Hendelse) -> String {
+/// Hvorfor modellen kan nekte en hendelse (vaktene i `modell.rs` og `tla/Ekorn.tla`), i
+/// tilstanden `t` den ble nektet i.
+fn hvorfor(t: &Tilstand, h: &Hendelse) -> String {
     match h {
+        Hendelse::Aarsslutt { .. } if t.bal.skatt_til_gode > 0 => tr!("Året kan ikke avsluttes: selskapet har skatt til gode 31.12 ({til_gode}), og Ekorn fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet tilbake i året («Skatt til gode» i transaksjonsloggen). Avklar med regnskapsfører.", til_gode = kr(t.bal.skatt_til_gode)),
         Hendelse::Kapitalforhoyelse { .. } => tr!("En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen kan ikke være overkurs."),
         Hendelse::OverkursTilbakebetalt { .. } => tr!("Tilbakebetalingen har ikke dekning i overkursen i sist godkjente balanse (aksjeloven § 8-1): et udekket tap binder like mye av overkursen, og overkursen fra en kapitalforhøyelse i året kan ikke betales tilbake før året er avsluttet."),
         Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
@@ -77,6 +79,8 @@ fn hvorfor(h: &Hendelse) -> String {
         Hendelse::UtbytteMottatt { .. } | Hendelse::UtbytteTilGode { .. } => tr!("Eierandelen er ugyldig: den skal være over 0 og høyst 100 %."),
         Hendelse::Salg { .. } | Hendelse::SalgPaaKreditt { .. } | Hendelse::SalgDelvisBetalt { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjene som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved salg» under «Nedskrivning av aksjer»)."),
         Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
+        Hendelse::SkattForMye { .. } => tr!("Selskapet har betalbar skatt i balansen, og den gjøres opp først."),
+        Hendelse::SkattTilbake { .. } => tr!("Tilbakebetalingen er større enn skatten selskapet har til gode."),
         Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
         Hendelse::UtsattSkattefordel { .. } => tr!("Utsatt skattefordel 31.12 kan ikke være negativ. Utsatt skatt (gjeld) er utenfor det Ekorn kan føre."),
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
@@ -1873,7 +1877,7 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     if feil.is_none() {
         for (n, p) in spor.iter().enumerate() {
             let Some((neste, bilag)) = tilstander[n].utfoer(&p.hendelse) else {
-                avvik.push(tr!("Modellen tillater ikke hendelse {nr}: {hendelse}. {grunn}", nr = n + 1, hendelse = beskriv(p), grunn = hvorfor(&p.hendelse)));
+                avvik.push(tr!("Modellen tillater ikke hendelse {nr}: {hendelse}. {grunn}", nr = n + 1, hendelse = beskriv(p), grunn = hvorfor(&tilstander[n], &p.hendelse)));
                 break;
             };
             journal.extend(bilag.into_iter().map(|b| (n + 1, b)));

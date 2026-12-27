@@ -1077,7 +1077,7 @@ def test_skatt_til_gode() -> None:
     # Uten tilbakebetalingen står skatten til gode 31.12, og året kan ikke avsluttes.
     tilbake = "| 2026-10-20 | Skatteetaten tilbakebetaling | 3 000 | Skatt til gode |\n"
     feil = _skatt_til_gode([(tilbake, "")])["avvik"]
-    assert feil, feil
+    assert any("skatt til gode 31.12" in a for a in feil), feil
 
 
 SELSKAP_MOTREGNING = """

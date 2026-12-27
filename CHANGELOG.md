@@ -399,7 +399,7 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   som betaling av regningen, og det nærmeste svaret førte hele beløpet som en ny kostnad, så
   kostnaden ble ført to ganger og gjelden ble stående. Nå har spørsmålet et svar for regningen
   som ble større: det som sto ubetalt gjør opp leverandørgjelden, og resten er en kostnad i år.
-  Svaret som er sperret, viser dit.
+  Svaret som er sperret, viser dit når selskapet har en ubetalt regning fra i fjor.
 
 ### Kostnader uten fradrag
 
@@ -480,6 +480,12 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   den er negativ eller større enn andre finansinntekter, blir avvist før noe bygges.
 - Rentene er ikke med i netto rentekostnader i oversikten over rentene i konsernet, og
   gjennomgangen (`ekorn gjennomgang`) viser dem på en egen rad utenfor renteinntektene.
+- Mens selskapet har skatt til gode, føres ikke en innbetaling med «renter» i teksten som
+  renter fra banken av seg selv når den er stor nok til å være tilbakebetalingen: Ekorn spør.
+  Bankens egne tekster («kreditrenter», «innskuddsrenter») føres som før.
+- `ekorn sjekk` sier hva som er galt når et år ført for hånd har skatt til gode 31.12, en
+  tilbakebetaling som er for stor, eller skatt ført til gode mens selskapet skylder skatt.
+- En termin til Skatteetaten får ikke lenger hjelpeteksten om en betaling på et lån.
 
 ### Kortsiktig lån fra selskap
 

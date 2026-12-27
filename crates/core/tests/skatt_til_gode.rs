@@ -49,7 +49,12 @@ type Svarene<'a> = &'a [(&'a str, &'a str, &'a [(&'a str, &'a str)])];
 /// Svarer på hvert spørsmål etter id-en, eller etter en del av tittelen (banklinjene). Hvert
 /// svar brukes én gang.
 fn foer(bank: &str, svar: Svarene) -> v::Veiviser {
-    let mut g = Grunnlag { aar: 2026, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(bank, 2026).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None };
+    foer_i(SELSKAP, bank, svar)
+}
+
+/// Som `foer`, for et annet selskap enn `SELSKAP`.
+fn foer_i(selskap: &str, bank: &str, svar: Svarene) -> v::Veiviser {
+    let mut g = Grunnlag { aar: 2026, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(bank, 2026).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None };
     let mut brukt = vec![false; svar.len()];
     loop {
         let vv = v::kjor(&g).unwrap();
@@ -177,6 +182,37 @@ fn begge_terminene_kan_vaere_stoerre_enn_skatten() {
     assert!(rad(md, "Skattepliktig inntekt før fradrag").contains("| 0 |") && rad(md, "Betalbar skatt").contains("| 0 | 5 000 |"), "{md}");
 }
 
+/// Sier teksten i banken bare «renter», føres ikke innbetalingen som renter fra banken av
+/// seg selv mens selskapet har skatt til gode: da kunne den ikke svares på, og året sto.
+#[test]
+fn en_innbetaling_med_renter_i_teksten_foeres_ikke_av_seg_selv_mens_skatt_staar_til_gode() {
+    let bank = BANK.replace("Skatteetaten tilbakebetaling,3034", "Tilbakebetaling med renter,3034");
+    let vv = foer(&bank, &med(&[FORSKUDD]));
+    let s = vv.neste.as_ref().expect("spørsmålet om innbetalingen");
+    assert!(s.tekst.contains("Tilbakebetaling med renter") && s.valg.iter().any(|v| v.id == "skatt_tilbake"), "{} {:?}", s.tekst, s.valg.iter().map(|v| &v.id).collect::<Vec<_>>());
+    assert!(s.hjelp.iter().any(|h| h.contains("3 000 kr") && h.contains("til gode")), "{:?}", s.hjelp);
+    let vv = foer(&bank, &med(&[FORSKUDD, ("Tilbakebetaling med renter", "skatt_tilbake", &[("renter", "34")])]));
+    assert!(rad(md(&vv), "Renter på tilbakebetalt skatt, skattefrie").contains("| 34 |"));
+    // Renter fra banken føres fortsatt av seg selv når ingenting står til gode.
+    assert!(foer(BANK, &med(&[FORSKUDD, TILBAKE])).ferdige.iter().any(|f| f.automatisk && f.tittel.contains("5 000") && f.utfall.contains("finansinntekter")));
+}
+
+/// I et konsern står selskapets netto rentekostnader i oversikten over rentene, regnet som i
+/// skattemeldingen: finansinntektene i hele kroner minus de skattefrie rentene i hele kroner.
+/// Med øre runder de to hver for seg, og oversikten skal følge dem.
+#[test]
+fn oversikten_over_rentene_i_konsernet_runder_som_skattemeldingen() {
+    let selskap = SELSKAP.replace("annen_egenkapital: 35000\n  betalbar_skatt: 5000", "annen_egenkapital: 40000").replace("org_nummer: \"912345678\"\n    eierandel_prosent: 10", "org_nummer: \"911111128\"\n    eierandel_prosent: 100");
+    assert!(selskap.contains("eierandel_prosent: 100\n") && !selskap.contains("betalbar_skatt"));
+    let bank = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskuddsskatt,-1000\n2026-06-30,Kreditrenter,100.50\n2026-10-20,Skatteetaten tilbakebetaling,1035\n";
+    let svar: Svarene = &[("Skatteetaten forskuddsskatt", "skatt_forskudd", &[]), ("Skatteetaten tilbakebetaling", "skatt_tilbake", &[("renter", "35")]), ("rentebegrensning", "selv", &[])];
+    let vv = foer_i(&selskap, bank, &med_saldo(&[("belop", "50135,50")], svar));
+    let md = md(&vv);
+    assert_eq!(sjekk(md, Some(&Selskap::les(&selskap).unwrap())).unwrap().avvik, Vec::<String>::new(), "{md}");
+    // 135,50 kr i finansinntekter er 136, og 35 av dem er skattefrie: 101 kr i renteinntekter.
+    assert!(md.contains("| Test Holding AS | 999999999 | -101 |"), "{md}");
+}
+
 /// Det som kommer tilbake, kan ikke være mer enn selskapet har til gode, og rentene står i
 /// svaret. Uten noe til gode har spørsmålet ikke svaret.
 #[test]
@@ -250,6 +286,35 @@ fn kontrollen_fanger_renter_som_er_flyttet() {
     let endret = md(&vv).replace(raden, &raden.replace("| 34 |", "| 0 |"));
     assert_ne!(endret, md(&vv));
     assert!(!sjekk(&endret, Some(&Selskap::les(SELSKAP).unwrap())).unwrap().avvik.is_empty(), "{endret}");
+}
+
+/// Kontrollen sier hvorfor et regnskap som er ført for hånd, ikke går gjennom: skatt til gode
+/// 31.12, en tilbakebetaling som er for stor, og skatt ført til gode mens selskapet skylder skatt.
+#[test]
+fn kontrollen_sier_hva_som_er_galt_med_skatt_til_gode() {
+    let vv = foer(BANK, &med(&[FORSKUDD, TILBAKE]));
+    let (md, selskap) = (md(&vv), Selskap::les(SELSKAP).unwrap());
+    let avvik = |fra: &str, til: &str| {
+        assert!(md.contains(fra), "{fra}");
+        sjekk(&md.replace(fra, til), Some(&selskap)).map(|k| k.avvik.join("\n")).unwrap_or_else(|e| e)
+    };
+    let tilbake = "| 2026-10-20 | Skatteetaten tilbakebetaling | 3 000 | Skatt til gode |";
+    let uten = avvik(&format!("{tilbake}\n"), "");
+    assert!(uten.contains("skatt til gode 31.12"), "{uten}");
+    let for_stor = avvik(tilbake, &tilbake.replace("3 000", "3 500"));
+    assert!(for_stor.contains("større enn skatten selskapet har til gode"), "{for_stor}");
+    let foerste = "| 2026-02-15 | Skatteetaten forskuddsskatt 1. termin | -4 000 | Betalbar skatt |";
+    let skylder = avvik(foerste, &foerste.replace("Betalbar skatt", "Skatt til gode"));
+    assert!(skylder.contains("betalbar skatt i balansen"), "{skylder}");
+}
+
+/// En termin til Skatteetaten er ikke en termin på et lån: hjelpen om lån i banken hører
+/// ikke hjemme på linja.
+#[test]
+fn en_termin_til_skatteetaten_er_ikke_en_betaling_paa_et_laan() {
+    let vv = foer(BANK, AARSSLUTT);
+    let s = vv.neste.as_ref().expect("spørsmålet om den andre terminen");
+    assert!(s.hjelp.iter().all(|h| !h.contains("lån i banken")), "{:?}", s.hjelp);
 }
 
 /// Gjennomgangen viser de skattefrie rentene utenfor renteinntektene i skatteberegningen.

@@ -706,6 +706,15 @@ en: The cost price going out is larger than what is on the balance sheet line. I
 nb: Betalingen er større enn betalbar skatt i balansen.
 en: The payment is larger than the tax payable in the balance sheet.
 
+nb: Selskapet har betalbar skatt i balansen, og den gjøres opp først.
+en: The company has tax payable in the balance sheet, and that is settled first.
+
+nb: Tilbakebetalingen er større enn skatten selskapet har til gode.
+en: The refund is larger than the tax the company is owed.
+
+nb: Året kan ikke avsluttes: selskapet har skatt til gode 31.12 ({til_gode}), og Ekorn fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet tilbake i året («Skatt til gode» i transaksjonsloggen). Avklar med regnskapsfører.
+en: The year cannot be closed: the company has a tax refund due on 31.12 ({til_gode}), and Ekorn does not carry a tax refund due across the year end. The money must have come back during the year ("Skatt til gode" in the transaction log). Check with your accountant.
+
 nb: Betalingen er større enn leverandørgjelden i balansen.
 en: The payment is larger than the accounts payable in the balance sheet.
 
