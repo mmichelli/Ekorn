@@ -677,6 +677,7 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         Renteinntekt { .. } | Debetrente { .. } => return None,
         Driftskostnad { .. } if automatisk => return None,
         Driftskostnad { .. } => (tr!("Faktura eller kvittering"), med_efaktura(b10(), &l.dato), true),
+        KostnadUtenFradrag { .. } => (tr!("Vedtaket, kravet eller kvitteringen"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Dokumentet viser også hva betalingen var, og dermed hvorfor den ikke er trukket fra i skattemeldingen."), true),
         LeverandorBetalt { .. } => (tr!("Fakturaen som ble betalt"), med_efaktura(b10(), &l.dato), true),
         UtbytteVedtatt { .. } => (
             match vedtak {
@@ -764,7 +765,7 @@ const ORD_SKATT: [&str; 4] = ["skatteetaten", "skatt", "skatteoppgjør", "skatte
 /// Betalinger til det offentlige som ikke uten videre gir fradrag.
 const ORD_OFFENTLIG: [&str; 9] = ["skatteetaten", "skatt", "tvangsmulkt", "forsinkelsesgebyr", "forsinkelsesavgift", "brønnøysund", "bronnoysund", "regnskapsregisteret", "innkrevingssentral"];
 fn offentlig_flagg() -> String {
-    tr!("Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Skatt, tilleggsskatt, renter på skatt, forsinkelsesgebyr og tvangsmulkt gir ikke alltid fradrag, og Ekorn trekker fra alle driftskostnader. Avklar med regnskapsfører hva betalingen var, og om skattemeldingen må rettes.")
+    tr!("Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag: er betalingen en av dem, angre svaret og velg «En kostnad som ikke gir fradrag i skatten». Er den selskapets skatt, velg det, og er den renter på skatt, velg «Noe annet». Er du i tvil om hva betalingen var, avklar med regnskapsfører.")
 }
 const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
 const ORD_AVVIKLING: [&str; 7] = ["likvid", "avvikl", "oppløs", "opplos", "sluttutbytte", "sluttoppgjør", "sluttoppgjor"];
@@ -777,6 +778,8 @@ const ORD_LOENN: [&str; 6] = ["lønn", "loenn", "styrehonorar", "styregodtgjøre
 /// Fond og konto hos en megler: utenfor det Ekorn fører, men lett å svare «kjøp av aksjer» på.
 const ORD_FOND: [&str; 5] = ["fond", "nordnet", "megler", "investeringskonto", "verdipapirkonto"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
+/// Ord for en betaling som kommer etter at et salg av aksjer er ført.
+const ORD_ETTEROPPGJOER: [&str; 6] = ["earn-out", "earnout", "earn out", "tilleggsvederlag", "etteroppgjør", "etteroppgjor"];
 
 /// Et valg. Tekst og forklaring er allerede på språket som brukes (`tr!`).
 fn valg(id: &str, tekst: &str, forklaring: &str) -> Valg {
@@ -1057,6 +1060,7 @@ fn betegnelse(h: &Hendelse) -> String {
         Renteinntekt { .. } => tr!("Andre finansinntekter"),
         Debetrente { .. } => tr!("Rentekostnader"),
         Driftskostnad { .. } => tr!("Andre driftskostnader"),
+        KostnadUtenFradrag { .. } => tr!("Andre driftskostnader uten fradrag"),
         Kjop { kategori: Kategori::Datter, .. } => tr!("Kjøp av eierpost (datterselskap)"),
         Kjop { kategori: Kategori::Tilknyttet, .. } => tr!("Kjøp av eierpost (tilknyttet selskap)"),
         Kjop { kategori: Kategori::Andre, .. } => tr!("Kjøp av eierpost (andre aksjer)"),
@@ -1391,6 +1395,7 @@ impl Regler<'_> {
             }
             "salgssum_inn" => vec![SalgssumInnbetalt { belop }],
             "kostnad" => vec![Driftskostnad { belop }],
+            "kostnad_uten_fradrag" => vec![KostnadUtenFradrag { belop }],
             "debetrente" => vec![Debetrente { belop }],
             "skatt" => vec![SkattBetalt { belop }],
             "leverandor" => vec![LeverandorBetalt { belop }],
@@ -1510,6 +1515,12 @@ impl Regler<'_> {
         let mut auto_utbytte: Option<(String, String)> = None;
         let mut tyder: Option<(String, String)> = None;
         let mut mer: Option<String> = None;
+        // Teksten sier lån og navngir en eierpost som verken står som låntaker eller långiver.
+        let ukjent_laan = har(&tekst, &["lån", "laan"]) && !tekst.contains("utbytte") && !har(&tekst, &ORD_KJOP) && !self.laantakere_for(&tekst).1 && self.laangiver_i(&tekst).is_none();
+        let laan_med_eierpost = poster.first().filter(|_| ukjent_laan).map(|i| {
+            let selskap = self.selskap.eierposter[*i].selskap.clone();
+            tr!("Teksten sier lån og navngir {selskap}, som selskapet eier aksjer i. Et lån mellom de to er verken kjøp av aksjer eller utbytte. Ekorn fører det når {selskap} står i selskap.yaml: under laantakere når selskapet har lånt {selskap} penger, under laangivere når {selskap} har lånt selskapet penger. Legg det inn og kjør veiviseren på nytt. Uten det er «Noe annet» det riktige svaret, og året stopper.", selskap)
+        });
         let til_eier = |alle: &mut Vec<Valg>, lov: &mut Vec<String>, hjelp: &mut Vec<String>| {
             hjelp.push(tr!("Et utbytte vedtatt i år er enten ordinært utbytte for fjoråret, vedtatt på generalforsamlingen som godkjente fjorårets årsregnskap, eller et tilleggsutbytte vedtatt senere på grunnlag av det samme regnskapet. Protokollen fra møtet sier hva det var."));
             if b.avsatt > 0 {
@@ -1605,6 +1616,14 @@ impl Regler<'_> {
                 tyder = Some(("annet_inn".into(), tr!("betaling for arbeid, leie eller et styreverv")));
             } else if har(&tekst, &ORD_FOND) {
                 hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Andeler i norske aksjefond og aksjer hos en megler fører Ekorn fra en fil med kjøpene og salgene (ekorn foer <år> --megler <fil>). For andre fond er gevinsten bare skattefri for aksjeandelen (skatteloven § 10-20): velg «Noe annet», så stopper året, og en regnskapsfører må føre det."));
+            } else if har(&tekst, &ORD_ETTEROPPGJOER) {
+                hjelp.push(tr!("Teksten tyder på en senere betaling for aksjer selskapet har solgt før. Sto beløpet som til gode da salget ble ført, velg salgssum selskapet hadde til gode. Ble det først avtalt eller kjent etter at salget var ført (earn-out, tilleggsvederlag), er det mer salgssum for et salg som alt er ført, og det fører ikke Ekorn: velg «Noe annet», så stopper året, og en regnskapsfører må føre det."));
+                if b.salgssum == 0 {
+                    tyder = Some(("annet_inn".into(), tr!("en senere betaling for aksjer som er solgt før")));
+                }
+            } else if let Some(laan) = &laan_med_eierpost {
+                hjelp.push(laan.clone());
+                tyder = Some(("annet_inn".into(), tr!("et lån mellom selskapet og et selskap det eier aksjer i")));
             } else if har(&tekst, &ORD_SALG) {
                 hjelp.push(tr!("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen."));
             } else if let Some(i) = poster.iter().find(|i| self.solgt_foer(**i, &l.dato)) {
@@ -1654,7 +1673,8 @@ impl Regler<'_> {
             }
             let stor = belop > STOR_POST;
             if har(&tekst, &ORD_OFFENTLIG) {
-                hjelp.push(tr!("Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det et gebyr eller en mulkt, er det en kostnad i regnskapet, men ikke alltid med fradrag i skattemeldingen: Ekorn merker den, så regnskapsføreren ser den."));
+                hjelp.push(tr!("Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det tvangsmulkt, forsinkelsesgebyr eller tilleggsskatt, velg kostnaden som ikke gir fradrag: fradrag gis for kostnader som er pådratt for å skaffe skattepliktig inntekt (skatteloven § 6-1), og en mulkt eller et gebyr for noe som kom for sent, er normalt ikke det. Er du i tvil, spør regnskapsfører."));
+                lov.push("sktl 6-1".into());
             }
             if stor {
                 hjelp.push(tr!("{belop} er en uvanlig stor post for et passivt holdingselskap. Se over at den hører hjemme i selskapet.", belop = kr(belop)));
@@ -1683,6 +1703,7 @@ impl Regler<'_> {
                 }
             } else {
                 alle.push(kostnad);
+                alle.push(valg("kostnad_uten_fradrag", &tr!("En kostnad som ikke gir fradrag i skatten (tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bot, gave)"), &tr!("Føres som «andre driftskostnader» i regnskapet, og legges til igjen i skattemeldingen: skatten blir ikke lavere av den.")));
                 alle.push(valg("debetrente", &tr!("Renter banken har belastet kontoen (overtrekk)"), &tr!("Føres som «rentekostnader».")));
                 alle.push(valg("skatt", &tr!("Betaling av selskapets skatt til Skatteetaten"), &tr!("Gjør opp «betalbar skatt» i balansen. Det er ikke en ny kostnad.")));
                 alle.push(valg("leverandor", &tr!("Betaling av en regning som sto ubetalt 31.12 i fjor"), &tr!("Gjør opp «leverandørgjeld». Kostnaden ble ført i fjor.")));
@@ -1719,6 +1740,9 @@ impl Regler<'_> {
                     }
                 } else if har(&tekst, &ORD_FOND) {
                     hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt."));
+                } else if let Some(laan) = &laan_med_eierpost {
+                    hjelp.push(laan.clone());
+                    tyder = Some(("annet_ut".into(), tr!("et lån mellom selskapet og et selskap det eier aksjer i")));
                 } else if har(&tekst, &ORD_KJOP) || !poster.is_empty() {
                     hjelp.push(tr!("Teksten tyder på kjøp av aksjer. Husk å legge eierposten inn i selskap.yaml."));
                 } else if gebyr && !stor && !har(&tekst, &ORD_OFFENTLIG) && !(b.lev > 0 && belop == b.lev) {
@@ -3635,7 +3659,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         1 => tr!("1 regning, {sum}.", sum = kr(sum_ubetalt)),
         n => tr!("{n} regninger, i alt {sum}.", n, sum = kr(sum_ubetalt)),
     };
-    vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: "ubetalte".into(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
+    // En regning som er ubetalt 31.12 føres alltid med fradrag. Et gebyr eller en mulkt til
+    // det offentlige gir normalt ikke det, så den merkes.
+    let offentlige: Vec<&str> = ubetalte.iter().filter(|u| har(&u.leverandoer.to_lowercase(), &ORD_OFFENTLIG)).map(|u| u.leverandoer.as_str()).collect();
+    let flagg = (!offentlige.is_empty()).then(|| tr!("En ubetalt regning ser ut til å være til det offentlige ({hvem}), og er ført som en kostnad med fradrag: det er alle regninger som er ubetalt 31.12. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag, og en slik regning som er ubetalt 31.12 fører ikke Ekorn. Avklar med regnskapsfører hva regningen var, og om skattemeldingen må rettes.", hvem = offentlige.join(", ")));
+    vv.ferdige.push(Ferdig { flagg, forklaring: None, id: "ubetalte".into(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
     // Utsatt skattefordel av underskuddet til fremføring. Den kan stå i balansen så lenge
     // selskapet venter skattepliktig overskudd å bruke underskuddet mot, og er aldri større enn
@@ -3884,6 +3912,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
 }
 
 /// Raden under «Skattemessig» som viser at verdiendringen på børsnoterte aksjer ikke er med i skatten.
+/// Raden under «Skattemessig» for driftskostnader som ikke gir fradrag (spor::UTEN_FRADRAG_RAD).
+const UTEN_FRADRAG_SKATT: &str = "Driftskostnader uten fradrag (tvangsmulkt, gebyr, gave), holdt utenfor";
 const NEDSKRIVNING_SKATT: &str = "Nedskrivning (−) / reversering (+) av børsnoterte aksjer, uten virkning for skatten";
 
 #[allow(clippy::too_many_arguments)]
@@ -4019,7 +4049,8 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Mottatt utbytte (datterselskap og andre aksjer)", kroner(f.utb_datter) + kroner(f.utb_andre)),
         ("Skattepliktig del av utbyttet (3 %-sjablon, 0 ved eierandel over 90 %)", f.skl_utbytte),
         ("Renteinntekter (fullt skattepliktig)", kroner(f.fin) + kroner(f.rente_konsern)),
-        ("Driftskostnader og rentekostnader (fradrag)", kroner(f.drift) + kroner(f.rente)),
+        ("Driftskostnader og rentekostnader (fradrag)", kroner(f.drift) - kroner(f.uten_fradrag) + kroner(f.rente)),
+        (UTEN_FRADRAG_SKATT, f.uten_fradrag),
         ("Gevinst (+) / tap (−) ved realisasjon av aksjer, holdt utenfor (fritaksmetoden)", f.gevinst - f.tap),
         (NEDSKRIVNING_SKATT, f.reversert - f.nedskrevet),
         ("Skattepliktig inntekt før fradrag", f.skl_inntekt),
@@ -4028,7 +4059,12 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd - f.kildeskatt - f.utsatt),
     ] {
         // Med aksjer i andre selskaper som er skrevet ned, gjelder raden mer enn de børsnoterte.
-        if navn != NEDSKRIVNING_SKATT {
+        if navn == UTEN_FRADRAG_SKATT {
+            // Raden finnes bare når det er noe (spor::UTEN_FRADRAG_RAD).
+            if v != 0 {
+                ut += &en(navn, v);
+            }
+        } else if navn != NEDSKRIVNING_SKATT {
             ut += &en(navn, v);
         } else if nedskrivninger.iter().any(|n| n.ned != 0 || n.tilbake != 0 || n.salg != 0) {
             ut += &en("Nedskrivning (−) / tilbakeføring (+) av aksjer, uten virkning for skatten", v);

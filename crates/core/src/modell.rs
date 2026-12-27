@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 /// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
 pub const KRONE: i64 = 100;
 
-pub const KONTOER: [u16; 37] = [1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8320, 8920, 8960];
+pub const KONTOER: [u16; 38] = [1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8320, 8920, 8960];
 
 /// Netto rentekostnader over dette er utenfor modellen: da kan rentefradraget avskjæres
 /// (skatteloven § 6-41 fjerde ledd, terskelbeløpet for selskap som ikke er i konsern).
@@ -131,6 +131,9 @@ pub struct Balanse {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Lopende {
     pub drift: i64,
+    /// Driftskostnader som ikke gir fradrag i skattepliktig inntekt (konto 7791): tvangsmulkt,
+    /// forsinkelsesgebyr, tilleggsskatt, bøter og gaver. Ikke med i `drift`.
+    pub uten_fradrag: i64,
     pub utb_fritatt: i64,
     pub utb_datter_sjablon: i64,
     pub utb_andre: i64,
@@ -166,7 +169,10 @@ pub struct Lopende {
 /// Tallene fra sist avsluttede år.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Fjor {
+    /// Andre driftskostnader i resultatet, med dem som ikke gir fradrag.
     pub drift: i64,
+    /// Den delen av `drift` som ikke gir fradrag i skattepliktig inntekt.
+    pub uten_fradrag: i64,
     pub utb_datter: i64,
     pub utb_andre: i64,
     pub fin: i64,
@@ -365,6 +371,10 @@ pub enum Hendelse {
     Renteinntekt { belop: i64 },
     Debetrente { belop: i64 },
     Driftskostnad { belop: i64 },
+    /// En driftskostnad som ikke gir fradrag i skattepliktig inntekt: tvangsmulkt,
+    /// forsinkelsesgebyr, tilleggsskatt, bot eller gave. Kostnad i regnskapet, permanent
+    /// forskjell i skattemeldingen.
+    KostnadUtenFradrag { belop: i64 },
     Kjop { belop: i64, kategori: Kategori },
     Salg { belop: i64, kost: i64, kategori: Kategori },
     /// Aksjer som er solgt uten at salgssummen er betalt. `belop` er hele salgssummen. Ingen
@@ -474,6 +484,7 @@ impl Hendelse {
             Self::Renteinntekt { .. } => "renteinntekt",
             Self::Debetrente { .. } => "debetrente",
             Self::Driftskostnad { .. } => "driftskostnad",
+            Self::KostnadUtenFradrag { .. } => "kostnad_uten_fradrag",
             Self::Kjop { .. } => "kjop",
             Self::Salg { .. } => "salg",
             Self::SalgPaaKreditt { .. } => "salg_paa_kreditt",
@@ -526,6 +537,7 @@ impl Hendelse {
             | Self::Renteinntekt { belop }
             | Self::Debetrente { belop }
             | Self::Driftskostnad { belop }
+            | Self::KostnadUtenFradrag { belop }
             | Self::Kjop { belop, .. }
             | Self::Salg { belop, .. }
             | Self::SalgDelvisBetalt { belop, .. }
@@ -641,7 +653,7 @@ impl Tilstand {
     /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
     fn resultat_hittil(&self) -> i64 {
         let r = &self.res;
-        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.rente_konsern + r.gevinst + r.reversert - r.tap - r.nedskrevet - r.drift - r.rente
+        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.rente_konsern + r.gevinst + r.reversert - r.tap - r.nedskrevet - r.drift - r.uten_fradrag - r.rente
     }
 
     /// Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er betalt.
@@ -661,10 +673,21 @@ impl Tilstand {
         rund_opp(3 * (hele_kroner(self.res.utb_datter_sjablon) + hele_kroner(self.res.utb_andre)), 100)
     }
 
+    /// Andre driftskostnader i resultatet: med og uten fradrag, og regningene som er ubetalt 31.12.
+    fn driftskost(&self, u: i64) -> i64 {
+        self.res.drift + self.res.uten_fradrag + u
+    }
+
+    /// Driftskostnadene som gir fradrag, i hele kroner slik skattemeldingen regner: linja i
+    /// resultatet, og så tillegget for det som ikke gir fradrag.
+    fn fradrag_drift(&self, u: i64) -> i64 {
+        hele_kroner(self.driftskost(u)) - hele_kroner(self.res.uten_fradrag)
+    }
+
     /// Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor, og det gjør nedskrivning av
     /// markedsbaserte aksjer og reversering av den: verdiendringen er ikke realisert. `u` = ubetalte regninger per 31.12.
     pub(crate) fn skl_inntekt(&self, u: i64) -> i64 {
-        self.skl_utbytte() + hele_kroner(self.res.fin) + hele_kroner(self.res.rente_konsern) - hele_kroner(self.res.drift + u) - hele_kroner(self.res.rente)
+        self.skl_utbytte() + hele_kroner(self.res.fin) + hele_kroner(self.res.rente_konsern) - self.fradrag_drift(u) - hele_kroner(self.res.rente)
     }
 
     /// Fremført underskudd slik skattemeldingen har det: uten øre.
@@ -726,6 +749,7 @@ impl Tilstand {
             Renteinntekt { belop } => vec![vec![(1920, belop), (8050, -belop)]],
             Debetrente { belop } => vec![vec![(8150, belop), (1920, -belop)]],
             Driftskostnad { belop } => vec![vec![(7790, belop), (1920, -belop)]],
+            KostnadUtenFradrag { belop } => vec![vec![(7791, belop), (1920, -belop)]],
             Kjop { belop, kategori } => vec![vec![(kategori.konto(), belop), (1920, -belop)]],
             Salg { belop, kost, kategori } => {
                 vec![vec![(1920, belop), (kategori.konto(), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
@@ -884,6 +908,10 @@ impl Tilstand {
             Driftskostnad { belop } => {
                 bal.bank -= belop;
                 res.drift += belop;
+            }
+            KostnadUtenFradrag { belop } => {
+                bal.bank -= belop;
+                res.uten_fradrag += belop;
             }
             Kjop { belop, kategori } => {
                 bal.bank -= belop;
@@ -1181,7 +1209,8 @@ impl Tilstand {
                 }
                 let s = self.skl_inntekt(u);
                 t.fjor = Fjor {
-                    drift: self.res.drift + u,
+                    drift: self.driftskost(u),
+                    uten_fradrag: self.res.uten_fradrag,
                     utb_datter: self.res.utb_fritatt + self.res.utb_datter_sjablon,
                     utb_andre: self.res.utb_andre,
                     fin: self.res.fin,
@@ -1265,6 +1294,7 @@ impl Tilstand {
             && -s[&2500] == b.skatt
             && -s[&2800] == b.avsatt
             && s[&7790] == r.drift
+            && s[&7791] == r.uten_fradrag
             && -s[&8000] == r.utb_fritatt + r.utb_datter_sjablon
             && -s[&8071] == r.utb_andre
             && -s[&8050] == r.fin
@@ -1278,7 +1308,7 @@ impl Tilstand {
             && s[&8320] == r.utsatt
             && s[&8920] == 0
             && s[&8960] == 0;
-        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] + self.ub[&8320] == f.skattekostnad && self.ub[&8320] == f.utsatt && self.ub[&8920] == f.avsetning && self.ub[&7790] == f.drift);
+        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] + self.ub[&8320] == f.skattekostnad && self.ub[&8320] == f.utsatt && self.ub[&8920] == f.avsetning && self.ub[&7790] + self.ub[&7791] == f.drift && self.ub[&7791] == f.uten_fradrag);
         [
             ("Proevebalanse", sum(s, 0) == 0),
             ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
@@ -1329,6 +1359,7 @@ impl Tilstand {
             ("avsatt_utbytte", b.avsatt),
             ("sum_egenkapital_og_gjeld", self.egenkapital() + self.gjeld()),
             ("andre_driftskostnader", f.drift),
+            ("kostnader_uten_fradrag", f.uten_fradrag),
             ("utbytte_fra_datterselskap", f.utb_datter),
             ("utbytte_fra_andre_aksjer", f.utb_andre),
             ("gevinst_ved_realisasjon_av_aksjer", f.gevinst),

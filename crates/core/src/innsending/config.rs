@@ -431,6 +431,9 @@ pub struct SkattemeldingKonfig {
     /// året også har utbytte som er helt fritatt (eierandel over 90 %). `None` ellers: da
     /// avgjør eierandelen for hele linja.
     pub utbytte_med_sjablon_fra_datterselskap: Option<f64>,
+    /// Den delen av andre driftskostnader som ikke gir fradrag i skattepliktig inntekt:
+    /// tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bøter og gaver.
+    pub kostnader_uten_fradrag: f64,
     pub boersnotert: bool,
     /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209). 0 når selskapet ikke
     /// eier aksjer, `None` når den ikke er oppgitt.
@@ -453,7 +456,7 @@ pub struct SkattemeldingKonfig {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -956,6 +959,7 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         anvend_fritaksmetoden: boolsk(sm, "anvend_fritaksmetoden", true, "skattemelding.anvend_fritaksmetoden")?,
         eierandel_for_fritaksmetoden: eierandel(hent(sm, "eierandel_for_fritaksmetoden"))?,
         utbytte_med_sjablon_fra_datterselskap: valgfritt_tall(hent(sm, "utbytte_med_sjablon_fra_datterselskap"), "skattemelding.utbytte_med_sjablon_fra_datterselskap")?,
+        kostnader_uten_fradrag: valgfritt_tall(hent(sm, "kostnader_uten_fradrag"), "skattemelding.kostnader_uten_fradrag")?.unwrap_or(0.0),
         boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
         formuesverdi_aksjer: match hent(sm, "formuesverdi_aksjer") {
             y if y.as_str() == Some(VENTER_PAA_TALL) => return Err(KonfigFeil { melding: tr!("Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>"), felt: "skattemelding.formuesverdi_aksjer".into() }),
@@ -1002,5 +1006,14 @@ pub fn valider_selskap_for_skattemelding(rot: &Yaml) -> Vec<String> {
 
 /// Årsregnskapet og skattevalgene fra en lest config.
 pub fn les_skattemelding(rot: &Yaml) -> Result<(Aarsregnskap, SkattemeldingKonfig), KonfigFeil> {
-    Ok((aarsregnskap_fra(rot)?, les_skattekonfig(rot)?))
+    let (r, konfig) = (aarsregnskap_fra(rot)?, les_skattekonfig(rot)?);
+    // De to delbeløpene er en del av hver sin linje i resultatet, og kan ikke være større enn den.
+    let del_av = |del: f64, hele: f64, felt: &str, linje: &str| {
+        if (0.0..=hele).contains(&del) { Ok(()) } else { feil(tr!("{felt} er {del}, men må være mellom 0 og {linje} ({hele}): beløpet er en del av den linja.", felt, del, linje, hele), felt) }
+    };
+    del_av(konfig.kostnader_uten_fradrag, r.resultat.andre_driftskostnader, "skattemelding.kostnader_uten_fradrag", "driftskostnader.andre_driftskostnader")?;
+    if let Some(med_sjablon) = konfig.utbytte_med_sjablon_fra_datterselskap {
+        del_av(med_sjablon, r.resultat.utbytte_fra_datterselskap, "skattemelding.utbytte_med_sjablon_fra_datterselskap", "finansinntekter.utbytte_fra_datterselskap")?;
+    }
+    Ok((r, konfig))
 }

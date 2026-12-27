@@ -52,6 +52,7 @@ fn etikett(felt: &str) -> String {
         "underskudd_til_fremfoering_neste_aar" => "Underskudd til fremføring neste år".into(),
         "skatt_ikke_krevd" => "Avsatt skatt for fjoråret som ikke kreves inn".into(),
         "kildeskatt" => "Kildeskatt på utbytte fra utlandet".into(),
+        "kostnader_uten_fradrag" => "Driftskostnader uten fradrag".into(),
         "endring_utsatt_skatt" => "Endring i utsatt skattefordel".into(),
         "utbytte_vedtatt_i_aaret" => "Utbytte vedtatt i året (sum)".into(),
         "utbytte_vedtatt_ubetalt" => "Utbytte vedtatt i året, ikke betalt per 31.12".into(),
@@ -1079,6 +1080,9 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     if k.contains("rentekostnad") {
         return krev(false, Debetrente { belop: b });
     }
+    if k.contains("driftskostnad") && k.contains("uten fradrag") {
+        return krev(false, KostnadUtenFradrag { belop: b });
+    }
     if k.contains("driftskostnad") {
         return krev(false, Driftskostnad { belop: b });
     }
@@ -1264,6 +1268,10 @@ pub fn skatt_ikke_krevd(r: &Regnskap) -> Option<i64> {
     tall(&r.skatt, 1, IKKE_KREVD_RAD).map(i64::abs)
 }
 
+/// Raden under «Skattemessig» for driftskostnader som ikke gir fradrag. Raden finnes bare
+/// når det er noe.
+pub(crate) const UTEN_FRADRAG_RAD: &str = "driftskostnader uten fradrag";
+
 /// Raden under «Skattemessige tall» for kildeskatt trukket i utlandet på utbytte.
 pub(crate) const KILDESKATT_RAD: &str = "kildeskatt på utbytte fra utlandet";
 
@@ -1327,6 +1335,7 @@ pub fn rapportert(r: &Regnskap) -> Vec<(&'static str, i64)> {
     ut.push(("underskudd_til_fremfoering_neste_aar", tall(s, 1, "underskudd til fremføring neste år")));
     ut.push(("skatt_ikke_krevd", skatt_ikke_krevd(r)));
     ut.push(("kildeskatt", kildeskatt(r)));
+    ut.push(("kostnader_uten_fradrag", tall(s, 1, UTEN_FRADRAG_RAD)));
     ut.push(("endring_utsatt_skatt", endring_utsatt(r)));
     let mot = tall(u, 1, "utbetalt i året mot den avsetningen");
     let vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året");

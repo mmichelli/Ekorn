@@ -70,6 +70,7 @@ Beregnet ==
      <<"avsatt_utbytte", bal.avsatt>>,
      <<"sum_egenkapital_og_gjeld", Egenkapital + Gjeld>>,
      <<"andre_driftskostnader", fjor.drift>>,
+     <<"kostnader_uten_fradrag", fjor.utenFradrag>>,
      <<"utbytte_fra_datterselskap", fjor.utbDatter>>,
      <<"utbytte_fra_andre_aksjer", fjor.utbAndre>>,
      <<"gevinst_ved_realisasjon_av_aksjer", fjor.gevinst>>,

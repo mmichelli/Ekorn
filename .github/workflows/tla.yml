@@ -119,6 +119,9 @@ jobs:
       - name: Modellsjekk av utsatt skattefordel (MCSkattefordel.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSkattefordel.cfg MC.tla
+      - name: Modellsjekk av kostnader uten fradrag (MCUtenFradrag.cfg)
+        working-directory: tla
+        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCUtenFradrag.cfg MC.tla
       - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar

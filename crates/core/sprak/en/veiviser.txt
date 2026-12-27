@@ -156,8 +156,8 @@ en: Dividend notice or minutes from the company that paid it
 nb: Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder.
 en: Recommended: shows that the payment is a dividend, and which year it is for.
 
-nb: Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Skatt, tilleggsskatt, renter på skatt, forsinkelsesgebyr og tvangsmulkt gir ikke alltid fradrag, og Ekorn trekker fra alle driftskostnader. Avklar med regnskapsfører hva betalingen var, og om skattemeldingen må rettes.
-en: The payment seems to have gone to a public authority, and is entered as an ordinary deductible expense. Tax, additional tax, interest on tax, late filing fees and coercive fines are not always deductible, but Ekorn deducts all operating expenses. Check with your accountant what the payment was for, and whether the tax return needs correcting.
+nb: Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag: er betalingen en av dem, angre svaret og velg «En kostnad som ikke gir fradrag i skatten». Er den selskapets skatt, velg det, og er den renter på skatt, velg «Noe annet». Er du i tvil om hva betalingen var, avklar med regnskapsfører.
+en: The payment looks like it went to a public body, and is recorded as an ordinary expense with a tax deduction. Additional tax, late-filing fees and coercive fines normally give no deduction: if the payment is one of those, undo the answer and choose "An expense that gives no tax deduction". If it is the company's tax, choose that, and if it is interest on tax, choose "Something else". If you are unsure what the payment was, check with your accountant.
 
 nb: Hvilken linje i balansen står aksjene på?
 en: Which line of the balance sheet are the shares on?
@@ -405,8 +405,8 @@ en: On {dato}, {belop} went out of the account, with the text "{tekst}". What wa
 nb: En kostnad for selskapet (gebyr, regning)
 en: An expense for the company (fee, bill)
 
-nb: Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det et gebyr eller en mulkt, er det en kostnad i regnskapet, men ikke alltid med fradrag i skattemeldingen: Ekorn merker den, så regnskapsføreren ser den.
-en: The text suggests a payment to a public authority. If it is the company's tax, choose that. If it is a fee or a fine, it is an expense in the accounts, but not always deductible in the tax return: Ekorn marks it so that your accountant sees it.
+nb: Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det tvangsmulkt, forsinkelsesgebyr eller tilleggsskatt, velg kostnaden som ikke gir fradrag: fradrag gis for kostnader som er pådratt for å skaffe skattepliktig inntekt (skatteloven § 6-1), og en mulkt eller et gebyr for noe som kom for sent, er normalt ikke det. Er du i tvil, spør regnskapsfører.
+en: The text suggests a payment to a public body. If it is the company's tax, choose that. If it is a coercive fine, a late-filing fee or additional tax, choose the expense that gives no deduction: a deduction is given for expenses incurred to earn taxable income (the Tax Act, section 6-1), and a fine or a fee for something that came late normally is not one. If in doubt, ask your accountant.
 
 nb: {belop} er en uvanlig stor post for et passivt holdingselskap. Se over at den hører hjemme i selskapet.
 en: {belop} is an unusually large item for a passive holding company. Check that it belongs in the company.
@@ -2609,3 +2609,33 @@ en: {selskap} after the sale
 
 nb: Aksjene blir stående på linjen «{linje}».
 en: The shares stay on the line "{linje}".
+
+nb: Andre driftskostnader uten fradrag
+en: Other operating expenses without deduction
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Dokumentet viser også hva betalingen var, og dermed hvorfor den ikke er trukket fra i skattemeldingen.
+en: What is booked must be documented (the Bookkeeping Act, section 10). The document also shows what the payment was, and so why it is not deducted in the tax return.
+
+nb: En kostnad som ikke gir fradrag i skatten (tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bot, gave)
+en: An expense that gives no tax deduction (coercive fine, late-filing fee, additional tax, fine, gift)
+
+nb: Føres som «andre driftskostnader» i regnskapet, og legges til igjen i skattemeldingen: skatten blir ikke lavere av den.
+en: Recorded as "other operating expenses" in the accounts, and added back in the tax return: it does not lower the tax.
+
+nb: Vedtaket, kravet eller kvitteringen
+en: The decision, the claim or the receipt
+
+nb: En ubetalt regning ser ut til å være til det offentlige ({hvem}), og er ført som en kostnad med fradrag: det er alle regninger som er ubetalt 31.12. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag, og en slik regning som er ubetalt 31.12 fører ikke Ekorn. Avklar med regnskapsfører hva regningen var, og om skattemeldingen må rettes.
+en: An unpaid bill looks like it is to a public body ({hvem}), and is recorded as an expense with a tax deduction, as every bill unpaid on 31.12 is. Additional tax, late-filing fees and coercive fines normally give no deduction, and Ekorn does not record such a bill when it is unpaid on 31.12. Check with your accountant what the bill was, and whether the tax return must be corrected.
+
+nb: Teksten sier lån og navngir {selskap}, som selskapet eier aksjer i. Et lån mellom de to er verken kjøp av aksjer eller utbytte. Ekorn fører det når {selskap} står i selskap.yaml: under laantakere når selskapet har lånt {selskap} penger, under laangivere når {selskap} har lånt selskapet penger. Legg det inn og kjør veiviseren på nytt. Uten det er «Noe annet» det riktige svaret, og året stopper.
+en: The text says loan and names {selskap}, which the company owns shares in. A loan between the two is neither a purchase of shares nor a dividend. Ekorn records it when {selskap} is listed in selskap.yaml: under laantakere when the company has lent {selskap} money, under laangivere when {selskap} has lent the company money. Add it and run the wizard again. Without that, "Something else" is the right answer, and the year stops.
+
+nb: et lån mellom selskapet og et selskap det eier aksjer i
+en: a loan between the company and a company it owns shares in
+
+nb: Teksten tyder på en senere betaling for aksjer selskapet har solgt før. Sto beløpet som til gode da salget ble ført, velg salgssum selskapet hadde til gode. Ble det først avtalt eller kjent etter at salget var ført (earn-out, tilleggsvederlag), er det mer salgssum for et salg som alt er ført, og det fører ikke Ekorn: velg «Noe annet», så stopper året, og en regnskapsfører må føre det.
+en: The text suggests a later payment for shares the company sold earlier. If the amount stood as owed to the company when the sale was recorded, choose sale price the company was owed. If it was first agreed or known after the sale was recorded (an earn-out or additional consideration), it is more sale price for a sale that is already recorded, and Ekorn does not record that: choose "Something else", the year stops, and an accountant must record it.
+
+nb: en senere betaling for aksjer som er solgt før
+en: a later payment for shares that were sold earlier

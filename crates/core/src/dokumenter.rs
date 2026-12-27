@@ -567,12 +567,16 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         }
     }
     let blandet = if fritatt > 0 && med_sjablon > 0 { format!("  # Utbytte fra eierposter på 20 til 90 %: tre prosent er skattepliktig. Resten av utbyttet fra datterselskap er helt fritatt.\n  utbytte_med_sjablon_fra_datterselskap: {}\n", k(med_sjablon)) } else { String::new() };
+    // Driftskostnader eieren har ført uten fradrag: skattemeldingen legger dem til igjen.
+    let uten_fradrag: i64 = g.sjekk.spor.iter().filter_map(|p| if let Hendelse::KostnadUtenFradrag { belop } = p.hendelse { Some(belop) } else { None }).sum();
+    let uten_fradrag = if uten_fradrag > 0 { format!("  # Driftskostnader som ikke gir fradrag (tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bøter, gaver). De er med i andre_driftskostnader, og legges til igjen i skattepliktig inntekt.\n  kostnader_uten_fradrag: {}\n", k(uten_fradrag)) } else { String::new() };
     let eierandel = andeler.iter().copied().filter(|a| *a >= 2000).max().or_else(|| andeler.iter().copied().max()).or_else(|| g.selskap.eierposter.iter().filter_map(|p| p.eierandel).max()).unwrap_or(10_000);
     ut += &format!(
-        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n{}  boersnotert: false\n  formuesverdi_aksjer: {}\n",
+        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n{}{}  boersnotert: false\n  formuesverdi_aksjer: {}\n",
         k(g.sjekk.aapning.fremfoert),
         k(eierandel),
         blandet,
+        uten_fradrag,
         formue
     );
     if megler {

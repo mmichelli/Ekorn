@@ -132,3 +132,40 @@ fn styrehonorar_til_en_annen_enn_eieren_kan_stoppe_aaret() {
     let f = flagg(g, &s, "kostnad");
     assert!(f.contains("lønn eller honorar"), "{f}");
 }
+
+/// Et lån mellom selskapet og et selskap det eier aksjer i, er verken kjøp av aksjer eller
+/// utbytte. Ekorn fører det når selskapet står som låntaker eller långiver i selskap.yaml,
+/// og sier det i stedet for å tyde teksten som aksjer eller utbytte.
+#[test]
+fn et_laan_til_eller_fra_en_eierpost_er_verken_kjoep_eller_utbytte() {
+    for (tekst, belop, galt_svar) in [
+        ("Lån til Fjordheim Teknologi AS", -100_000, "kostnad"),
+        ("Tilbakebetaling lån Fjordheim Teknologi AS", 40_000, "utbytte"),
+        ("Renter lån Fjordheim Teknologi AS", 4_000, "utbytte"),
+    ] {
+        let (g, s) = spoersmaal(tekst, belop);
+        let hjelp = s.hjelp.join(" ");
+        assert!(hjelp.contains("laantakere") && hjelp.contains("laangivere"), "{tekst}: {hjelp}");
+        assert!(!hjelp.contains("tyder på kjøp av aksjer") && !hjelp.contains("tyder på utbytte"), "{tekst}: {hjelp}");
+        let svar = s.valg.iter().find(|v| v.id.starts_with(galt_svar)).unwrap().id.clone();
+        let f = flagg(g, &s, &svar);
+        assert!(f.contains("et lån mellom selskapet og et selskap det eier aksjer i"), "{tekst}: {f}");
+    }
+    // Et kjøp av flere aksjer i selskapet er fortsatt et kjøp.
+    let (_, s) = spoersmaal("Kjøp aksjer Fjordheim Teknologi AS", -100_000);
+    assert!(s.hjelp.join(" ").contains("tyder på kjøp av aksjer"));
+}
+
+/// En betaling som kommer etter at salget er ført (earn-out, tilleggsvederlag, etteroppgjør),
+/// er ikke et nytt salg. Ekorn sier hva som kan føres, og hva som stopper året.
+#[test]
+fn en_senere_betaling_for_solgte_aksjer_er_ikke_et_nytt_salg() {
+    for tekst in ["Earn-out salg Gamma AS", "Tilleggsvederlag salg av aksjer Delta AS", "Etteroppgjør aksjesalg"] {
+        let (g, s) = spoersmaal(tekst, 50_000);
+        let hjelp = s.hjelp.join(" ");
+        assert!(hjelp.contains("senere betaling") && hjelp.contains("«Noe annet»"), "{tekst}: {hjelp}");
+        assert!(!hjelp.contains("Kostpris, salgssum og dato står i avtalen"), "{tekst}: {hjelp}");
+        let f = flagg(g, &s, "rente_inn");
+        assert!(f.contains("en senere betaling for aksjer som er solgt før"), "{tekst}: {f}");
+    }
+}

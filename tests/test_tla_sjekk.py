@@ -943,6 +943,56 @@ def test_utbytte_fra_begge_sider_av_90_prosent() -> None:
     assert (b["utbytte_fra_datterselskap"], b["skattepliktig_utbytte"], b["skattekostnad"]) == (110000000, 300000, 46200), b
 
 
+SELSKAP_UTEN_FRADRAG = """
+selskap:
+  navn: "Test Holding AS"
+  org_nummer: "999999999"
+  stiftelsesaar: 2020
+  aksjekapital: 30000
+aksjonaerer:
+  - navn: "Kari Eier"
+    antall_aksjer: 100
+aapningsbalanse:
+  bankinnskudd: 50000
+  annen_egenkapital: 40000
+eierposter:
+  - selskap: "Alfa AS"
+    org_nummer: "912345678"
+    eierandel_prosent: 100
+    kostpris: 20000
+"""
+
+
+def _uten_fradrag(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året med forsinkelsesgebyr og tvangsmulkt ført uten fradrag."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.uten-fradrag.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_UTEN_FRADRAG, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_kostnad_uten_fradrag() -> None:
+    k = t.klassifiser
+    h = k(-134000, "Andre driftskostnader uten fradrag", "Forsinkelsesgebyr Regnskapsregisteret", None)
+    assert (h["type"], h["belop"]) == ("kostnad_uten_fradrag", 134000), h
+    assert k(-90000, "Andre driftskostnader", "Gebyr nettbank", None)["type"] == "driftskostnad"
+    ut = _uten_fradrag()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Begge kostnadene står i resultatet, og bare bankgebyret på 900 kr er trukket fra i skatten.
+    assert (b["andre_driftskostnader"], b["kostnader_uten_fradrag"], b["skattepliktig_inntekt_foer_fradrag"], b["skattekostnad"]) == (
+        290800, 200800, 410000, 90200), b
+    assert ut["res"]["ub"][7791] == 200800 and ut["res"]["ub"][7790] == 90000, ut["res"]["ub"]
+    # Ført som en vanlig kostnad gir mulkten fradrag, og da stemmer ikke skatten i regnskapet.
+    rad = "| 2026-09-10 | Tvangsmulkt Skatteetaten | -668 | Andre driftskostnader uten fradrag |"
+    feil = _uten_fradrag([(rad, rad.replace(" uten fradrag", ""))])["avvik"]
+    assert any("Skattekostnad" in a for a in feil) and any("uten fradrag" in a for a in feil), feil
+
+
 def _overkurs(selskap: str = SELSKAP_OVERKURS, endringer: list[tuple[str, str]] = ()) -> dict:
     """Kjører sporsjekken på året der overkurs er betalt tilbake, mot selskap.yaml."""
     tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.overkurs.2026.md").read_text(encoding="utf-8")
@@ -1188,7 +1238,8 @@ def main() -> int:
                test_nedskrivning_som_ikke_stemmer_fanges,
                test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
                test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse,
-               test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent]
+               test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent,
+               test_kostnad_uten_fradrag]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

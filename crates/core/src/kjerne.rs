@@ -2123,6 +2123,10 @@ fn skriv_config_med(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     if let Some(oppgitt) = formuesverdi.filter(|f| *f > 0 && f.saturating_mul(10) < kostpris) {
         linjer.push(tr!("Merk: du oppga {oppgitt} i formuesverdi, mens aksjene kostet {kostpris}. Er det verdien per aksje? Skattemeldingen skal ha verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Er tallet feil, oppgi det på nytt: ekorn config {aar}", oppgitt = crate::regnskap::kr(oppgitt), kostpris = crate::regnskap::kr(kostpris), aar));
     }
+    // 0 er riktig når aksjeoppgaven viser 0, men er også det en skriver når en ikke vet.
+    if formuesverdi == Some(0) && !poster.is_empty() && kostpris > 0 {
+        linjer.push(tr!("Merk: du oppga 0 kr i formuesverdi, mens aksjene kostet {kostpris}. Det stemmer bare når aksjeoppgaven (RF-1088) fra Skatteetaten viser 0 kr per aksje, for eksempel fordi selskapet har mer gjeld enn eiendeler. Vet du ikke verdien ennå, la den stå åpen i stedet for å skrive 0. Er tallet feil, oppgi det på nytt: ekorn config {aar}", kostpris = crate::regnskap::kr(kostpris), aar));
+    }
     if formuesverdi.is_none() {
         linjer.push(tr!("Formuesverdien av aksjene mangler. Aksjonærregisteroppgaven trenger den ikke, og kan lages og sendes nå (fristen er 31. januar). Skattemeldingen kan ikke lages før du har oppgitt den: ekorn config {aar}", aar));
     }
