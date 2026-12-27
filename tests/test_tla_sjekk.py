@@ -993,6 +993,49 @@ def test_kostnad_uten_fradrag() -> None:
     assert any("Skattekostnad" in a for a in feil) and any("uten fradrag" in a for a in feil), feil
 
 
+SELSKAP_RENTE_AV_SKATT = SELSKAP_UTEN_FRADRAG.replace("annen_egenkapital: 40000", "annen_egenkapital: 35000\n  betalbar_skatt: 5000").replace(
+    "eierandel_prosent: 100", "eierandel_prosent: 10")
+
+
+def _rente_av_skatt(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der skatten for i fjor er betalt med rentetillegg."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.rente-av-skatt.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_RENTE_AV_SKATT, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_rente_av_skatt() -> None:
+    k = t.klassifiser
+    h = k(-5800, "Renter på skatt uten fradrag", "Skatteetaten restskatt 2025", None)
+    assert (h["type"], h["belop"]) == ("rente_av_skatt", 5800), h
+    assert k(-5800, "Rentekostnader", "Debetrenter", None)["type"] == "debetrente"
+    assert "betalbar_skatt: 5000" in SELSKAP_RENTE_AV_SKATT and "eierandel_prosent: 10\n" in SELSKAP_RENTE_AV_SKATT
+    ut = _rente_av_skatt()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Rentene står i resultatet, og bare bankgebyret på 900 kr er trukket fra i skatten.
+    assert (b["rentekostnader"], b["renter_paa_skatt"], b["skattepliktig_inntekt_foer_fradrag"], b["skattekostnad"], b["betalbar_skatt"]) == (
+        5800, 5800, 410000, 90200, 90200), b
+    assert ut["res"]["ub"][8155] == 5800 and ut["res"]["ub"][8150] == 0, ut["res"]["ub"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2026) == [], t.kontroller_saft(sti, 2026)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            konto = sti.read_text(encoding="utf-8").split("<AccountID>8155</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>finanskostnad</GroupingCategory>" in konto and "<GroupingCode>8150</GroupingCode>" in konto, konto
+    # Ført som en vanlig rentekostnad gir rentetillegget fradrag, og da stemmer ikke skatten i regnskapet.
+    rad = "| 2026-10-20 | Skatteetaten restskatt 2025 | -58 | Renter på skatt uten fradrag |"
+    feil = _rente_av_skatt([(rad, rad.replace("Renter på skatt uten fradrag", "Rentekostnader"))])["avvik"]
+    assert any("Skattekostnad" in a for a in feil) and any("Renter på skatt" in a for a in feil), feil
+
+
 SELSKAP_MOTREGNING = """
 selskap:
   navn: "Eksempel Holding AS"
@@ -1419,7 +1462,8 @@ def main() -> int:
                test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent,
                test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap,
                test_laan_fra_selskap_som_er_blitt_kortsiktig,
-               test_renter_til_selskap_i_samme_konsern, test_rentebegrensning_er_ikke_bokfoering]
+               test_renter_til_selskap_i_samme_konsern, test_rentebegrensning_er_ikke_bokfoering,
+               test_rente_av_skatt]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

@@ -56,6 +56,7 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*   2250 Lån fra aksjonær              8071 Utbytte, eierpost under 20 %
 \*   2290 Andre langsiktige lån (lån fra selskap)
 \*   8078 Gevinst ved salg av aksjer    8150 Rentekostnad
+\*   8155 Renter på skatt, uten fradrag (rentetillegg på restskatt)
 \*   8178 Tap ved salg av aksjer        8300 Skattekostnad
 \*   8920 Avsatt utbytte (disponering)  8960 Overført annen egenkapital
 \*   1810 Markedsbaserte aksjer, til    1930 Innskudd på konto hos megler
@@ -81,7 +82,7 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*        tilleggsskatt, bøter og gaver)
 Kontoer == {1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250,
             2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8130, 8150,
-            8178,
+            8155, 8178,
             8300, 8320, 8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
@@ -98,13 +99,14 @@ Resultatkontoer == {k \in Kontoer : k >= 3000}
 RenteTerskel == 5000000
 
 NullRes == [drift |-> 0, utenFradrag |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
-            fin |-> 0, renteKonsern |-> 0, rente |-> 0, renteTilKonsern |-> 0, gevinst |-> 0, tap |-> 0,
+            fin |-> 0, renteKonsern |-> 0, rente |-> 0, renteAvSkatt |-> 0, renteTilKonsern |-> 0,
+            gevinst |-> 0, tap |-> 0,
             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
             nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0, utsatt |-> 0,
             forhoyet |-> 0, tilbakebetalt |-> 0]
 
 NullFjor == [drift |-> 0, utenFradrag |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonsern |-> 0,
-             rente |-> 0, renteTilKonsern |-> 0,
+             rente |-> 0, renteAvSkatt |-> 0, renteTilKonsern |-> 0,
              gevinst |-> 0, tap |-> 0, nedskrevet |-> 0, reversert |-> 0,
              sklUtbytte |-> 0, sklInntekt |-> 0,
              anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, kildeskatt |-> 0,
@@ -165,7 +167,7 @@ Eiendeler ==
 ResultatHittil ==
     res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.renteKonsern
     + res.gevinst + res.reversert - res.tap - res.nedskrevet - res.drift - res.utenFradrag
-    - res.rente - res.renteTilKonsern
+    - res.rente - res.renteAvSkatt - res.renteTilKonsern
 
 \* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
 \* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt og en nedgang i
@@ -187,6 +189,15 @@ Driftskost(u) == res.drift + res.utenFradrag + u
 \* inntekt (skatteloven § 6-1 første ledd).
 FradragDrift(u) == HeleKroner(Driftskost(u)) - HeleKroner(res.utenFradrag)
 
+\* Rentekostnadene i resultatet: med og uten fradrag.
+Rentekost == res.rente + res.renteAvSkatt
+
+\* Rentekostnadene som gir fradrag, i hele kroner slik skattemeldingen regner:
+\* linja i resultatet, og så tillegget for rentene på skatt. Det gis ikke fradrag
+\* for rentetillegg på restskatt eller for renter når skatten er økt ved en
+\* endring (skatteloven § 6-40 femte ledd bokstav b og c).
+FradragRente == HeleKroner(Rentekost) - HeleKroner(res.renteAvSkatt)
+
 \* Skatten regnes av postene i hele kroner, hver post rundet for seg, som i
 \* skattemeldingen. Da gir bøkene og skattemeldingen samme skatt.
 \* Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere.
@@ -199,7 +210,7 @@ SklUtbytte ==
 \* skatteloven § 2-38).
 SklInntekt(u) ==
     SklUtbytte + HeleKroner(res.fin) + HeleKroner(res.renteKonsern)
-    - FradragDrift(u) - HeleKroner(res.rente) - HeleKroner(res.renteTilKonsern)
+    - FradragDrift(u) - FradragRente - HeleKroner(res.renteTilKonsern)
 
 \* Fremført underskudd slik skattemeldingen har det: uten øre.
 FremfoertKroner == RundNed(fremfoert, 1)
@@ -300,6 +311,8 @@ Bilag(h) ==
             <<(7790 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "kostnad_uten_fradrag" ->
             <<(7791 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "rente_av_skatt" ->
+            <<(8155 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "kjop" ->
             <<(Aksjekonto(h) :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "salg" ->
@@ -598,6 +611,16 @@ KostnadUtenFradrag(h) ==
     /\ h.belop > 0
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
     /\ res' = [res EXCEPT !.utenFradrag = @ + h.belop]
+    /\ Uendret
+
+\* Renter Skatteetaten har lagt på skatten: rentetillegg på restskatt, eller renter
+\* når skatten er økt ved en endring. Rentekostnad i regnskapet, uten fradrag i
+\* skattepliktig inntekt (skatteloven § 6-40 femte ledd bokstav b og c).
+RenteAvSkatt(h) ==
+    /\ h.type = "rente_av_skatt"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
+    /\ res' = [res EXCEPT !.renteAvSkatt = @ + h.belop]
     /\ Uendret
 
 \* Kjøp av eierpost til kostpris. h.kategori: datterselskap, tilknyttet selskap
@@ -1024,7 +1047,8 @@ Aarsslutt(h) ==
                        utbDatter |-> res.utbFritatt + res.utbDatterSjablon,
                        utbAndre |-> res.utbAndre,
                        fin |-> res.fin, renteKonsern |-> res.renteKonsern,
-                       rente |-> res.rente, renteTilKonsern |-> res.renteTilKonsern,
+                       rente |-> Rentekost, renteAvSkatt |-> res.renteAvSkatt,
+                       renteTilKonsern |-> res.renteTilKonsern,
                        gevinst |-> res.gevinst, tap |-> res.tap,
                        nedskrevet |-> res.nedskrevet, reversert |-> res.reversert,
                        sklUtbytte |-> SklUtbytte, sklInntekt |-> SklInntekt(u),
@@ -1059,6 +1083,7 @@ Modell(h) ==
     \/ Debetrente(h)
     \/ Driftskostnad(h)
     \/ KostnadUtenFradrag(h)
+    \/ RenteAvSkatt(h)
     \/ Kjop(h)
     \/ Salg(h)
     \/ SalgPaaKreditt(h)
@@ -1154,6 +1179,7 @@ HovedbokStemmer ==
     /\ -saldo[8050] = res.fin
     /\ -saldo[8030] = res.renteKonsern
     /\ saldo[8150] = res.rente
+    /\ saldo[8155] = res.renteAvSkatt
     /\ saldo[8130] = res.renteTilKonsern
     /\ -saldo[8078] = res.gevinst
     /\ saldo[8178] = res.tap
@@ -1174,6 +1200,8 @@ AvsluttetAarErDisponert ==
         /\ ub[8920] = fjor.avsetning
         /\ ub[7790] + ub[7791] = fjor.drift
         /\ ub[7791] = fjor.utenFradrag
+        /\ ub[8150] + ub[8155] = fjor.rente
+        /\ ub[8155] = fjor.renteAvSkatt
 
 \* I et avsluttet år er utsatt skattefordel aldri større enn 22 % av underskuddet
 \* som står til fremføring: skatten selskapet kan spare på det.
@@ -1250,6 +1278,20 @@ UtsattSkattErSkattekostnad ==
 UtenFradragGirIkkeFradrag ==
     [][res'.utenFradrag > res.utenFradrag =>
          LET d == res'.utenFradrag - res.utenFradrag
+         IN  /\ bal'.bank = bal.bank - d
+             /\ bal'.skatt = bal.skatt
+             /\ fremfoert' = fremfoert
+             /\ ResultatHittil' = ResultatHittil - d
+             /\ SklInntekt(0)' - SklInntekt(0) \in (-Krone)..Krone]_vars
+
+\* Renter på skatt går ut av banken og inn i resultatet med hele beløpet, og rører
+\* verken betalbar skatt eller underskuddet til fremføring: de gjør ikke opp
+\* skattegjelden, og de gir ikke fradrag. Skattepliktig inntekt regnes av linja i
+\* hele kroner minus tillegget i hele kroner, så den kan flytte seg med avrundingen
+\* av de to, og ikke mer.
+RenteAvSkattGirIkkeFradrag ==
+    [][res'.renteAvSkatt > res.renteAvSkatt =>
+         LET d == res'.renteAvSkatt - res.renteAvSkatt
          IN  /\ bal'.bank = bal.bank - d
              /\ bal'.skatt = bal.skatt
              /\ fremfoert' = fremfoert

@@ -80,6 +80,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     8115: ("Nedskrivning av finansielle eiendeler", "finanskostnad", "8115"),
     8130: ("Rentekostnad til foretak i samme konsern", "finanskostnad", "8130"),
     8150: ("Rentekostnader", "finanskostnad", "8150"),
+    8155: ("Rentekostnader på skatt uten fradrag", "finanskostnad", "8150"),
     8178: ("Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     8300: ("Skattekostnad", "skattekostnad", "8300"),
     8320: ("Endring i utsatt skattefordel", "skattekostnad", "8321"),
@@ -98,7 +99,7 @@ AARSSLUTT_TEKST = [
 # Hendelsene som er en linje i bankeksporten. Resten føres i årsoppgjøret.
 BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
                  "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad",
-                 "kostnad_uten_fradrag", "kjop",
+                 "kostnad_uten_fradrag", "rente_av_skatt", "kjop",
                  "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
                  "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
@@ -762,6 +763,8 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return krev(False, "leverandor_betalt")
     if "betalbar skatt" in k:
         return krev(False, "skatt_betalt")
+    if "renter på skatt" in k:
+        return krev(False, "rente_av_skatt")
     if "eierpost" in k or "aksjer" in k:
         slag = "datter" if "datter" in k else "tilknyttet" if "tilknyttet" in k else "andre"
         if not inn:
@@ -1027,6 +1030,7 @@ def rapportert(r: dict) -> dict[str, int]:
     ut["skatt_ikke_krevd"] = skatt_ikke_krevd(r)
     ut["kildeskatt"] = kildeskatt(r)
     ut["kostnader_uten_fradrag"] = tall(s, 1, "driftskostnader uten fradrag")
+    ut["renter_paa_skatt"] = tall(s, 1, "renter på skatt uten fradrag")
     ut["endring_utsatt_skatt"] = endring_utsatt(r)
     mot = tall(u, 1, "utbetalt i året mot den avsetningen")
     vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
@@ -1642,6 +1646,7 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "skatt_ikke_krevd": "Avsatt skatt for fjoråret som ikke kreves inn",
            "kildeskatt": "Kildeskatt på utbytte fra utlandet",
            "kostnader_uten_fradrag": "Driftskostnader uten fradrag",
+           "renter_paa_skatt": "Renter på skatt uten fradrag",
            "endring_utsatt_skatt": "Endring i utsatt skattefordel",
            "utbytte_vedtatt_i_aaret": "Utbytte vedtatt i året (sum)",
            "utbytte_vedtatt_ubetalt": "Utbytte vedtatt i året, ikke betalt per 31.12",
