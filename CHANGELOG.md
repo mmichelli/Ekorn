@@ -392,6 +392,15 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Alt Ekorn skriver til Regnskapsregisteret kontrolleres nå i testene mot skjemaet tjenesten selv
   oppgir (`skjema/aarsregnskap/`): hvert felt, rekkefølgen og feltnumrene.
 
+### Ubetalte regninger
+
+- **En regning fra i fjor kan betales med mer enn det som sto ubetalt.** Avsetningen for et
+  honorar er ofte et anslag, og fakturaen kommer på et annet beløp. Før var betalingen sperret
+  som betaling av regningen, og det nærmeste svaret førte hele beløpet som en ny kostnad, så
+  kostnaden ble ført to ganger og gjelden ble stående. Nå har spørsmålet et svar for regningen
+  som ble større: det som sto ubetalt gjør opp leverandørgjelden, og resten er en kostnad i år.
+  Svaret som er sperret, viser dit.
+
 ### Kostnader uten fradrag
 
 - **Ny hendelse i bokføringsmodellen: en kostnad som ikke gir fradrag i skatten.** Tvangsmulkt,

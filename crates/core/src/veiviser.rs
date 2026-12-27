@@ -1384,9 +1384,11 @@ impl Regler<'_> {
         Ok(Hendelse::Kapitalforhoyelse { belop, overkurs: overkurs_av(foer + belop) - overkurs_av(foer) })
     }
 
-    /// `skyldig_skatt` er betalbar skatt i balansen før linja.
-    fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>, skyldig_skatt: i64) -> Result<Vec<Hendelse>, String> {
+    /// `foer` er balansen før linja: betalbar skatt og leverandørgjeld avgjør hvor mye av en
+    /// betaling som gjør opp gjelden.
+    fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>, foer: &crate::modell::Balanse) -> Result<Vec<Hendelse>, String> {
         use Hendelse::*;
+        let (skyldig_skatt, skyldig_lev) = (foer.skatt, foer.lev);
         let belop = l.belop.abs();
         let kategori = || {
             let valgt = match svar.and_then(|s| s.felt.get("slag")).map(String::as_str) {
@@ -1493,6 +1495,8 @@ impl Regler<'_> {
             }
             "forsinkelsesrente" => vec![Debetrente { belop }],
             "leverandor" => vec![LeverandorBetalt { belop }],
+            // Regningen ble større enn det som sto ubetalt: resten er en kostnad i år.
+            "leverandor_mer" if skyldig_lev > 0 && belop > skyldig_lev => vec![LeverandorBetalt { belop: skyldig_lev }, Driftskostnad { belop: belop - skyldig_lev }],
             "kjop" => vec![Kjop { belop, kategori: kategori()? }],
             "avsetning" => vec![UtbetalingAvsetning { belop }],
             "nedbetaling" => vec![NedbetalingLaan { belop }],
@@ -1548,7 +1552,7 @@ impl Regler<'_> {
             "salg" | "kjop" | "delt" | "delt_vedtatt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
             _ => {}
         }
-        let hendelser = if valgt == "vedtatt" { vec![Hendelse::UtbytteVedtatt { belop }] } else { self.hendelser(l, valgt, None, tilstand.bal.skatt).ok()? };
+        let hendelser = if valgt == "vedtatt" { vec![Hendelse::UtbytteVedtatt { belop }] } else { self.hendelser(l, valgt, None, &tilstand.bal).ok()? };
         if tilstand.utfoer(&hendelser[0]).is_some() {
             return None;
         }
@@ -1593,7 +1597,7 @@ impl Regler<'_> {
                 deler.join(" ")
             }
             "skatt" => tr!("Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.", skatt = kr(b.skatt), belop),
-            "leverandor" => tr!("Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.", lev = kr(b.lev), belop),
+            "leverandor" => tr!("Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.", lev = kr(b.lev), belop),
             _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører."),
         })
     }
@@ -1820,6 +1824,13 @@ impl Regler<'_> {
                 alle.push(valg("rente_skatt", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg)"), &tr!("Føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.")));
                 alle.push(valg("forsinkelsesrente", &tr!("Forsinkelsesrenter til Skatteetaten (skatten ble betalt etter forfall)"), &tr!("Føres som «rentekostnader», og gir fradrag i skatten.")));
                 alle.push(valg("leverandor", &tr!("Betaling av en regning som sto ubetalt 31.12 i fjor"), &tr!("Gjør opp «leverandørgjeld». Kostnaden ble ført i fjor.")));
+                if b.lev > 0 && belop > b.lev {
+                    alle.push(valg(
+                        "leverandor_mer",
+                        &tr!("Betaling av en regning fra i fjor, som ble større enn det som sto ubetalt"),
+                        &tr!("{lev} gjør opp «leverandørgjeld». Resten, {rest}, er en kostnad i år.", lev = kr(b.lev), rest = kr(belop - b.lev)),
+                    ));
+                }
                 let mut kjop = valg("kjop", &tr!("Kjøp av aksjer i et annet selskap"), &tr!("Føres i balansen til kostpris. Det er ikke en kostnad."));
                 kjop.felt = vec![aksjeslag()];
                 alle.push(kjop);
@@ -2498,7 +2509,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let foert = match valgt.as_str() {
             "aksjeinnskudd" => regler.aksjeinnskudd(l, aksjeinnskudd).map(|h| vec![h]),
             "overkurs_tilbake" => regler.overkurs_tilbake(l, tilstand.res.tilbakebetalt).map(|h| vec![h]),
-            _ => regler.hendelser(l, &valgt, svar.as_ref(), tilstand.bal.skatt),
+            _ => regler.hendelser(l, &valgt, svar.as_ref(), &tilstand.bal),
         };
         let hendelser = match foert {
             Ok(h) => h,
