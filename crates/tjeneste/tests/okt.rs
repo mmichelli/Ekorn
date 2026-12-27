@@ -217,7 +217,10 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let s = o.ok(json!({"cmd": "filer", "aar": 2025}));
     let kort = &s["state"]["oversikt"]["aar"][0];
     assert_eq!(kort["aar"], 2025);
-    assert_eq!(kort["melding"]["feil"], false, "{kort}");
+    // Svaret står på raden med knappen, og ikke en gang til på kortet.
+    let klar = kort["rader"].as_array().unwrap().iter().find(|r| r["id"] == "klar").unwrap();
+    assert_eq!(klar["melding"]["feil"], false, "{kort}");
+    assert_eq!(kort["melding"], Value::Null);
 
     // «Send inn»: uten Maskinporten kan ingenting sendes.
     let s = o.ok(json!({"cmd": "vis", "skjerm": "send", "aar": 2025}));
@@ -375,6 +378,11 @@ fn assistentens_svar_noekler_og_nye_steder_for_kopiene_krever_eierens_bekreftels
     assert!(!rot.join("mottakere.txt.sig").exists(), "ikke godkjent uten avtrykket");
     o.ok(Okt::svar(d, "godkjenn"));
     assert!(rot.join("mottakere.txt.sig").exists());
+
+    // Et sted tas ikke ut av lista med ett trykk.
+    let d = o.ok(json!({"cmd": "lager_fjern", "navn": "kopier"}));
+    let d = &d["result"]["dialog"];
+    assert_eq!((d["cmd"].clone(), d["skrives"].clone(), d["args"]["navn"].clone()), (json!("lager_fjern"), json!("fjern"), json!("kopier")), "{d}");
 }
 
 #[test]

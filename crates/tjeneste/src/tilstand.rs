@@ -10,7 +10,7 @@ use ekorn_core::sending::{oppsett as mp, Miljo};
 use ekorn_core::utseende::{Utseende, HANDLINGER, TEKSTER};
 use ekorn_core::vindu::innsending::{self as inn, Hva, Klar, Oppsett, Status, ALLE};
 use ekorn_core::vindu::markdown::{self, Bit};
-use ekorn_core::vindu::tekst::{kort_sti, uten_fnr, uten_kommandoer};
+use ekorn_core::vindu::tekst::{kort_sti, uten_fnr, uten_kommandoer, vist};
 use ekorn_core::vindu::veiviser::{self as vv, Angre, Innhold};
 use ekorn_core::vindu::{aarskort, kommandoer, oversikt, regnskapsforer, sider, t, tf};
 use ekorn_core::{i_dag, laas};
@@ -19,7 +19,7 @@ use serde_json::{json, Map, Value};
 use crate::App;
 
 fn melding(m: &Option<(String, bool)>) -> Value {
-    m.as_ref().map_or(Value::Null, |(tekst, feil)| json!({"tekst": tekst, "feil": feil}))
+    m.as_ref().map_or(Value::Null, |(tekst, feil)| json!({"tekst": vist(tekst), "feil": feil}))
 }
 
 /// Markdown som linjer av biter med stiler, så vinduet ikke må tolke Markdown selv.
@@ -112,6 +112,7 @@ impl App {
             "kalender": s.kalender, "kalender_hjelp": s.kalender_hjelp,
             "laaste_tittel": s.laaste_tittel, "kontroller_laaste": s.kontroller_laaste, "laasmelding": melding(&self.laasmelding),
             "mappe": s.mappe, "bytt_selskap": s.bytt_selskap, "bytt_selskap_hjelp": s.bytt_selskap_hjelp,
+            "rett_selskap": s.rett_selskap.as_ref().map(|(knapp, hjelp, fil)| json!({"knapp": knapp, "hjelp": hjelp, "path": fil.display().to_string()})),
         })
     }
 
@@ -135,12 +136,18 @@ impl App {
     fn aarskort(&self, rot: &Path, a: &Aar, tast: bool) -> Value {
         let u = &self.u;
         let (merke, klasse) = aarskort::merke(a, u);
-        let rader: Vec<Value> = aarskort::rader(rot, a, u, i_dag())
+        let rader = aarskort::rader(rot, a, u, i_dag());
+        // Svaret på det siste steget står på raden med knappen, eller under lista når den er borte.
+        let svar = self.meldinger.get(&a.aar);
+        let rad = svar.and_then(|(hva, ..)| aarskort::meldingsrad(hva, &rader));
+        let svar = svar.map(|(_, tekst, feil)| (tekst.clone(), *feil));
+        let rader: Vec<Value> = rader
             .iter()
             .map(|r| {
                 json!({
                     "id": r.id, "tittel": r.tittel, "tegn": r.tegn.navn(), "merke": r.tegn.merke(), "tegn_hjelp": r.tegn_hjelp,
                     "neste": r.neste, "under": r.under, "under_dempet": r.under_dempet, "merknader": r.merknader,
+                    "melding": melding(&svar.clone().filter(|_| rad == Some(r.id))),
                     "knapper": r.knapper.iter().map(|k| json!({"id": k.id, "navn": k.navn, "hjelp": k.hjelp, "framhevet": k.framhevet})).collect::<Vec<_>>(),
                 })
             })
@@ -165,7 +172,7 @@ impl App {
             "aar": a.aar, "foert": a.foert, "laast": a.laast, "sikret": a.sikret,
             "merke": {"tekst": merke, "klasse": klasse},
             "rader": rader, "tast": tast,
-            "melding": melding(&self.meldinger.get(&a.aar).cloned()),
+            "melding": melding(&svar.filter(|_| rad.is_none())),
             "sikring": sikring, "regnskapsforer": rf,
         })
     }
@@ -179,7 +186,7 @@ impl App {
                 json!({"slag": "megler", "tittel": tittel, "tekst": tekst, "lokalt": lokalt, "knapp": knapp, "dialog": dialog, "filter": filter, "ta_tilbake": ta_tilbake.as_ref().map(angre)})
             }
             Innhold::KanIkkeStarte { tittel, feil } => json!({"slag": "kan_ikke_starte", "tittel": tittel, "feil": feil}),
-            Innhold::Utenfor { tittel, grunn, ta_tilbake } => json!({"slag": "utenfor", "tittel": tittel, "grunn": grunn, "ta_tilbake": ta_tilbake.as_ref().map(angre)}),
+            Innhold::Utenfor { tittel, grunn, gjennomgang: (knapp, hjelp), ta_tilbake } => json!({"slag": "utenfor", "tittel": tittel, "grunn": grunn, "gjennomgang": {"knapp": knapp, "hjelp": hjelp}, "ta_tilbake": ta_tilbake.as_ref().map(angre)}),
             Innhold::Spoersmaal(q) => json!({
                 "slag": "spoersmaal", "id": q.id, "tittel": q.tittel, "tekst": q.tekst, "hjelp": q.hjelp, "lov": q.lov, "feil": q.feil,
                 "valg": q.valg.iter().map(|v| json!({

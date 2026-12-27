@@ -672,3 +672,16 @@ fn nedskrevet_fra_foer_paa_to_eierposter_i_samme_selskap_foeres_ikke() {
     let feil = v::kjor(&g).expect_err("året føres ikke");
     assert!(feil.contains("Fjordheim Teknologi AS") && feil.contains("flere eierposter") && feil.contains("regnskapsfører"), "{feil}");
 }
+
+#[test]
+fn en_verdi_som_ligner_verdien_av_en_aksje_blir_nevnt() {
+    let kjoer = |verdi: &str| kjor(&mut grunnlag(2026, SELSKAP, BANK_2026, None), &med(SVAR_2026, "verdifall", "verdi", &[("post0", verdi)]), &[]);
+    let vv = kjoer("200");
+    assert!(vv.merknader.iter().any(|m| m.contains("verdien per aksje") && m.contains("Fjordheim")), "{:?}", vv.merknader);
+    assert!(!ferdig(&vv).contains("verdien per aksje"), "et spørsmål til eieren står ikke i regnskapet");
+    // 0 er verdien når aksjene er verdiløse, og en tidel eller mer er et vanlig fall.
+    for verdi in ["0", "5000", "20000"] {
+        let vv = kjoer(verdi);
+        assert!(!vv.merknader.iter().any(|m| m.contains("verdien per aksje")), "{verdi}: {:?}", vv.merknader);
+    }
+}

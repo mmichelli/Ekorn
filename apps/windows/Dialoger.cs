@@ -63,7 +63,10 @@ public sealed partial class MainWindow
             {
                 var box = new TextBox { PlaceholderText = d.S("felt"), Header = d.S("felt") };
                 var dialog = NewDialog(d.S("tittel"), Ui.Stack(14, Ui.Para(d.S("tekst")), box), d.S("knapp"), d.S("avbryt"));
-                box.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; dialog.Hide(); Reply(box.Text); } };
+                dialog.IsPrimaryButtonEnabled = false;
+                dialog.Opened += (_, _) => box.Focus(FocusState.Programmatic);
+                box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = box.Text.Trim().Length > 0;
+                box.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter && dialog.IsPrimaryButtonEnabled) { e.Handled = true; dialog.Hide(); Reply(box.Text); } };
                 if (await ShowAsync(dialog) == ContentDialogResult.Primary) Reply(box.Text);
                 void Reply(string text) => Run(d.S("cmd"), Args(("aar", year), (d.S("svarfelt"), text.Trim())));
                 break;

@@ -61,14 +61,6 @@ fn stedbekreftelse(hvor: &str) -> steg::Bekreft {
     steg::Bekreft::ny(tr!("Legge til et sted for kopiene?"), tr!("De krypterte kopiene av regnskapet sendes også hit: {hvor}. Legg det bare til hvis du selv har valgt stedet.", hvor), tr!("legg til"), tr!("Legg til"))
 }
 
-/// Før lista over hvem som kan lese kopiene godkjennes: hver nøkkel, og at eieren kjenner dem.
-fn mottakerbekreftelse(rot: &Path, oppsett: &ekorn_core::lager::Oppsett) -> steg::Bekreft {
-    let avtrykk = ekorn_core::mottakere::avtrykk(rot);
-    let nokler = ekorn_core::mottakere::beskriv(rot, oppsett).join("; ");
-    let b = steg::Bekreft::ny(tr!("Godkjenne hvem som kan lese kopiene?"), tr!("Nye kopier av regnskapet kan leses med disse nøklene: {nokler}. Godkjenn bare hvis du kjenner hver av dem.", nokler), tr!("godkjenn"), tr!("Godkjenn lista"));
-    steg::Bekreft { avtrykk, ..b }
-}
-
 /// Før en liste fra et lagringssted tas i bruk på en ny maskin: selskapet, datoen og årene.
 fn listebekreftelse([tittel, tekst, knapp]: [String; 3]) -> steg::Bekreft {
     steg::Bekreft::ny(tittel, tekst, tr!("bruk"), knapp)
@@ -144,8 +136,8 @@ impl App {
             r = r.map(|t| format!("{t}\n{merk}")).map_err(|t| format!("{t}\n{merk}"));
         }
         self.meldinger.insert(aar, match &r {
-            Ok(t) => (t.clone(), false),
-            Err(t) => (t.clone(), true),
+            Ok(t) => (hva.into(), t.clone(), false),
+            Err(t) => (hva.into(), t.clone(), true),
         });
         tekst(r)
     }
@@ -264,6 +256,7 @@ impl App {
                     "poster_tittel": tk.poster_tittel, "poster_beskrivelse": tk.poster_beskrivelse, "postfelt": vs::postfelt().iter().map(felt).collect::<Vec<_>>(),
                     "post_titler": (1..=20).map(vs::post_tittel).collect::<Vec<_>>(),
                     "ny_post": tk.ny_post, "lagre": tk.lagre, "avbryt": tk.avbryt, "bare_malen": tk.bare_malen,
+                    "forkast_tittel": tk.forkast_tittel, "forkast": tk.forkast, "fortsett": tk.fortsett,
                     "lagret": lagret_json(&rot),
                     "balanse": balanse_json(&vs::lagret(&rot).unwrap_or_default())})
             }
@@ -852,11 +845,14 @@ impl App {
                 Ok(Value::Null)
             }
             "lager_fjern" => {
+                if let Some(d) = krev(&self.u, r, "bekreft", &vl::fjernbekreftelse(&r.navn), "lager_fjern", json!({"navn": r.navn})) {
+                    return Ok(d);
+                }
                 let res = vl::fjern(&rot, &oppsett, &r.navn, &idag);
                 vis(self, res)
             }
             "lager_godkjenn" => {
-                if let Some(d) = krev(&self.u, r, "bekreft", &mottakerbekreftelse(&rot, &oppsett), "lager_godkjenn", json!({})) {
+                if let Some(d) = krev(&self.u, r, "bekreft", &vl::mottakerbekreftelse(&rot, &oppsett), "lager_godkjenn", json!({})) {
                     return Ok(d);
                 }
                 let res = vl::godkjenn_mottakere(&rot, &oppsett, &r.avtrykk);

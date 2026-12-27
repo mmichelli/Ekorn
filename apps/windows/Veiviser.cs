@@ -16,6 +16,7 @@ public sealed partial class MainWindow
     private string shownQuestion = "";
     private double shownDone;
     private string justPicked = "";
+    private string justRefused = "";   // the question whose answer was just turned down
     private bool byPointer, undoing;
 
     private UIElement Veiviser()
@@ -52,14 +53,16 @@ public sealed partial class MainWindow
                 page.Children.Add(Ui.Card(file));
                 break;
             case "utenfor":
-                var out_ = Ui.Stack(12, Ui.H3(c.S("tittel")), Ui.Para(c.S("grunn")));
+                // The way on is the accountant, with what Ekorn has worked out so far.
+                var out_ = Ui.Stack(12, Ui.H3(c.S("tittel")), Ui.Para(c.S("grunn")),
+                    Ui.Button(c?["gjennomgang"].S("knapp") ?? "", () => Show("gjennomgang", Year), accent: true, help: c?["gjennomgang"].S("hjelp")));
                 if (c?["ta_tilbake"] is { } back) out_.Children.Add(Undo(back));
                 page.Children.Add(Ui.Card(out_));
                 break;
             case "spoersmaal":
                 // The next question comes from the right, and one that is undone comes back from the left.
-                var question = Question(c!);
                 var name = $"{Year}/{c.S("id")}";
+                var question = Question(c!, shownQuestion != name);
                 if (shownQuestion.Length > 0 && shownQuestion != name) Motion.SlideIn(question, undoing ? -40 : 40);
                 shownQuestion = name;
                 page.Children.Add(question);
@@ -90,7 +93,19 @@ public sealed partial class MainWindow
         return Ui.Button(a.S("knapp"), () => Run("veiviser_angre", Args(("aar", Year), ("svar", svar))), accent: accent, help: a.S("hjelp"));
     }
 
-    private FrameworkElement Question(JsonNode q)
+    /// Puts the keyboard on an answer without moving the page.
+    private static void FocusQuietly(RadioButton radio)
+    {
+        var still = true;
+        radio.BringIntoViewRequested += (_, e) => e.Handled = still;
+        radio.Loaded += (_, _) => radio.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            radio.Focus(FocusState.Programmatic);
+            still = false;
+        });
+    }
+
+    private FrameworkElement Question(JsonNode q, bool fresh)
     {
         var id = q.S("id");
         var s = Ui.Stack(14);
@@ -99,7 +114,7 @@ public sealed partial class MainWindow
         foreach (var h in q.Strings("hjelp")) s.Children.Add(Ui.Para(h, "EkornDim"));
         if (q.Maybe("lov") is { } law) s.Children.Add(Ui.Small(law));
         if (q.Maybe("feil") is { } fault) s.Children.Add(Ui.Bar(fault, InfoBarSeverity.Error));
-        if (answerError.TryGetValue(id, out var why)) s.Children.Add(Ui.Bar(why, InfoBarSeverity.Error));
+        answerError.TryGetValue(id, out var why);
 
         var choices = Ui.Stack(10);
         chosen.TryGetValue(id, out var picked);
@@ -116,9 +131,12 @@ public sealed partial class MainWindow
             void Pick()
             {
                 if (chosen.TryGetValue(id, out var now) && now == vid) return;
+                answerError.Remove(id);
                 chosen[id] = vid; justPicked = vid; local++; Render();
             }
             radio.Checked += (_, _) => Pick();
+            // The keyboard stands on the first answer of a new question, and stays on the one just picked.
+            if (radio.IsEnabled && (fresh || justPicked == vid && !byPointer)) { FocusQuietly(radio); fresh = false; }
             var box = Ui.Stack(10, radio);
             if (picked == vid)
             {
@@ -127,6 +145,18 @@ public sealed partial class MainWindow
                 foreach (var f in v.A("felt")) fields.Children.Add(Field(id, vid, f));
                 if (fields.Children.Count > 0) box.Children.Add(fields);
                 if (fields.Children.Count > 0 && justPicked == vid) Unfold(fields);
+                // Why the answer could not be used, where it is put right.
+                if (why is not null)
+                {
+                    var bar = Ui.Bar(why, InfoBarSeverity.Error);
+                    bar.Margin = new Thickness(30, 0, 0, 0);
+                    box.Children.Add(bar);
+                    if (justRefused == id) bar.Loaded += (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                    {
+                        FirstBox(fields)?.Focus(FocusState.Programmatic);
+                        bar.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = !Motion.Still });
+                    });
+                }
             }
             var card = Ui.Card(box, 14);
             if (picked == vid) card.Style = Ui.St("EkornCardChosen");
@@ -138,7 +168,7 @@ public sealed partial class MainWindow
             }
             choices.Children.Add(card);
         }
-        justPicked = ""; byPointer = false;
+        justPicked = ""; justRefused = ""; byPointer = false;
         s.Children.Add(choices);
 
         var answer = Ui.Button(q.S("svar"), Answer, accent: true, help: q.S("svar_hjelp"), key: KeyOf("svar"));
@@ -181,12 +211,14 @@ public sealed partial class MainWindow
         fields.Loaded += (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             fields.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = !Motion.Still });
-            if (focus) fields.Children.OfType<StackPanel>().SelectMany(f => f.Children).OfType<TextBox>().FirstOrDefault()?.Focus(FocusState.Programmatic);
+            if (focus) FirstBox(fields)?.Focus(FocusState.Programmatic);
         });
     }
 
+    private static TextBox? FirstBox(StackPanel fields) => fields.Children.OfType<StackPanel>().SelectMany(f => f.Children).OfType<TextBox>().FirstOrDefault();
+
     /// Sends the answer to the question on screen.  An answer that cannot be used is not saved,
-    /// and the form stays as it was with the reason over it.
+    /// and the form stays as it was with the reason on the answer chosen.
     private void Answer()
     {
         var q = Side?["innhold"];
@@ -202,7 +234,7 @@ public sealed partial class MainWindow
         {
             // The state has already drawn the next question: drawing it again would cut its motion short.
             if (r.B("ok")) { if (answerError.Remove(id)) local++; }
-            else { answerError[id] = r.S("error"); local++; }
+            else { answerError[id] = r.S("error"); justRefused = id; local++; }
             Render();
         });
     }

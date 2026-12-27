@@ -703,8 +703,8 @@ en: (u = back, q = quit)
 nb: «{svar}» er ikke et av alternativene.
 en: "{svar}" is not one of the options.
 
-nb: Svaret kunne ikke brukes: {grunn} Ingenting er lagret.
-en: The answer could not be used: {grunn} Nothing was saved.
+nb: Svaret kunne ikke brukes: {grunn}
+en: The answer could not be used: {grunn}
 
 nb: Svar på «{tittel}»: {valg}{verdier}
 en: Answer to "{tittel}": {valg}{verdier}

@@ -362,10 +362,13 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         }
         Ok(())
     };
+    // En merknad gjelder hele året, og skrives én gang, ikke ved hvert spørsmål.
+    let mut merket: Vec<String> = Vec::new();
     loop {
         let vv = kjerne::veiviser_naa(rot, aar)?;
         vis_nye_ferdige(&vv, &mut vist);
-        vv.merknader.iter().for_each(|m| println!("{}", brekk(&tr!("Merk: {m}", m), "  ")));
+        vv.merknader.iter().filter(|m| !merket.contains(m)).for_each(|m| println!("{}", brekk(&tr!("Merk: {m}", m), "  ")));
+        merket.clone_from(&vv.merknader);
         if let Some(grunn) = &vv.utenfor {
             println!();
             grunn.lines().for_each(|l| println!("{}", brekk(l, "")));
@@ -509,7 +512,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         }
         let felt_ref: Vec<(&str, &str)> = felt.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         match lagre_svar(rot, aar, s, &valgt.id, &felt_ref, std::io::stdin().is_terminal() || crate::proeve())? {
-            kjerne::Svarutfall::Avvist(grunn) => println!("\n{}", brekk(&tr!("Svaret kunne ikke brukes: {grunn} Ingenting er lagret.", grunn), "  ")),
+            kjerne::Svarutfall::Avvist(grunn) => println!("\n{}", brekk(&tr!("Svaret kunne ikke brukes: {grunn}", grunn = kjerne::ingenting_lagret(&grunn)), "  ")),
             kjerne::Svarutfall::Lagret(_) => {
                 let verdier = felt.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!(" {k}={v}")).collect::<String>();
                 svart.push(tr!("Svar på «{tittel}»: {valg}{verdier}", tittel = s.tittel, valg = valgt.tekst, verdier));

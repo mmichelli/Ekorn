@@ -1163,7 +1163,7 @@ nb: Føres som lån fra selskap, som er gjeld. Ved årets slutt spør Ekorn om r
 en: Entered as a loan from a company, which is debt. At the end of the year Ekorn asks about the interest and about when the loan is to be repaid.
 
 nb: Føres som «rentekostnader», og gir fradrag i skatten.
-en: Entered as “interest costs”, and deductible for tax.
+en: Entered as “interest expense”, and deductible for tax.
 
 nb: Lån fra selskap (innbetaling)
 en: Loan from company (received)
@@ -1436,7 +1436,7 @@ nb: Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når 
 en: The board proposes a dividend of {belop}, but the company has {ledig} in the bank once bills, tax and earlier dividends are paid. How will it be paid, and is there enough left to run the company? A dividend may only be paid if the company has sound equity and liquidity afterwards (aksjeloven § 8-1, fourth paragraph).
 
 nb: Andeler i et norsk aksjefond fører Ekorn når fila med kjøpene og salgene er lagt ved, som for en konto hos megler (ekorn foer <år> --megler <fil>). For andre fond gjelder fritaksmetoden bare aksjeandelen (skatteloven § 10-20), og den regner Ekorn ikke ut. Uten fila stopper året, og en regnskapsfører må føre det.
-en: Ekorn books units in a Norwegian equity fund once the file with the purchases and sales is attached, as for an account at a broker (ekorn foer <year> --megler <file>). For other funds the exemption method only covers the share portion (skatteloven § 10-20), and Ekorn does not work that out. Without the file the year stops, and an accountant has to do the books.
+en: Ekorn books units in a Norwegian equity fund once the file with the purchases and sales is attached, as for an account at a broker (ekorn guide <year> --megler <file>). For other funds the exemption method only covers the share portion (skatteloven § 10-20), and Ekorn does not work that out. Without the file the year stops, and an accountant has to do the books.
 
 nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler.
 en: Does the company have other bank accounts than the one the bank export is from? Think of savings accounts, currency accounts, accounts at other banks and an account at Nordnet or another broker.
@@ -1451,7 +1451,7 @@ nb: Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av
 en: The text suggests a fund or an account at a broker. That is not buying shares in a company, and it is not taxed the same way.
 
 nb: Teksten tyder på et fond eller en konto hos en megler. Andeler i norske aksjefond og aksjer hos en megler fører Ekorn fra en fil med kjøpene og salgene (ekorn foer <år> --megler <fil>). For andre fond er gevinsten bare skattefri for aksjeandelen (skatteloven § 10-20): velg «Noe annet», så stopper året, og en regnskapsfører må føre det.
-en: The text suggests a fund or an account at a broker. Ekorn books units in Norwegian equity funds and shares at a broker from a file with the purchases and sales (ekorn foer <year> --megler <file>). For other funds the gain is only tax-free for the share portion (skatteloven § 10-20): choose "Something else", and the year stops and an accountant has to do the books.
+en: The text suggests a fund or an account at a broker. Ekorn books units in Norwegian equity funds and shares at a broker from a file with the purchases and sales (ekorn guide <year> --megler <file>). For other funds the gain is only tax-free for the share portion (skatteloven § 10-20): choose "Something else", and the year stops and an accountant has to do the books.
 
 nb: Utbytte som ikke er betalt
 en: Unpaid dividend
@@ -1736,7 +1736,7 @@ nb: Oversikten fra megleren over alle transaksjonene i {aar}
 en: The broker's overview of all the transactions in {aar}
 
 nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Har selskapet aksjer i norske børsnoterte selskaper eller andeler i norske aksjefond der, fører Ekorn kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
-en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies or units in Norwegian equity funds there, Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies or units in Norwegian equity funds there, Ekorn books the account once the file with the movements at the broker has been added (ekorn guide <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
 
 nb: Penger på kontoen hos megleren 31.12.{aar}
 en: Cash in the account at the broker on 31.12.{aar}
@@ -1754,7 +1754,7 @@ nb: Samme beløp står i banken {dato} og i fila fra megleren: pengene er flytte
 en: The same amount is in the bank on {dato} and in the file from the broker: the money was moved between the company's own accounts.
 
 nb: Selskapet hadde {belop} hos megler 01.01.{aar}, i innskudd og børsnoterte aksjer. Legg ved fila med bevegelsene hos megleren i {aar}: ekorn foer {aar} --megler <fil>. Skjedde det ingenting der i året, skal fila bare ha overskriften.
-en: The company had {belop} at a broker on 01.01.{aar}, in cash and listed shares. Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. If nothing happened there during the year, the file has only the header line.
+en: The company had {belop} at a broker on 01.01.{aar}, in cash and listed shares. Add the file with the movements at the broker in {aar}: ekorn guide {aar} --megler <file>. If nothing happened there during the year, the file has only the header line.
 
 nb: Skriv innskuddet som et beløp i kroner, for eksempel 67413 eller 67 413,50.
 en: Write the cash balance as an amount in kroner, for example 67413 or 67 413,50.
@@ -1799,7 +1799,7 @@ nb: Dette skjer nå:
   - Var svaret feil, ta det tilbake og svar på nytt.
 en: What happens now:
   - Your answers are saved, and nothing is lost.
-  - Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. The guide then carries on.
+  - Add the file with the movements at the broker in {aar}: ekorn guide {aar} --megler <file>. The guide then carries on.
   - If the account holds anything other than shares in Norwegian listed companies, your accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn review {aar}.
   - If the answer was wrong, take it back and answer again.
 
@@ -1810,7 +1810,7 @@ nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring}
 en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring}
 
 nb: Ekorn fører kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
-en: Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+en: Ekorn books the account once the file with the movements at the broker has been added (ekorn guide <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
 
 nb: Ja, en konto hos en megler med aksjer i norske børsnoterte selskaper
 en: Yes, an account at a broker with shares in Norwegian listed companies
@@ -2635,7 +2635,7 @@ nb: Dette skjer nå:
 en: What happens now:
   - Your answers are saved, and nothing is lost.
   - If the ownership share in selskap.yaml is wrong, correct it and run the wizard again. If you chose the wrong line for a purchase in {aar}, take the answer back and answer again.
-  - If the holding has crossed one of the thresholds, an accountant has to do the books for {aar}: ekorn gjennomgang {aar} shows what Ekorn has worked out so far.
+  - If the holding has crossed one of the thresholds, an accountant has to do the books for {aar}: ekorn review {aar} shows what Ekorn has worked out so far.
 
 nb: «{linje}»: {liste} i selskap.yaml og {balanse} i regnskapet
 en: "{linje}": {liste} in selskap.yaml and {balanse} in the accounts
@@ -3076,7 +3076,7 @@ nb: Etter regnskapet har selskapet {til_gode} til gode hos Skatteetaten. Skatt t
 en: According to the books, the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten). A tax refund still due at year-end is outside what Ekorn can do. The year stops, and an accountant has to do it.
 
 nb: Tilbakebetalingen av skatten for {fjoraar} står ikke i fila fra banken. Kom den inn på selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Kom den ikke inn på selskapets konto i {aar}, velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
-en: The refund of the tax for {fjoraar} is not in the bank file. If it arrived in the company's account, it is missing from the file: download the whole year from your online bank, delete {aar}/bankeksport.csv and add the new file (ekorn foer {aar} --bank <file>). If it did not arrive in the company's account in {aar}, choose "The money had not come back". Nothing has been saved.
+en: The refund of the tax for {fjoraar} is not in the bank file. If it arrived in the company's account, it is missing from the file: download the whole year from your online bank, delete {aar}/bankeksport.csv and add the new file (ekorn guide {aar} --bank <file>). If it did not arrive in the company's account in {aar}, choose "The money had not come back". Nothing has been saved.
 
 nb: Skatten var avsatt med {avsatt}, og selskapet har betalt {betalt}. Kom ingenting tilbake, og ble ingenting mer krevd, er skatten i skatteoppgjøret høyere enn {avsatt}, og mindre enn 100 kr fra det selskapet har betalt. Kontroller tallet. Stemmer det, er det utenfor det Ekorn fører: velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
 en: {avsatt} was set aside for the tax, and the company has paid {betalt}. If nothing came back and nothing more was demanded, the tax in the assessment is above {avsatt}, and less than 100 kr away from what the company has paid. Check the figure. If it is right, this is outside what Ekorn can do: choose "The money had not come back". Nothing has been saved.
@@ -3188,3 +3188,6 @@ en: The difference is {forskjell}, the same as the shares in {selskap} cost. If 
 
 nb: Forskjellen er {forskjell}. Selskapet er stiftet i {aar}, så åpningsbalansen er balansen fra stiftelsen: bankinnskudd er pengene aksjonærene betalte inn, og aksjekapital og overkursfond er det samme beløpet på den andre siden.
 en: The difference is {forskjell}. The company was founded in {aar}, so the opening balance is the balance sheet from the founding: bankinnskudd is the money the shareholders paid in, and aksjekapital and overkursfond are the same amount on the other side.
+
+nb: Du oppga {verdi} som verdien av aksjene i {selskap}, som står til {bokfoert}. Er det verdien per aksje? Her skal verdien av alle aksjene til sammen stå. Er tallet feil, ta svaret tilbake.
+en: You entered {verdi} as the value of the shares in {selskap}, which are carried at {bokfoert}. Is that the value per share? This should be the value of all the shares together. If the figure is wrong, undo the answer.

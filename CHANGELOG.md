@@ -749,6 +749,36 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Protokollen** peker ikke lenger på en frist som kan ha gått ut. Den sier hvordan et møte kan
   holdes uten å møtes fysisk (aksjeloven § 5-7), og sier fra når regnskapet er skrevet etter møtet.
 
+### Vinduet
+
+- **Svaret på et steg står på raden med knappen du trykket på,** og siden ruller til det. Før sto det
+  nederst på kortet, ofte utenfor vinduet.
+- **Kan ikke et svar i veiviseren brukes, står grunnen på svaret du valgte,** og markøren står i
+  feltet som skal rettes. Tastaturet står på det første svaret når et nytt spørsmål kommer.
+- **Selskapsskjemaet** sier over «Lagre» hva som mangler, og går til det første feltet som må rettes.
+  Det spør før det kaster noe du har skrevet. Knappen som henter balansen fra årsregnskapet, står
+  over feltene den fyller ut.
+- **«Rett opplysningene om selskapet …»** i sidefeltet åpner `selskap.yaml`.
+- **Stopper året fordi noe er utenfor det Ekorn fører,** er neste knapp «Vis gjennomgangen», med det
+  regnskapsføreren trenger.
+- **Teksten og den framhevede knappen for neste steg sier alltid det samme.** Er tallgrunnlaget
+  utdatert, lages det på nytt først. Meldinger i vinduet viser til knapper, ikke til kommandoer.
+- **Startes appen fra menyen for første gang,** legges selskapet i mappa `Ekorn` under dokumentene, og
+  ikke løst i hjemmemappa.
+- **Dialogene** godtar bare det steget kan bruke: knappen er grå til datoen eller beløpet er skrevet.
+- **Et dobbelttrykk på det siste svaret** skriver ikke lenger regnskapet før du har sett tallene (Linux).
+- **Å fjerne et lagringssted og å godkjenne hvem som kan lese kopiene** må bekreftes med et ord, likt
+  på Linux, Mac og Windows. Feiler det å legge til et sted, blir det du har skrevet stående.
+
+### Terminalen
+
+- En merknad skrives én gang, og ikke på nytt etter hvert svar.
+- Er verdien du oppgir av aksjer under en tidel av det de står til, spør Ekorn om det er verdien per
+  aksje.
+- Kontrollen før låsing sier at Ekorn lager filene til skattemeldingen når den sendes. Før ba den om et
+  nummer du ikke trenger å finne selv.
+- De engelske tekstene bruker de engelske navnene på kommandoene, som `ekorn guide`.
+
 ### Innsendingen
 
 - **Et uklart svar på det siste steget er nå usikkert, ikke «ikke levert».** Feilet det siste kallet

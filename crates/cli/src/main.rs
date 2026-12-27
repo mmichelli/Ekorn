@@ -16,7 +16,7 @@ mod foer;
 mod lager;
 
 use ekorn_core::logg::{self, Utfall};
-use ekorn_core::sprak::{self, Sprak};
+use ekorn_core::sprak::{self, Sprak, ENGELSKE_NAVN};
 use ekorn_core::utseende::{self, Utseende};
 use ekorn_core::{doktor, gjennomgang, i_dag, kjerne, laas, mapper, n_, regnskapsforer, sikre, tr, veiviser};
 use std::path::{Path, PathBuf};
@@ -96,23 +96,6 @@ const HJELP: &[Rad] = &[
 
 /// Plassholderne i kommandoene, som vises på språket som brukes.
 const PLASSHOLDERE: [&str; 14] = [n_!("<nøkkel>"), n_!("<år>"), n_!("<fil>"), n_!("<mappe>"), n_!("<sti>"), n_!("<navn>"), n_!("<dato>"), n_!("<kr>"), n_!("<dokument>"), n_!("<lov>"), n_!("<paragraf>"), n_!("<nr eller navn>"), n_!("<valg>"), n_!("[felt=verdi ...]")];
-
-/// Engelske navn på kommandoene: (engelsk, norsk).
-const ENGELSKE_NAVN: [(&str, &str); 13] = [
-    ("help", "hjelp"),
-    ("language", "sprak"),
-    ("accountant", "regnskapsforer"),
-    ("letter", "brev"),
-    ("guide", "foer"),
-    ("receipts", "bilag"),
-    ("minutes", "protokoll"),
-    ("deadlines", "frister"),
-    ("check", "sjekk"),
-    ("review", "gjennomgang"),
-    ("lock", "laas"),
-    ("law", "lov"),
-    ("doctor", "doktor"),
-];
 
 /// Hjelpen, med kolonnene tilpasset den lengste kommandoen på språket som brukes.
 fn hjelp() -> String {

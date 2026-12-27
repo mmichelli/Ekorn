@@ -213,3 +213,100 @@ fn vinduet_godtar_vet_ikke_for_formuesverdien() {
     r.unwrap();
     assert!(kjerne::formuesverdi_mangler(rot, 2025));
 }
+
+/// Et utdatert tallgrunnlag må lages på nytt før filene: ellers peker kortet på en knapp som
+/// bare svarer at tallgrunnlaget er utdatert.
+#[test]
+fn et_utdatert_tallgrunnlag_er_neste_steg() {
+    let t = foert_aar();
+    let rot = t.path();
+    let neste = || vindu::aarskort::neste_knapp(rot, &kjerne::status(rot, 2025));
+    let config = rot.join("2025/config.yaml");
+    let utdater = || {
+        let rett = fs::read_to_string(&config).unwrap();
+        assert!(rett.contains("67413"));
+        fs::write(&config, rett.replace("67413", "69413")).unwrap();
+        assert!(kjerne::config_avvik(rot, 2025).is_some());
+    };
+    kjerne::skriv_protokoll(rot, 2025, "20.05.2026").unwrap();
+    assert_eq!(neste(), "tallgrunnlag");
+    kjerne::skriv_config(rot, 2025, Some(5_000_000), None).unwrap();
+    assert_eq!(neste(), "filer");
+    utdater();
+    assert_eq!(neste(), "tallgrunnlag");
+    kjerne::skriv_config(rot, 2025, Some(5_000_000), None).unwrap();
+    assert_eq!(neste(), "filer");
+    // Også når filene alt var laget.
+    kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap();
+    assert_eq!(neste(), "bilag");
+    utdater();
+    assert_eq!(neste(), "tallgrunnlag");
+}
+
+/// Knappen som er framhevet, gjør det teksten ved siden av sier.
+#[test]
+fn knappen_og_teksten_paa_kortet_sier_det_samme() {
+    let t = foert_aar();
+    let rot = t.path();
+    let staar = |knapp: &str, ord: &str| {
+        let a = kjerne::status(rot, 2025);
+        let tekst = a.neste.clone().unwrap();
+        assert_eq!(vindu::aarskort::neste_knapp(rot, &a), knapp, "{tekst}");
+        assert!(tekst.contains(ord), "{knapp}: {tekst}");
+        // Teksten står på raden med knappen.
+        let rader = vindu::aarskort::rader(rot, &a, &ekorn_core::utseende::Utseende::default(), NaiveDate::from_ymd_opt(2026, 6, 1).unwrap());
+        let rad = rader.iter().find(|r| r.neste.is_some()).unwrap();
+        assert_eq!(rad.knapper.iter().filter(|k| k.framhevet).map(|k| k.id).collect::<Vec<_>>(), [knapp]);
+        // Og den sier ikke det samme to ganger.
+        let under = rad.under.clone().unwrap_or_default();
+        assert!(under.is_empty() || !rad.neste.as_ref().unwrap().contains(&under), "{rad:?}");
+    };
+    // Tallgrunnlaget før protokollen: protokollen er fortsatt neste, også når bilag mangler.
+    kjerne::skriv_config(rot, 2025, Some(5_000_000), None).unwrap();
+    staar("protokoll", "protokollen");
+    kjerne::skriv_protokoll(rot, 2025, "20.05.2026").unwrap();
+    staar("filer", "Lag filene");
+    kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap();
+    staar("bilag", "Legg dem ved");
+    bilag(rot);
+    staar("send", "Send");
+}
+
+/// Svaret på et steg står på raden med knappen som ga det.
+#[test]
+fn et_svar_hoerer_til_raden_med_knappen() {
+    use vindu::aarskort::{meldingsrad, rader};
+    let t = klart_aar();
+    let rot = t.path();
+    let i_dag = NaiveDate::from_ymd_opt(2026, 6, 1).unwrap();
+    let u = ekorn_core::utseende::Utseende::default();
+    let r = rader(rot, &kjerne::status(rot, 2025), &u, i_dag);
+    for (hva, rad) in [("sjekk", "foer"), ("gjennomgang", "regnskapsforer"), ("regnskapsforer", "regnskapsforer"), ("protokoll", "generalforsamling"), ("config", "klar"), ("innsending", "klar"), ("send", "send"), ("laas", "laas")] {
+        assert_eq!(meldingsrad(hva, &r), Some(rad), "{hva}");
+    }
+    // Et åpent år har ingen kopi å svare på, og et ukjent svar har ingen rad: da står det under lista.
+    assert_eq!(meldingsrad("sikre", &r), None);
+    assert_eq!(meldingsrad("noe annet", &r), None);
+    // Når året er låst, er raden med knappen borte.
+    let mut laast = kjerne::status(rot, 2025);
+    laast.laast = true;
+    let r = rader(rot, &laast, &u, i_dag);
+    assert_eq!((meldingsrad("laas", &r), meldingsrad("sikre", &r), meldingsrad("ny-nokkel", &r)), (Some("laast"), Some("kopi"), Some("kopi")));
+}
+
+#[test]
+fn dialogene_godtar_bare_det_steget_kan_bruke() {
+    use vindu::steg::{er_formuesverdi, er_moetedato};
+    for d in ["20.05.2026", "2026-05-20", " 20.05.2026 "] {
+        assert!(er_moetedato(d), "{d}");
+    }
+    for d in ["", " ", "20.05", "i går", "32.05.2026"] {
+        assert!(!er_moetedato(d), "{d}");
+    }
+    for v in ["0", "50000", "50 000", "vet ikke", "?"] {
+        assert!(er_formuesverdi(v), "{v}");
+    }
+    for v in ["", " ", "-1", "femti tusen"] {
+        assert!(!er_formuesverdi(v), "{v}");
+    }
+}

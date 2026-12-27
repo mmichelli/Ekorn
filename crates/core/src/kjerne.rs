@@ -88,10 +88,12 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         Some(grunn)
     } else if let Some(m) = crate::regnskapsforer::neste(rot, aar) {
         Some(m)
-    } else if mangler_bilag > 0 {
-        Some(tr!("{mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).", mangler = bilag_mangler(mangler_bilag), aar))
     } else {
+        let har_filer = || laas::filer_i_aar(&mappe).unwrap_or_default().iter().any(|f| f.starts_with("innsending/"));
         Some(match steg.iter().position(|s| !s.ferdig) {
+            // Bare bilagene mangler. Filene kan lages uten dem, så det kommer først.
+            Some(4) if mangler_bilag > 0 && har_filer() => tr!("{mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).", mangler = bilag_mangler(mangler_bilag), aar),
+            Some(4) if mangler_bilag > 0 => tr!("Lag filene til myndighetene (ekorn innsending {aar}).", aar),
             // Midt i veiviseren: si hvor langt den er kommet, eller at den er stoppet.
             Some(1) => match veiviser_naa(rot, aar) {
                 Ok(vv) if vv.trenger_megler => venter_paa_megler(aar),
@@ -114,14 +116,8 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
                 tr!("{hva} Aksjonærregisteroppgaven har frist 31. januar, og trenger verken protokollen eller formuesverdien av aksjene. Protokollen lager du når generalforsamlingen er holdt.", hva)
             }
             Some(i) => steg_hint(i, aar),
-            None => {
-                let filer = laas::filer_i_aar(&mappe).unwrap_or_default();
-                if !filer.iter().any(|f| f.starts_with("innsending/")) {
-                    tr!("Lag filene til myndighetene (ekorn innsending {aar}).", aar)
-                } else {
-                    neste_innsending(rot, aar)
-                }
-            }
+            None if !har_filer() => tr!("Lag filene til myndighetene (ekorn innsending {aar}).", aar),
+            None => neste_innsending(rot, aar),
         })
     };
     steg.push(Steg { navn: statisk(crate::n_!("Låst")), ferdig: laast });
@@ -597,7 +593,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     if uten_formuesverdi {
         linjer.push(tr!("Skattemeldingen er ikke laget: formuesverdien av aksjene mangler. Oppgi den når du har den (ekorn config {aar}), og lag filene på nytt.", aar));
     } else if partsnummer.is_none() && avvik.is_empty() {
-        linjer.push(tr!("Skattemeldingen er kontrollert, og du trenger ikke gjøre mer her. Når du sender den (ekorn send {aar} skattemelding), henter Ekorn partsnummeret, Skatteetatens nummer for selskapet, selv. Vil du ha filene på disk før du sender, og har nummeret: ekorn innsending {aar} --partsnummer <nummer>", aar));
+        linjer.push(tr!("Skattemeldingen er kontrollert, og du trenger ikke gjøre mer her. Når du sender den (ekorn send {aar} skattemelding), henter Ekorn partsnummeret, Skatteetatens nummer for selskapet, selv.", aar));
     }
     if !avvik.is_empty() {
         linjer.push(tr!("Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.", aar));
@@ -1222,7 +1218,7 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
     if innsending.is_empty() {
         ut.push(tr!("Filene til myndighetene er ikke laget for {aar} (ekorn innsending {aar}).", aar));
     } else if !innsending.iter().any(|f| f.contains("skattemelding")) {
-        ut.push(tr!("Filene til skattemeldingen er ikke laget for {aar} (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, er det i orden.", aar));
+        ut.push(tr!("Filene til skattemeldingen er ikke laget for {aar}: Ekorn lager dem når du sender den (ekorn send {aar} skattemelding). Er skattemeldingen levert på annen måte, er det i orden.", aar));
     }
     ut.extend(ikke_levert(rot, aar)?);
     ut.extend(trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
@@ -2184,6 +2180,12 @@ pub enum Svarutfall {
     Avvist(String),
 }
 
+/// Grunnen til at et svar er avvist, med at ingenting er lagret. Sier grunnen det alt, sies det ikke igjen.
+pub fn ingenting_lagret(grunn: &str) -> String {
+    let lagret = tr!("Ingenting er lagret.");
+    if grunn.contains(&lagret) { grunn.to_string() } else { format!("{grunn} {lagret}") }
+}
+
 /// Veiviseren slik den står nå, lest fra disk.
 pub fn veiviser_naa(rot: &Path, aar: i32) -> Result<crate::veiviser::Veiviser, String> {
     crate::veiviser::kjor(&veiviser_grunnlag(rot, aar)?)
@@ -2276,7 +2278,7 @@ fn svar_fra(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg: &str, f
             for f in &v.felt {
                 let verdi = felt.iter().find(|(k, _)| *k == f.id).map(|(_, v)| *v).unwrap_or("");
                 if let Err(feil) = crate::veiviser::kontroller_felt(f, verdi) {
-                    return Ok(Svarutfall::Avvist(format!("{feil} {}", tr!("Ingenting er lagret."))));
+                    return Ok(Svarutfall::Avvist(ingenting_lagret(&feil)));
                 }
             }
         }

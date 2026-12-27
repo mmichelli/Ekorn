@@ -10,15 +10,41 @@ use ekorn_core::{i_dag, logg};
 use gtk::gio;
 
 use crate::bevegelse::{self, Sist};
-use crate::deler::{alle_aar, etikett, framhev, luft, med_tast, melding, overskrift, pille, tittel};
+use crate::deler::{alle_aar, etikett, framhev, luft, med_tast, melding, overskrift, pille, tittel, vist, Side};
 use crate::utseende::uts;
 use crate::{Skjerm, Ui};
 
 /// Det som trengs for å lese svaret ut av skjemaet når «Svar» trykkes.
 struct Valgrad {
     id: String,
+    kort: gtk::Box,
     knapp: gtk::CheckButton,
     felt: Vec<(String, Feltverdi)>,
+}
+
+impl Valgrad {
+    /// Grunnen til at svaret ikke kunne brukes, nederst på kortet som er valgt. Markøren står i
+    /// feltet, så det er bare å skrive på nytt.
+    fn avvis(&self, side: &Side, feil: &gtk::Label, grunn: &str) {
+        fjern_feil(feil);
+        feil.set_label(&vist(grunn));
+        self.kort.append(feil);
+        if let Some((_, felt)) = self.felt.first() {
+            felt.widget().grab_focus();
+        }
+        // Med ett felt er det det som er galt. Med flere sier grunnen hvilket.
+        if let [(_, felt)] = self.felt.as_slice() {
+            felt.widget().add_css_class("error");
+        }
+        side.rull_fram_naar_klar(&self.kort);
+    }
+}
+
+/// Tar grunnen bort igjen, når eieren retter svaret eller velger et annet.
+fn fjern_feil(feil: &gtk::Label) {
+    if let Some(kort) = feil.parent().and_downcast::<gtk::Box>() {
+        kort.remove(feil);
+    }
 }
 
 enum Feltverdi {
@@ -74,6 +100,7 @@ pub fn tegn(ui: &Rc<Ui>) {
     }
     let foer = ui.veiviser_sist.replace(Some(naa.clone()));
     let vei = foer.as_ref().and_then(|f| naa.vei_fra(f));
+    let ny_side = foer.as_ref().is_none_or(|f| f.side != naa.side || f.aar != naa.aar);
     let topp = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     topp.append(&etikett(&s.undertittel, &["dim-label"]));
     topp.append(&framdrift);
@@ -96,6 +123,7 @@ pub fn tegn(ui: &Rc<Ui>) {
             side.legg(&linje);
         }
     }
+    let mut foerste = None;
     match &s.innhold {
         Innhold::Laast { tittel, tekst } => {
             side.legg(&etikett(tittel, &["section"]));
@@ -109,16 +137,19 @@ pub fn tegn(ui: &Rc<Ui>) {
             side.legg(&melding(feil, true));
             side.knapper(&[alle_aar()]);
         }
-        Innhold::Utenfor { tittel, grunn, ta_tilbake } => {
+        Innhold::Utenfor { tittel, grunn, gjennomgang: (knapp, hjelp), ta_tilbake } => {
             side.legg(&etikett(tittel, &["section", "warning"]));
             side.legg(&etikett(grunn, &[]));
             let mut knapper = vec![alle_aar()];
-            if let Some(a) = ta_tilbake {
-                knapper.push(framhev(angreknapp(ui, a)));
-            }
+            knapper.extend(ta_tilbake.as_ref().map(|a| angreknapp(ui, a)));
+            // Veien videre er regnskapsføreren, med det Ekorn har kommet fram til.
+            let videre = framhev(pille(knapp, hjelp));
+            let u = ui.clone();
+            videre.connect_clicked(move |_| u.vis(Skjerm::Gjennomgang, aar));
+            knapper.push(videre);
             side.knapper(&knapper);
         }
-        Innhold::Spoersmaal(sp) => tegn_spoersmaal(ui, sp),
+        Innhold::Spoersmaal(sp) => foerste = tegn_spoersmaal(ui, sp),
         Innhold::Ferdig(f) => tegn_ferdig(ui, f),
     }
     if let Some((overskrift, aapen, steg)) = &s.ferdige {
@@ -126,6 +157,14 @@ pub fn tegn(ui: &Rc<Ui>) {
     }
     if let Some(vei) = vei {
         bevegelse::inn(&side.deler_fra(hode), vei);
+    }
+    // En ny side tar tastaturet: piltastene velger svaret med en gang. Tegnes den samme siden
+    // på nytt, blir markøren der den er.
+    if ny_side {
+        let maal = foerste.map(|k| k.upcast::<gtk::Widget>()).or_else(|| ui.svarknapp.borrow().clone().map(|k| k.upcast()));
+        if let Some(maal) = maal {
+            maal.grab_focus();
+        }
     }
 }
 
@@ -193,7 +232,8 @@ fn hele_kortet_velger(kort: &gtk::Box, knapp: &gtk::CheckButton, foerste: Option
     kort.add_controller(trykk);
 }
 
-fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
+/// Tegner spørsmålet. Gir det første svaret som kan velges, der tastaturet skal stå.
+fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) -> Option<gtk::CheckButton> {
     let side = &ui.veiviser;
     let hode = overskrift(&s.tittel);
     hode.set_margin_top(luft(8));
@@ -206,12 +246,13 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
         side.legg(&etikett(lov, &["caption", "dim-label"]));
     }
 
-    let feil = melding("", true);
-    feil.set_visible(false);
+    // Et lagret svar som ikke kan brukes lenger, sies før valgene.
     if let Some(f) = &s.feil {
-        feil.set_label(f);
-        feil.set_visible(true);
+        side.legg(&melding(f, true));
     }
+    let feil = melding("", true);
+    feil.set_margin_start(28);
+    feil.set_margin_top(4);
 
     let svarknapp = med_tast(framhev(pille(&s.svar, &s.svar_hjelp)), "svar");
     svarknapp.set_sensitive(false);
@@ -259,6 +300,11 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
                 }
                 let k = svarknapp.clone();
                 e.connect_activate(move |_| k.emit_clicked());
+                let feil = feil.clone();
+                e.connect_changed(move |e| {
+                    e.remove_css_class("error");
+                    fjern_feil(&feil);
+                });
                 feltboks.append(&e);
                 Feltverdi::Tekst(e)
             };
@@ -279,10 +325,11 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
         if valg.sperret.is_none() {
             hele_kortet_velger(&kort, &knapp, felt.first().map(|(_, f)| f.widget()));
         }
-        let (k, svarkort) = (svarknapp.clone(), kort.downgrade());
+        let (k, svarkort, grunn) = (svarknapp.clone(), kort.downgrade(), feil.clone());
         knapp.connect_toggled(move |b| {
             let Some(svarkort) = svarkort.upgrade() else { return };
             if b.is_active() {
+                fjern_feil(&grunn);
                 k.set_sensitive(true);
                 svarkort.add_css_class("valgt");
             } else {
@@ -290,10 +337,10 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
             }
         });
         liste.append(&kort);
-        rader.push(Valgrad { id: valg.id.clone(), knapp, felt });
+        rader.push(Valgrad { id: valg.id.clone(), kort, knapp, felt });
     }
     side.legg(&liste);
-    side.legg(&feil);
+    let foerste = rader.iter().map(|r| &r.knapp).find(|k| k.is_sensitive()).cloned();
 
     let u = ui.clone();
     svarknapp.connect_clicked(move |_| {
@@ -305,10 +352,7 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
         match steg::svar(&u.rot, aar, &naa, &rad.id, &verdier) {
             Ok(steg::Svar::Lagret(t)) => kvitter(&u, Ok(t)),
             // Et svar som ikke kan brukes lagres ikke, og skjemaet står som det var.
-            Ok(steg::Svar::IkkeLagret(grunn)) => {
-                feil.set_label(&grunn);
-                feil.set_visible(true);
-            }
+            Ok(steg::Svar::IkkeLagret(grunn)) => rad.avvis(&u.veiviser, &feil, &grunn),
             Err(e) => kvitter(&u, Err(e)),
         }
     });
@@ -323,6 +367,7 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
     }
     *ui.svarknapp.borrow_mut() = Some(svarknapp.clone());
     side.knapper(&[alle_aar(), svarknapp]);
+    foerste
 }
 
 fn tegn_ferdig(ui: &Rc<Ui>, f: &vv::Ferdig) {
@@ -361,7 +406,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, f: &vv::Ferdig) {
     // «Angre forrige svar», med tasten sin. Tasten trykker på denne knappen.
     let angre = med_tast(angreknapp(ui, &f.angre), "angre");
     *ui.angreknapp.borrow_mut() = Some(angre.clone());
-    let mut knapper = vec![alle_aar(), angre];
+    let mut knapper = vec![alle_aar()];
     if let Some(sk) = &f.skriv {
         let skriv = if sk.erstatt {
             let k = pille(&sk.knapp, &sk.hjelp);
@@ -372,7 +417,13 @@ fn tegn_ferdig(ui: &Rc<Ui>, f: &vv::Ferdig) {
             med_tast(framhev(pille(&sk.knapp, &sk.hjelp)), "svar")
         };
         let (u, erstatt, bekreft) = (ui.clone(), sk.erstatt, sk.bekreft.clone());
-        skriv.connect_clicked(move |_| {
+        let vist = std::time::Instant::now();
+        skriv.connect_clicked(move |k| {
+            // Knappen står der «Svar» nettopp sto. Det andre trykket i et dobbelttrykk hører til
+            // svaret, og skal ikke hoppe over tallene eieren skal se over.
+            if vist.elapsed().as_millis() < k.settings().gtk_double_click_time().max(0) as u128 {
+                return;
+            }
             let aar = u.aar.get();
             let skrevet = move |u: &Rc<Ui>, r: Result<String, String>| {
                 let gikk = r.is_ok();
@@ -408,6 +459,11 @@ fn tegn_ferdig(ui: &Rc<Ui>, f: &vv::Ferdig) {
         k.connect_clicked(move |_| u.vis(Skjerm::Bilag, u.aar.get()));
         knapper.push(framhev(k));
     }
+    // På siden, som ved spørsmålene, og ikke i linja, der et dobbelttrykk på «Svar» ville tatt
+    // tilbake svaret.
+    angre.add_css_class("flat");
+    angre.set_halign(gtk::Align::Start);
+    side.legg(&angre);
     side.knapper(&knapper);
 }
 

@@ -6,7 +6,7 @@ Du fører ett regnskapsår av gangen, etter at året er slutt. Kjør `ekorn` (ut
 
 ## 1. Hent bankfila
 
-Last ned alle transaksjonene på selskapets konto fra 01.01 til 31.12 som CSV fra nettbanken.
+Last ned alle transaksjonene på selskapets konto fra 01.01 til 31.12 som CSV fra nettbanken. Ekorn fører selskaper med én bankkonto: har selskapet flere, må en regnskapsfører føre året.
 
 ```bash
 ekorn foer 2025 --bank ~/Nedlastinger/kontoutskrift.csv

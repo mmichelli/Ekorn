@@ -12,15 +12,24 @@ use crate::deler::{alle_aar, etikett, framhev, luft, melding, pille, tittel};
 use crate::utseende::uts;
 use crate::{markdown, t, tf, Skjerm, Ui};
 
-/// Spør om én verdi, med forklaring, og gir den til `ferdig` når brukeren bekrefter.
-fn spoer(ui: &Rc<Ui>, tittel: &str, forklaring: &str, ledetekst: &str, knapp: &str, ferdig: impl Fn(String) + 'static) {
+/// Spør om én verdi, med forklaring, og gir den til `ferdig` når brukeren bekrefter. Knappen
+/// virker først når `godtar` sier at steget kan bruke det som er skrevet.
+fn spoer(ui: &Rc<Ui>, tittel: &str, forklaring: &str, ledetekst: &str, knapp: &str, godtar: fn(&str) -> bool, ferdig: impl Fn(String) + 'static) {
     let felt = gtk::Entry::builder().placeholder_text(ledetekst).activates_default(true).build();
     let dialog = adw::AlertDialog::new(Some(tittel), Some(forklaring));
     dialog.set_extra_child(Some(&felt));
     dialog.add_responses(&[("avbryt", &t("felles.avbryt")), ("ok", knapp)]);
     dialog.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
+    dialog.set_response_enabled("ok", false);
     dialog.set_default_response(Some("ok"));
     dialog.set_close_response("avbryt");
+    dialog.set_focus(Some(&felt));
+    let d = dialog.downgrade();
+    felt.connect_changed(move |f| {
+        if let Some(d) = d.upgrade() {
+            d.set_response_enabled("ok", godtar(&f.text()));
+        }
+    });
     dialog.connect_response(None, move |_, svar| {
         if svar == "ok" {
             ferdig(felt.text().trim().to_string());
@@ -40,8 +49,13 @@ pub fn bekreft(ui: &Rc<Ui>, b: &vindu::steg::Bekreft, ferdig: impl Fn(String) + 
     dialog.set_response_enabled("ok", false);
     dialog.set_default_response(Some("ok"));
     dialog.set_close_response("avbryt");
-    let (d, krav) = (dialog.clone(), b.clone());
-    felt.connect_changed(move |f| d.set_response_enabled("ok", krav.godtar(&f.text())));
+    dialog.set_focus(Some(&felt));
+    let (d, krav) = (dialog.downgrade(), b.clone());
+    felt.connect_changed(move |f| {
+        if let Some(d) = d.upgrade() {
+            d.set_response_enabled("ok", krav.godtar(&f.text()));
+        }
+    });
     dialog.connect_response(None, move |_, svar| {
         if svar == "ok" {
             ferdig(felt.text().to_string());
@@ -53,7 +67,7 @@ pub fn bekreft(ui: &Rc<Ui>, b: &vindu::steg::Bekreft, ferdig: impl Fn(String) + 
 pub fn protokoll(ui: &Rc<Ui>, aar: i32) {
     let u = ui.clone();
     let (aar_tekst, neste) = (aar.to_string(), (aar + 1).to_string());
-    spoer(ui, &tf("protokoll.tittel", &[("aar", &aar_tekst)]), &tf("protokoll.tekst", &[("aar", &aar_tekst), ("neste", &neste)]), &t("protokoll.felt"), &t("protokoll.knapp"), move |dato| {
+    spoer(ui, &tf("protokoll.tittel", &[("aar", &aar_tekst)]), &tf("protokoll.tekst", &[("aar", &aar_tekst), ("neste", &neste)]), &t("protokoll.felt"), &t("protokoll.knapp"), vindu::steg::er_moetedato, move |dato| {
         u.meld("protokoll", aar, vindu::steg::protokoll(&u.rot, aar, &dato))
     });
 }
@@ -66,7 +80,7 @@ pub fn config(ui: &Rc<Ui>, aar: i32) {
         vindu::steg::Tallgrunnlag::Ferdig(r) => return ui.meld("config", aar, r),
         vindu::steg::Tallgrunnlag::Spoer(p) => p.join(", "),
     };
-    spoer(ui, &tf("tallgrunnlag.tittel", &[("aar", &aar_tekst)]), &tf("tallgrunnlag.tekst", &[("aar", &aar_tekst), ("poster", &poster)]), &t("tallgrunnlag.felt"), &t("tallgrunnlag.knapp"), move |verdi| {
+    spoer(ui, &tf("tallgrunnlag.tittel", &[("aar", &aar_tekst)]), &tf("tallgrunnlag.tekst", &[("aar", &aar_tekst), ("poster", &poster)]), &t("tallgrunnlag.felt"), &t("tallgrunnlag.knapp"), vindu::steg::er_formuesverdi, move |verdi| {
         if let vindu::steg::Tallgrunnlag::Ferdig(r) = vindu::steg::tallgrunnlag(&u.rot, aar, Some(&verdi)) {
             u.meld("config", aar, r);
         }

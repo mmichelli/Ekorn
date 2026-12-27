@@ -130,6 +130,11 @@ impl Loep<'_> {
                     }
                     let kategori = p.kategori()?;
                     let (ned, bokfoert) = (ned_foer(*i), rest - ned_foer(*i));
+                    // Som ved formuesverdien: under en tidel er det gjerne verdien av én aksje. Et
+                    // spørsmål til eieren, som ikke hører hjemme i regnskapet.
+                    if verdi > 0 && verdi.saturating_mul(10) < bokfoert {
+                        merknader.vist.push(tr!("Du oppga {verdi} som verdien av aksjene i {selskap}, som står til {bokfoert}. Er det verdien per aksje? Her skal verdien av alle aksjene til sammen stå. Er tallet feil, ta svaret tilbake.", verdi = kr(verdi), selskap = p.selskap, bokfoert = kr(bokfoert)));
+                    }
                     let h = match verdi.cmp(&bokfoert) {
                         std::cmp::Ordering::Less => Hendelse::NedskrivningEierpost { belop: bokfoert - verdi, kategori },
                         std::cmp::Ordering::Greater if ned > 0 => Hendelse::ReverseringEierpost { belop: (verdi - bokfoert).min(ned), kategori },
