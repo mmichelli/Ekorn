@@ -48,7 +48,36 @@ impl Loep<'_> {
     /// Regninger for året som ikke er betalt 31.12.
     pub(super) fn ubetalte_regninger(&mut self) -> Result<(), Stans> {
         let (g, aar) = (self.g, self.aar);
-        let Loep { vv, .. } = self;
+        let Loep { vv, merknader, aapning, tilstand, .. } = self;
+        // Regninger fra i fjor som ingen betaling har gjort opp: enten er de fortsatt ubetalte, eller
+        // så er betalingen ført som en ny kostnad.
+        if tilstand.bal.lev > 0 {
+            vv.steg_i_alt += 1;
+            let (rest, foer) = (kr(tilstand.bal.lev), kr(aapning.lev));
+            let s = Spoersmaal {
+                gjelder: format!("Leverandørgjeld fra før {aar}: {rest}"),
+                ..enkelt(
+                    "gammel_leverandoergjeld",
+                    tr!("Regningene fra i fjor"),
+                    tr!("Selskapet hadde {foer} i ubetalte regninger 01.01.{aar}, og {rest} av det er ikke gjort opp. Var det fortsatt ubetalt 31.12.{aar}?", foer, rest, aar),
+                    vec![tr!("Regningene ble en kostnad året de gjaldt. Er en av dem betalt i år, skal betalingen gjøre opp gjelden, og ikke bli en kostnad en gang til.")],
+                    vec![
+                        valg("ubetalt", &tr!("Ja, det er fortsatt ubetalt"), &tr!("Gjelden blir stående i balansen til den betales.")),
+                        valg("betalt", &tr!("Nei, det ble betalt fra kontoen i år"), &tr!("Da er betalingen ført som noe annet. Ekorn sier hvordan du retter det.")),
+                        utenfor("bortfalt", &tr!("Nei, regningen er kreditert, ettergitt eller betalt av noen andre"), &tr!("Da skal gjelden ut av balansen på en annen måte enn med en betaling, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
+                    ],
+                )
+            };
+            let Some(svar) = gyldig(g, &s, None, merknader) else { spoer!(s) };
+            if svar.valg == "betalt" {
+                let feil = tr!("Finn betalingen blant svarene, ta det svaret tilbake, og velg «Betaling av en regning som sto ubetalt 31.12 i fjor». Blir den stående som en kostnad, trekkes regningen fra to ganger.");
+                spoer!(Spoersmaal { feil: Some(feil), ..s })
+            }
+            if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+                return Err(vv.stans_utenfor(&s, v));
+            }
+            vv.besvart(&s, &svar, tr!("{rest} fra før {aar} er fortsatt ubetalt.", rest = kr(tilstand.bal.lev), aar), ditt_svar());
+        }
         let mut ubetalte: Vec<Ubetalt> = Vec::new();
         let mut ferdig = false;
         let regning = || {
@@ -164,11 +193,7 @@ impl Loep<'_> {
             };
             let Some(svar) = gyldig(g, &s, None, merknader) else { spoer!(s) };
             if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-                let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-                let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
-                vv.utenfor = Some(format!("{hva}\n\n{videre}"));
-                vv.utenfor_svar = Some(s.id.clone());
-                return Err(Stans::Utenfor);
+                return Err(vv.stans_utenfor(&s, v));
             }
             let ny = match svar.valg.as_str() {
                 "folg" => tak,
@@ -284,11 +309,7 @@ impl Loep<'_> {
             };
             let Some(svar) = gyldig(g, &s, None, merknader) else { spoer!(s) };
             if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-                let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-                let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
-                vv.utenfor = Some(format!("{hva}\n\n{videre}"));
-                vv.utenfor_svar = Some(s.id.clone());
-                return Err(Stans::Utenfor);
+                return Err(vv.stans_utenfor(&s, v));
             }
             let betalt: Vec<(&str, i64)> = logg.iter().filter(|(_, _, _, som)| *som == sprak::med(Sprak::Nb, || betegnelse(&Hendelse::UtbetalingAvsetning { belop: 0 }))).map(|(dato, _, belop, _)| (dato.as_str(), belop.abs())).collect();
             let vedtatt = match avsatt_vedtatt(&svar, aar, aapning.avsatt, &betalt, &vv.vedtak) {
@@ -319,11 +340,7 @@ impl Loep<'_> {
             };
             let Some(svar) = gyldig(g, &s, None, merknader) else { spoer!(s) };
             if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-                let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-                let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
-                vv.utenfor = Some(format!("{hva}\n\n{videre}"));
-                vv.utenfor_svar = Some(s.id.clone());
-                return Err(Stans::Utenfor);
+                return Err(vv.stans_utenfor(&s, v));
             }
             if svar.valg == "senere" {
                 ikke_forfalt += ubetalt_utbytte;

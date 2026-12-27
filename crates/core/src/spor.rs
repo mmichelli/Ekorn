@@ -273,7 +273,14 @@ fn renteoversikt_mot_regnskapet(oversikt: Option<&Renteoversikt>, beregnet: &[(&
     avvik
 }
 
-/// Det modellen trenger fra `selskap.yaml`. Fødselsnummer leses aldri inn her.
+/// Skatteetatens syntetiske testpersoner har 80 lagt til måneden i fødselsnummeret. Ingen
+/// virkelig person har et slikt nummer.
+fn er_testnummer(fnr: &str) -> bool {
+    let sifre: String = fnr.chars().filter(char::is_ascii_digit).collect();
+    sifre.len() == 11 && sifre[2..4].parse::<u8>().is_ok_and(|m| (81..=92).contains(&m))
+}
+
+/// Det modellen trenger fra `selskap.yaml`. Fødselsnummer tas aldri med her.
 #[derive(Debug, Clone, Default)]
 pub struct Selskap {
     pub navn: String,
@@ -285,6 +292,9 @@ pub struct Selskap {
     pub kontaktperson: String,
     /// Aksjonærene: (navn, org.nr. hvis eieren er et selskap).
     pub eiere: Vec<(String, String)>,
+    /// Aksjonærene som står med et syntetisk testnummer. Selve nummeret holdes utenfor.
+    pub eiere_med_testnummer: Vec<String>,
+    pub kontakt_epost: String,
     /// Antall aksjer hver av `eiere` har.
     pub aksjer: Vec<i64>,
     pub aapning: Aapning,
@@ -853,6 +863,8 @@ impl Selskap {
             stiftelsesaar: aarstall(&s["stiftelsesaar"]),
             forretningsadresse: tekst(&s["forretningsadresse"]),
             kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
+            eiere_med_testnummer: rot["aksjonaerer"].as_vec().map(|v| v.iter().filter(|e| er_testnummer(&tekst(&e["fodselsnummer"]))).map(|e| tekst(&e["navn"])).collect()).unwrap_or_default(),
+            kontakt_epost: tekst(&s["kontakt_epost"]),
             aksjer: rot["aksjonaerer"].as_vec().map(|v| v.iter().filter(|e| !tekst(&e["navn"]).is_empty()).map(|e| e["antall_aksjer"].as_i64().unwrap_or(0)).collect()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
             aapning: Aapning { bank: kr(&a["bankinnskudd"]), megler: kr(&a["innskudd_hos_megler"]), fordring: kr(&a["utbytte_til_gode"]), salgssum: kr(&a["salgssum_til_gode"]), utlaan_datter: kr(&a["laan_til_foretak_i_samme_konsern"]), utlaan_tilknyttet: kr(&a["laan_til_tilknyttet_selskap"]), utlaan_andre: kr(&a["andre_langsiktige_fordringer"]), skattefordel: kr(&a["utsatt_skattefordel"]), marked: portefolje.kost(), marked_ned: portefolje.nedskrevet(), datter, tilknyttet, andre, ned_datter, ned_tilknyttet, ned_andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), banklaan: kr(&a["gjeld_til_kredittinstitusjoner"]), paalopt: kr(&a["paaloepte_renter"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },

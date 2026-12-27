@@ -824,8 +824,8 @@ fn main() {
                 let dato_gf = match forsoek.take() {
                     Some(d) => d,
                     None => {
-                        println!("{}", tr!("Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.\nDen bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når møtet ble holdt.", a));
-                        match spoer(&format!("{} ", tr!("Hvilken dato ble generalforsamlingen holdt (DD.MM.ÅÅÅÅ)? Frist: 30.06.{neste}.", neste = a + 1))) {
+                        println!("{}", tr!("Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.\nDen bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når møtet ble holdt.\nEr det ikke holdt ennå, hold det først. Når ingen aksjeeiere motsetter seg det, trengs det ikke noe fysisk møte (aksjeloven § 5-7).\nSkriv datoen møtet faktisk ble holdt, også når fristen er gått ut.", a));
+                        match spoer(&format!("{} ", tr!("Hvilken dato ble generalforsamlingen holdt (DD.MM.ÅÅÅÅ)?"))) {
                             Some(d) => d,
                             None => break Err(tr!("Ingen dato oppgitt. Protokollen er ikke skrevet.")),
                         }

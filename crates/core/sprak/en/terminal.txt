@@ -410,11 +410,15 @@ en: --dato needs the meeting date, for example --dato 20.05.{neste}. The minutes
 
 nb: Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.
   Den bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når møtet ble holdt.
+  Er det ikke holdt ennå, hold det først. Når ingen aksjeeiere motsetter seg det, trengs det ikke noe fysisk møte (aksjeloven § 5-7).
+  Skriv datoen møtet faktisk ble holdt, også når fristen er gått ut.
 en: The minutes approve the annual accounts for {a} and decide what happens with the result.
   They are based on the checked accounts. The only thing Ekorn does not know is when the meeting was held.
+  If it has not been held yet, hold it first. When no shareholder objects, no physical meeting is needed (the Limited Liability Companies Act (aksjeloven) § 5-7).
+  Give the date the meeting was actually held, even when the deadline has passed.
 
-nb: Hvilken dato ble generalforsamlingen holdt (DD.MM.ÅÅÅÅ)? Frist: 30.06.{neste}.
-en: On what date was the general meeting held (DD.MM.YYYY)? Deadline: 30.06.{neste}.
+nb: Hvilken dato ble generalforsamlingen holdt (DD.MM.ÅÅÅÅ)?
+en: On what date was the general meeting held (DD.MM.YYYY)?
 
 nb: Ingen dato oppgitt. Protokollen er ikke skrevet.
 en: No date given. The minutes have not been written.
@@ -900,3 +904,6 @@ en: Import the file with the movements in the account at the broker. It is saved
 
 nb: {n} linjer er lagt i {aar}/megler.csv. Fila fra megleren står urørt.
 en: {n} lines have been saved in {aar}/megler.csv. The file from the broker is untouched.
+
+nb: Vis alle svarene ({antall} til)
+en: Show all the answers ({antall} more)

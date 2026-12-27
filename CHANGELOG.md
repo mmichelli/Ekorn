@@ -33,6 +33,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Et år som ikke er sendt inn, og som har skatt for året før som ikke kreves inn:** lag filene på
   nytt med `ekorn config <år>` og `ekorn innsending <år>`. Beløpet har fått en egen kode i
   skattemeldingen.
+- **Et år som ikke er sendt inn, der åpningsbalansen har betalbar skatt eller ubetalte regninger:**
+  veiviseren kan stille et nytt spørsmål om dem. Det gjelder bare det første året for skatten.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -722,6 +724,28 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **En senere betaling for aksjer som alt er solgt** (earn-out, tilleggsvederlag, etteroppgjør)
   får sin egen forklaring: sto beløpet til gode, er det salgssum selskapet hadde til gode. Ble
   det først kjent senere, fører ikke Ekorn det, og «Noe annet» stopper året.
+
+### Veiviseren sier fra om de vanligste feilene
+
+- **De svarene som passer, står først.** Ekorn leser teksten og beløpet på banklinja, og viser i
+  terminalen bare svarene som kan stemme. `v` viser alle.
+- **Kjøpet av en eierpost kan ikke bli en kostnad.** Er eierposten kjøpt i år, og sier teksten kjøp
+  eller er beløpet lik kostprisen, er kostnadssvarene sperret. Før ble aksjene ført både som en
+  eiendel og som en kostnad.
+- **Aksjekapitalen fra stiftelsen føres én gang.** Det første året har innbetalingen sitt eget svar.
+  Pengene står alt i åpningsbalansen, og stiftelsesdokumentet er påkrevd bilag.
+- **En regning fra i fjor som blir betalt i år,** gjenkjennes på beløpet. Står det fortsatt igjen
+  leverandørgjeld fra 01.01 når linjene er ført, spør Ekorn hva som skjedde med den.
+- **Betalbar skatt uten skattekostnad i fjor,** eller sammen med et underskudd til fremføring, blir
+  spurt om det første året.
+- **Åpningsbalansen som ikke går opp,** får et hint som passer: aksjer kjøpt i år, eller et selskap
+  stiftet i år.
+- **Eierposter som ikke stemmer med balansen,** stopper `ekorn config`: aksjonærregisteroppgaven og
+  skattemeldingen bygger på begge.
+- **Rester av malen i `selskap.yaml`,** som et testnummer i stedet for et fødselsnummer, blir nevnt.
+  Et testnummer kan ikke sendes til myndighetene på ordentlig.
+- **Protokollen** peker ikke lenger på en frist som kan ha gått ut. Den sier hvordan et møte kan
+  holdes uten å møtes fysisk (aksjeloven § 5-7), og sier fra når regnskapet er skrevet etter møtet.
 
 ### Skattemeldingen
 

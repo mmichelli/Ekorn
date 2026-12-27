@@ -45,11 +45,7 @@ impl Loep<'_> {
             };
             let Some(svar) = gyldig(g, &s, None, merknader) else { spoer!(s) };
             if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-                let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-                let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
-                vv.utenfor = Some(format!("{hva}\n\n{videre}"));
-                vv.utenfor_svar = Some(s.id.clone());
-                return Err(Stans::Utenfor);
+                return Err(vv.stans_utenfor(&s, v));
             }
             vv.besvart(&s, &svar, svartekst(&s, &svar), ditt_svar());
         }
@@ -106,11 +102,7 @@ impl Loep<'_> {
             };
             let Some(svar) = gyldig(g, &s, None, merknader) else { spoer!(s) };
             if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-                let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-                let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
-                vv.utenfor = Some(format!("{hva}\n\n{videre}"));
-                vv.utenfor_svar = Some(s.id.clone());
-                return Err(Stans::Utenfor);
+                return Err(vv.stans_utenfor(&s, v));
             }
             let mut utfall = svartekst(&s, &svar);
             if svar.valg == "verdi" {

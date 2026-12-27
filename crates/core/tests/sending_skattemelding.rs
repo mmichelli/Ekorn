@@ -110,6 +110,8 @@ fn klart_aar() -> tempfile::TempDir {
 /// Et selskap uten eksempeldataene, som kan sendes i produksjon.
 fn ekte_selskap() -> String {
     SELSKAP.replace("Eksempel Holding AS", "Ekornet Holding AS").replace(&format!("\"{ORG}\""), &format!("\"{EKTE_ORG}\"")).replace("Kari Nordmann", "Siri Testesen").replace("Eksempelgata 1", "Testveien 3")
+        // Født i 1860: gyldig, men ikke et testnummer og ikke en levende person.
+        .replace(FNR, "01016050012")
 }
 
 fn klient() -> maskinporten::Klientdata {

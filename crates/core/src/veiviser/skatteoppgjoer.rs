@@ -139,15 +139,11 @@ impl Loep<'_> {
             let Some(svar) = gyldig(g, &s, None, merknader) else { spoer!(s) };
             // Betalt, men ikke i fila: det er grunnlaget som rettes, ikke året som stopper.
             if svar.valg == "betalt" {
-                let feil = tr!("Betalingen av skatten for {fjoraar} står ikke i fila fra banken. Ble den betalt fra selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.", fjoraar, aar);
+                let feil = tr!("Ingen linje i fila fra banken er ført som betaling av skatten for {fjoraar}. Står den der, er den besvart med noe annet: ta det svaret tilbake, og velg «Betaling av selskapets skatt til Skatteetaten». Mangler den i fila, last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.", fjoraar, aar);
                 spoer!(Spoersmaal { feil: Some(feil), ..s })
             }
             if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-                let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-                let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
-                vv.utenfor = Some(format!("{hva}\n\n{videre}"));
-                vv.utenfor_svar = Some(s.id.clone());
-                return Err(Stans::Utenfor);
+                return Err(vv.stans_utenfor(&s, v));
             }
             // Skatten går ut av balansen mot årets skattekostnad: fordi den ble fastsatt lavere, eller
             // fordi et krav under 100 kr ikke kreves inn.

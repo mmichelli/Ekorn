@@ -22,7 +22,7 @@ pub(super) const ORD_SKATT: [&str; 4] = ["skatteetaten", "skatt", "skatteoppgjø
 /// Betalinger til det offentlige som ikke uten videre gir fradrag.
 pub(super) const ORD_OFFENTLIG: [&str; 9] = ["skatteetaten", "skatt", "tvangsmulkt", "forsinkelsesgebyr", "forsinkelsesavgift", "brønnøysund", "bronnoysund", "regnskapsregisteret", "innkrevingssentral"];
 pub(super) fn offentlig_flagg() -> String {
-    tr!("Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag: er betalingen en av dem, angre svaret og velg «En kostnad som ikke gir fradrag i skatten». Er den selskapets skatt, velg det, og er den renter på skatt, velg «Noe annet». Er du i tvil om hva betalingen var, avklar med regnskapsfører.")
+    tr!("Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag: er betalingen en av dem, angre svaret og velg «En kostnad som ikke gir fradrag i skatten». Er den selskapets skatt, velg det, og er den renter på skatt, velg «Renter Skatteetaten har lagt på skatten (rentetillegg)» eller «Forsinkelsesrenter til Skatteetaten». Er du i tvil om hva betalingen var, avklar med regnskapsfører.")
 }
 pub(super) const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
 pub(super) const ORD_AVVIKLING: [&str; 7] = ["likvid", "avvikl", "oppløs", "opplos", "sluttutbytte", "sluttoppgjør", "sluttoppgjor"];
@@ -72,7 +72,38 @@ pub(super) struct Vurdering {
     pub(super) spoersmaal: Spoersmaal,
 }
 
+/// Teksten sier kjøp, men ikke som betalingskortet gjør det («Varekjøp»).
+fn sier_kjop(tekst: &str) -> bool {
+    har(tekst, &ORD_KJOP) && !har(tekst, &["varekjøp", "varekjop"])
+}
+
+/// Setter valgene i `passer` først, i den rekkefølgen, og sier hvor mange de ble. Et valg som er
+/// sperret, passer ikke.
+fn passer_foerst(alle: &mut Vec<Valg>, passer: &[&str]) -> usize {
+    let mut n = 0;
+    for id in passer {
+        if let Some(i) = alle.iter().position(|v| v.id == *id && v.sperret.is_none()).filter(|i| *i >= n) {
+            let v = alle.remove(i);
+            alle.insert(n, v);
+            n += 1;
+        }
+    }
+    n
+}
+
 impl Regler<'_> {
+    /// Eierposten linja betaler for, når den er kjøpt i året ifølge selskap.yaml: teksten navngir
+    /// den, og sier kjøp eller har samme beløp som kostprisen.
+    fn betaler_eierpost(&self, l: &Banklinje) -> Option<&spor::Eierpost> {
+        let tekst = norm(&l.beskrivelse);
+        self.eierposter_i(&tekst).into_iter().map(|i| &self.selskap.eierposter[i]).find(|p| p.kjopt_aar == Some(aar_i(&l.dato)) && (p.kostpris == l.belop.abs() || sier_kjop(&tekst)))
+    }
+
+    /// Selskapet er stiftet i året, og åpningsbalansen har pengene fra stiftelsen i banken.
+    fn stiftet_med_innskudd(&self, dato: &str) -> bool {
+        self.selskap.stiftelsesaar == Some(aar_i(dato)) && self.selskap.aapning.bank > 0
+    }
+
     /// Om et beløp er hele resten av det avsatte utbyttet, et helt vedtak, eller nøyaktig én eiers del.
     pub(super) fn gjoer_opp_avsetningen(&self, belop: i64, rest: i64, dato: &str) -> bool {
         belop == rest || self.avsatte.iter().any(|sum| *sum == belop || crate::dokumenter::fordel(*sum, &self.selskap.aksjer_ved(dato)).contains(&belop))
@@ -517,6 +548,12 @@ impl Regler<'_> {
         }
         match valgt {
             "aksjeinnskudd" => return self.aksjeinnskudd(l, 0).err(),
+            "stiftelse" => return (belop > self.selskap.aapning.bank).then(|| tr!("Åpningsbalansen har {bank} i banken fra stiftelsen, og beløpet er {belop}. Rett bankinnskudd og aksjekapital i åpningsbalansen hvis innskuddet var større.", bank = kr(self.selskap.aapning.bank), belop = kr(belop))),
+            "kostnad" | "kostnad_uten_fradrag" => {
+                if let Some(p) = self.betaler_eierpost(l) {
+                    return Some(tr!("selskap.yaml sier at aksjene i {selskap} er kjøpt i {aar} for {kostpris}. Aksjer er ikke en kostnad: de står i balansen til det de kostet, og gir ikke fradrag i skatten. Velg «Kjøp av aksjer i et annet selskap».", selskap = p.selskap, aar = aar_i(&l.dato), kostpris = kr(p.kostpris)));
+                }
+            }
             "overkurs_tilbake" if b.overkurs == 0 && tilstand.res.tilbakebetalt == 0 => return Some(tr!("Balansen har ingen overkurs å betale tilbake. Har aksjonærene betalt inn overkurs, skal den stå som overkursfond i åpningsbalansen.")),
             "overkurs_tilbake" => {
                 if let Err(feil) = self.overkurs_tilbake(l, tilstand.res.tilbakebetalt) {
@@ -590,6 +627,8 @@ impl Regler<'_> {
         let mut auto_utbytte: Option<(String, String)> = None;
         let mut tyder: Option<(String, String)> = None;
         let mut mer: Option<String> = None;
+        // Penger ut til andre enn eieren: der er det flest svar å velge mellom.
+        let mut til_andre = false;
         // Teksten sier lån og navngir en eierpost som verken står som låntaker eller långiver.
         let ukjent_laan = har(&tekst, &["lån", "laan"]) && !tekst.contains("utbytte") && !har(&tekst, &ORD_KJOP) && !self.laantakere_for(&tekst).1 && self.laangiver_i(&tekst).is_none();
         let laan_med_eierpost = poster.first().filter(|_| ukjent_laan).map(|i| {
@@ -636,6 +675,9 @@ impl Regler<'_> {
         if l.belop > 0 {
             tittel = tr!("Inn {belop} {dato}", belop = kr(belop), dato = dato_no(&l.dato));
             spm = tr!("{dato} kom det inn {belop} med teksten «{tekst}». Hva er dette?", dato = dato_no(&l.dato), belop = kr(belop), tekst = l.beskrivelse);
+            if self.stiftet_med_innskudd(&l.dato) {
+                alle.push(valg("stiftelse", &tr!("Aksjekapitalen fra stiftelsen"), &tr!("Selskapet er stiftet i år, og innskuddet står allerede i åpningsbalansen. Linja føres derfor ikke en gang til.")));
+            }
             alle.push(valg("laan_inn", &tr!("Penger fra eier til selskapet (lån)"), &tr!("Føres som «lån fra aksjonær». Selskapet skylder deg pengene, og kan betale dem tilbake uten skatt.")));
             if self.har_selskapslaan(b) {
                 alle.push(valg("selskapslaan_inn", &tr!("Nytt lån fra {laangiver}", laangiver = self.laangiver_navn(&tekst)), &tr!("Føres som lån fra selskap, som er gjeld. Ved årets slutt spør Ekorn om rentene og om når lånet skal betales tilbake.")));
@@ -711,7 +753,11 @@ impl Regler<'_> {
                 hjelp.push(tr!("Teksten tyder på en kapitalforhøyelse eller tilleggsinnbetaling. Det krever vedtak i generalforsamlingen og registrering i Foretaksregisteret, og endrer aksjekapitalen, ikke gjelden."));
                 lov.extend(["asl 10-1".to_string(), "asl 10-10".to_string()]);
                 let foert = self.selskap.kapitalendring_i(aar_i(&l.dato)).is_ok_and(|k| k.is_some());
-                tyder = Some((if foert { "aksjeinnskudd" } else { "kapitalforhoyelse" }.into(), tr!("en kapitalforhøyelse eller tilleggsinnbetaling")));
+                tyder = Some(if self.stiftet_med_innskudd(&l.dato) {
+                    ("stiftelse".into(), tr!("innskuddet fra stiftelsen"))
+                } else {
+                    (if foert { "aksjeinnskudd" } else { "kapitalforhoyelse" }.into(), tr!("en kapitalforhøyelse eller tilleggsinnbetaling"))
+                });
             } else if har(&tekst, &ORD_SKATT) && b.skatt_til_gode > 0 {
                 hjelp.push(tr!(
                     "Selskapet har {til_gode} til gode hos Skatteetaten, for forskuddsskatt som var større enn skatten. Er dette pengene som kommer tilbake etter skatteoppgjøret, velg det, og skriv rentene skatteoppgjøret viser. Rentene er inntekt i regnskapet, men regnes ikke som skattepliktig inntekt (skatteloven § 5-60).",
@@ -889,7 +935,8 @@ impl Regler<'_> {
                     tr!("Pengene er fortsatt selskapets, på en konto til hos megleren. Har selskapet aksjer i norske børsnoterte selskaper eller andeler i norske aksjefond der, fører Ekorn kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.")
                 };
                 alle.push(utenfor("megler", &tr!("Penger flyttet til en konto hos Nordnet eller en annen megler"), &hos_megler));
-                til_eier(&mut alle, &mut lov, &mut hjelp);
+                // Teksten navngir ikke eieren: valgene finnes, men forklaringen og lovene hører ikke til her.
+                til_eier(&mut alle, &mut Vec::new(), &mut Vec::new());
                 alle.push(utenfor("annet_ut", &tr!("Noe annet (renter til eier, utlån, forskuddsbetaling)"), &tr!("Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 let gebyr = har(&tekst, &ORD_GEBYR);
                 if har(&tekst, &ORD_LOENN) || (tekst.contains("styre") && tekst.contains("honorar")) {
@@ -940,13 +987,20 @@ impl Regler<'_> {
                 } else if let Some(laan) = &laan_med_eierpost {
                     hjelp.push(laan.clone());
                     tyder = Some(("annet_ut".into(), tr!("et lån mellom selskapet og et selskap det eier aksjer i")));
-                } else if har(&tekst, &ORD_KJOP) || !poster.is_empty() {
+                } else if sier_kjop(&tekst) || !poster.is_empty() {
                     hjelp.push(tr!("Teksten tyder på kjøp av aksjer. Husk å legge eierposten inn i selskap.yaml."));
+                    if sier_kjop(&tekst) && (tekst.contains("aksje") || !poster.is_empty()) {
+                        tyder = Some(("kjop".into(), tr!("kjøp av aksjer, som ikke er en kostnad og ikke gir fradrag")));
+                    }
                 } else if gebyr && !stor && !har(&tekst, &ORD_OFFENTLIG) && !(b.lev > 0 && belop == b.lev) {
                     auto = Some(("kostnad", tr!("Gebyr fra banken er en driftskostnad.")));
                 } else if b.lev > 0 && belop <= b.lev {
                     hjelp.push(tr!("Selskapet hadde {lev} i ubetalte regninger 31.12 i fjor. Er dette betalingen av en av dem, er den ikke en ny kostnad.", lev = kr(b.lev)));
                 }
+                if b.lev > 0 && belop == b.lev && auto.is_none() && tyder.is_none() {
+                    tyder = Some(("leverandor".into(), tr!("betaling av regningen som sto ubetalt 31.12 i fjor. Den ble en kostnad i fjor, og skal ikke trekkes fra to ganger")));
+                }
+                til_andre = true;
             }
         }
         // Lån selskapet har gitt et annet selskap. Navngir teksten låntakeren, står valgene
@@ -992,6 +1046,38 @@ impl Regler<'_> {
             auto = None;
         }
         let mer = mer.filter(|_| auto.is_some());
-        Vurdering { auto, tyder, mer, spoersmaal: Spoersmaal { id: id.to_string(), gjelder: linje_gjelder(l), tittel, tekst: spm, hjelp, lov, valg: alle, feil: None } }
+        // Svarene som passer teksten, først.
+        let utlaansvalg: Vec<String>;
+        let mut passer: Vec<&str> = Vec::new();
+        if til_andre {
+            utlaansvalg = alle.iter().filter(|v| navngitt && v.id.starts_with("utlaan")).map(|v| v.id.clone()).collect();
+            passer.extend(utlaansvalg.iter().map(String::as_str));
+            if self.laangiver_i(&tekst).is_some() {
+                passer.extend(["selskapslaan_ned", "selskapslaan_rente"]);
+            }
+            passer.extend(tyder.as_ref().map(|(id, _)| id.as_str()));
+            if har(&tekst, &ORD_SKATT) {
+                passer.extend(["skatt", "skatt_rente", "skatt_forsinket", "skatt_hoyere", "skatt_forskudd", "rente_skatt", "forsinkelsesrente", "kostnad_uten_fradrag"]);
+            } else {
+                if har(&tekst, &ORD_FOND) {
+                    passer.extend(["fond", "megler"]);
+                }
+                if har(&tekst, &ORD_TERMIN) || har(&tekst, &["lån", "laan"]) {
+                    passer.push("banklaan_betalt");
+                }
+                if tekst.contains("rente") {
+                    passer.push("debetrente");
+                }
+                if har(&tekst, &ORD_OFFENTLIG) {
+                    passer.push("kostnad_uten_fradrag");
+                }
+                if b.lev > 0 {
+                    passer.push("leverandor");
+                }
+                passer.extend(["kostnad", "leverandor_mer", "banklaan_betalt", "kjop", "annet_ut"]);
+            }
+        }
+        let vanlige = passer_foerst(&mut alle, &passer);
+        Vurdering { auto, tyder, mer, spoersmaal: Spoersmaal { id: id.to_string(), gjelder: linje_gjelder(l), tittel, tekst: spm, hjelp, lov, valg: alle, vanlige, feil: None } }
     }
 }

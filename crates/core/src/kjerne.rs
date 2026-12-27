@@ -849,8 +849,9 @@ fn aapning_med_selskap(rot: &Path, aar: i32) -> Option<((i64, i64), spor::Selska
 /// til. Oversikten, `ekorn` og veiviseren sier det samme, og året føres ikke før den går opp.
 pub fn aapning_uferdig(rot: &Path, aar: i32) -> Option<String> {
     let ((eiendeler, ek_gjeld), selskap) = aapning_med_selskap(rot, aar)?;
-    let hva = tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml. Tallene står i balansen i årsregnskapet for {fjor}.", e = crate::regnskap::kr(eiendeler), g = crate::regnskap::kr(ek_gjeld), aar, fjor = aar - 1);
-    Some([Some(hva), selskap.ukjente_felt()].into_iter().flatten().collect::<Vec<_>>().join(" "))
+    let hva = tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml.", e = crate::regnskap::kr(eiendeler), g = crate::regnskap::kr(ek_gjeld), aar);
+    let hint = crate::veiviser::aapning_hint(&selskap, &selskap.aapning_for(aar), ek_gjeld - eiendeler, aar - 1);
+    Some([Some(hva), Some(selskap.ukjente_felt().unwrap_or(hint))].into_iter().flatten().collect::<Vec<_>>().join(" "))
 }
 
 /// Sier fra når året er før selskapet ble stiftet.
@@ -860,7 +861,12 @@ pub fn foer_stiftelse(rot: &Path, aar: i32) -> Option<String> {
     (aar < stiftet).then(|| stiftet_senere(stiftet, aar))
 }
 
-/// Advarsel når `selskap.yaml` fortsatt er eksempelet som følger med.
+/// Om `selskap.yaml` fortsatt er eksempelet som følger med, og ikke eierens eget selskap.
+pub fn er_eksempelet(selskap: &spor::Selskap) -> bool {
+    selskap.navn == "Eksempel Holding AS" || selskap.org_nummer == EKSEMPEL_ORGNR
+}
+
+/// Advarsel når `selskap.yaml` har eksempeldata fra malen.
 pub fn eksempeldata(selskap: &spor::Selskap) -> Option<String> {
     // Bare det som faktisk står igjen fra malen nevnes: er navnet byttet, nevnes det ikke.
     let mut eksempel = Vec::new();
@@ -883,6 +889,15 @@ pub fn eksempeldata(selskap: &spor::Selskap) -> Option<String> {
     }
     if selskap.eiere.iter().any(|(navn, _)| navn == "Kari Nordmann") {
         rester.push("aksjonaerer (Kari Nordmann)".to_string());
+    }
+    if selskap.kontakt_epost == "kari@example.no" {
+        rester.push("kontakt_epost (kari@example.no)".to_string());
+    }
+    if !selskap.eiere_med_testnummer.is_empty() {
+        rester.push(tr!("fodselsnummer (et testnummer, for {navn})", navn = selskap.eiere_med_testnummer.join(", ")));
+    }
+    if selskap.eierposter.iter().any(|p| p.selskap == "Fjordheim Teknologi AS" && p.org_nummer == "987654321") {
+        rester.push("eierposter (Fjordheim Teknologi AS)".to_string());
     }
     (!rester.is_empty()).then(|| tr!("Merk: selskap.yaml har fortsatt eksempeldata i {felt}. De kommer med i protokollen og i filene til myndighetene. Bytt dem ut med selskapets egne hvis de ikke stemmer.", felt = rester.join(", ")))
 }
@@ -2013,6 +2028,10 @@ pub fn skriv_protokoll(rot: &Path, aar: i32, moetedato: &str) -> Result<Kontroll
     let skrevet = if erstatter { tr!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}. Den erstatter protokollen Ekorn laget tidligere.", aar, moetedato) } else { tr!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}.", aar, moetedato) };
     let mut linjer = vec![skrevet, tr!("Les gjennom, rett det som ikke stemmer med møtet, og signer den.")];
     linjer.extend(crate::dokumenter::les_dato(moetedato).and_then(|d| sen_generalforsamling(aar, d)));
+    let skrevet_dato = std::fs::metadata(rot.join(aar.to_string()).join("regnskap.md")).and_then(|m| m.modified()).ok().map(|t| chrono::DateTime::<chrono::Local>::from(t).date_naive());
+    if let (Some(moete), Some(skrevet)) = (crate::dokumenter::les_dato(moetedato), skrevet_dato) {
+        linjer.extend((moete < skrevet).then(|| tr!("Merk: regnskapet ble skrevet {skrevet}, etter møtedatoen {moete}. Generalforsamlingen godkjenner et ferdig regnskap. Er regnskapet et annet enn det møtet godkjente, må det godkjennes på nytt, med datoen for det nye møtet.", skrevet = skrevet.format("%d.%m.%Y"), moete = moete.format("%d.%m.%Y"))));
+    }
     Ok(Kontroll { linjer, avvik: Vec::new(), filer: vec![sti] })
 }
 
@@ -2096,6 +2115,13 @@ fn skriv_config_med(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
         None => return Err(tr!("Formuesverdien av aksjene selskapet eier per 31.12.{aar} mangler, og config.yaml er ikke skrevet. Den gjelder {poster}: verdien per aksje står i aksjeoppgaven (RF-1088), som Skatteetaten sender aksjonærene, eller du kan spørre selskapet du eier aksjer i. Finnes tallet ikke ennå, vent med config: bilag, gjennomgang og protokoll kan gjøres først. Oppgi det så med ekorn config {aar} --formuesverdi <kroner>.", aar, poster = poster.join(", "))),
     };
     let r = spor::les_regnskap(&md)?;
+    // Noten om aksjer og skattemeldingen bygger på eierpostene og på balansen: de må vise det samme.
+    let s = spor::Selskap::les(&selskap)?;
+    let salg = spor::bygg_spor(&r, Some(&s)).map(|p| spor::salg_i(&p)).unwrap_or_default();
+    let (liste, balanse) = (s.eierposter_31_12(r.aar, &salg).iter().map(|(_, rest)| rest).sum::<i64>(), kostpris_aksjer(&r));
+    if liste != balanse {
+        return Err(tr!("config.yaml er ikke skrevet. Aksjene under eierposter i selskap.yaml kostet {liste} til sammen, men regnskapet har {balanse} i aksjer per 31.12.{aar}. Er et kjøp av aksjer besvart med noe annet i veiviseren, ta svaret tilbake og velg kjøp av aksjer. Mangler et kjøp eller et salg under eierposter, legg det inn.", liste = crate::regnskap::kr(liste), balanse = crate::regnskap::kr(balanse), aar));
+    }
     // En dato eieren oppga før, gjelder til eieren oppgir en annen: vinduet spør ikke om den.
     let gammel = config_for(rot, aar);
     let mut utbytter = aarets_utbytter(rot, aar, &r, vedtaksdato, gammel.as_ref().and_then(|y| husket_dato(y, &r)).as_ref())?;
@@ -2469,7 +2495,10 @@ fn produksjon_klar(rot: &Path, aar: i32, hva: Sendes) -> Result<(), String> {
     let selskap = trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok());
     match &selskap {
         None => mangler.push(tr!("selskap.yaml finnes ikke eller kan ikke leses (ekorn start).")),
-        Some(s) if s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR => mangler.extend(eksempeldata(s)),
+        Some(s) if er_eksempelet(s) => mangler.extend(eksempeldata(s)),
+        Some(s) if !s.eiere_med_testnummer.is_empty() => {
+            mangler.push(tr!("Fødselsnummeret til {navn} i selskap.yaml er et testnummer, og hører ikke til en virkelig person. Bytt det ut, og lag tallgrunnlaget og filene på nytt.", navn = s.eiere_med_testnummer.join(", ")));
+        }
         Some(_) => {}
     }
     match trygt::les(rot, mappe.join("regnskap.md")) {

@@ -11,7 +11,7 @@ use std::path::Path;
 
 use chrono::NaiveDate;
 
-use crate::kjerne::{self, Kontroll, EKSEMPEL_ORGNR};
+use crate::kjerne::{self, Kontroll};
 use crate::regnskap::kr;
 use crate::sprak::{self, Sprak};
 use crate::tr;
@@ -105,7 +105,7 @@ fn fra_skjemaet(tekst: &str) -> bool {
 
 /// Om `selskap.yaml` fortsatt har eksempelets navn eller org.nr.
 pub fn har_eksempeldata(rot: &Path) -> bool {
-    crate::trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).is_some_and(|s| s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR)
+    crate::trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).is_some_and(|s| kjerne::er_eksempelet(&s))
 }
 
 /// Om fila er skrevet av skjemaet og åpningsbalansen ikke er ferdig: da åpnes skjemaet igjen.

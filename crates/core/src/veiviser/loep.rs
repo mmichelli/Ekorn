@@ -161,6 +161,16 @@ impl Loep<'_> {
 }
 
 impl Veiviser {
+    /// Stanser året på et svar som er utenfor det Ekorn fører.
+    pub(super) fn stans_utenfor(&mut self, s: &Spoersmaal, v: &Valg) -> Stans {
+        let aar = self.aar;
+        let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+        let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+        self.utenfor = Some(format!("{hva}\n\n{videre}"));
+        self.utenfor_svar = Some(s.id.clone());
+        Stans::Utenfor
+    }
+
     /// Legger til et steg eieren har svart på.
     pub(super) fn besvart(&mut self, s: &Spoersmaal, svar: &Svar, utfall: String, grunn: String) {
         self.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn, automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });

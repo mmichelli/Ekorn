@@ -739,7 +739,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("logg.kopier.hjelp", "Kopier loggen som tekst"),
     // Dialogene
     ("protokoll.tittel", "Protokoll for {aar}"),
-    ("protokoll.tekst", "Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Ekorn lager den fra det kontrollerte regnskapet. Skriv inn datoen generalforsamlingen ble holdt. Fristen for møtet er 30.06.{neste}."),
+    ("protokoll.tekst", "Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Ekorn lager den fra det kontrollerte regnskapet. Skriv inn datoen generalforsamlingen ble holdt. Er den ikke holdt ennå, hold den først: når ingen aksjeeiere motsetter seg det, trengs det ikke noe fysisk møte (aksjeloven § 5-7)."),
     ("protokoll.felt", "Møtedato (DD.MM.ÅÅÅÅ)"),
     ("protokoll.knapp", "Lag protokollen"),
     ("tallgrunnlag.tittel", "Tallgrunnlag for {aar}"),

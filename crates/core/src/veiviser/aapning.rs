@@ -117,7 +117,7 @@ impl<'a> Loep<'a> {
                 tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett {fjoraar}/regnskap.md før året føres. Er fjoråret låst, er fila endret etter låsingen: ekorn kontroller viser hva, og fila skal da legges tilbake slik den var.", eiendeler, ek_gjeld, fjoraar)
             } else {
                 let grunn = tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Fyll inn åpningsbalansen («Fyll inn åpningsbalansen» på oversikten, eller aapningsbalanse og eierposter i selskap.yaml) før året føres.", eiendeler, ek_gjeld);
-                let hint = g.selskap.ukjente_felt().unwrap_or_else(|| aapning_hint(&aapning, avvik, fjoraar));
+                let hint = g.selskap.ukjente_felt().unwrap_or_else(|| aapning_hint(&g.selskap, &aapning, avvik, fjoraar));
                 format!("{grunn} {hint}")
             });
         }
@@ -287,6 +287,31 @@ impl<'a> Loep<'a> {
             }
             vv.besvart(&s, &svar, tr!("Fremførbart underskudd 01.01: {belop}", belop = kr(aapning.fremfoert)), ditt_svar());
 
+            // Underskuddet trekkes fra før skatten regnes ut: har selskapet betalbar skatt, er det brukt opp.
+            if aapning.skatt > 0 && aapning.fremfoert > 0 {
+                vv.steg_i_alt += 1;
+                let (skatt, underskudd) = (kr(aapning.skatt), kr(aapning.fremfoert));
+                let s = Spoersmaal {
+                    gjelder: format!("Betalbar skatt {skatt} og underskudd {underskudd}"),
+                    lov: vec!["sktl 14-6".into()],
+                    ..enkelt(
+                        "skatt_og_underskudd",
+                        tr!("Både skatt og underskudd"),
+                        tr!("Åpningsbalansen har {skatt} i betalbar skatt, og du svarte at selskapet hadde {underskudd} i underskudd til fremføring. Viser skattemeldingen for {fjoraar} begge deler?", skatt, underskudd = underskudd.clone(), fjoraar),
+                        vec![tr!("Et underskudd trekkes fra før skatten regnes ut. Et selskap som skylder skatt for {fjoraar}, har derfor normalt ikke noe underskudd igjen. Er det skatten som er feil, retter du betalbar_skatt i åpningsbalansen.", fjoraar)],
+                        vec![
+                            valg("ikke_underskudd", &tr!("Nei, selskapet hadde ikke noe underskudd igjen"), &tr!("Fremførbart underskudd 01.01 settes til 0.")),
+                            valg("stemmer", &tr!("Ja, skattemeldingen viser både skatten og underskuddet"), &tr!("Begge tallene brukes. Et underskudd som ikke finnes, gir for lite skatt.")),
+                        ],
+                    )
+                };
+                let Some(svar) = gyldig(g, &s, None, merknader) else { spoer!(s) };
+                if svar.valg == "ikke_underskudd" {
+                    aapning.fremfoert = 0;
+                }
+                vv.besvart(&s, &svar, tr!("Fremførbart underskudd 01.01: {belop}", belop = kr(aapning.fremfoert)), ditt_svar());
+            }
+
             let mut tall = valg("tall", &tr!("Selskapet hadde inntekter eller kostnader i fjor"), &tr!("Tallene står i fjorårets innsendte årsregnskap, som også finnes i Regnskapsregisteret."));
             let fjorlinjene = fjorlinjer(g.megler.is_some(), konsernlaan && aapning.andre_laan > 0);
             tall.felt = fjorlinjene.iter().map(|(id, navn)| Felt { id: id.to_string(), ledetekst: sprak::tr(navn), slag: Feltslag::Belop, valgfritt: true }).collect();
@@ -310,6 +335,10 @@ impl<'a> Loep<'a> {
                         None => spoer!(Spoersmaal { feil: Some(tr!("«{navn}»: «{celle}» er ikke et gyldig beløp. Skriv det i kroner, 0 eller mer, for eksempel 12500.", navn = sprak::tr(navn), celle)), ..s }),
                     };
                 }
+            }
+            // Skatten selskapet skylder for i fjor, sto som skattekostnad i fjorårets resultat.
+            if aapning.skatt > 0 && aapning.skattefordel == 0 && fjor_resultat.get("skattekostnad").is_none_or(|b| *b == 0) {
+                spoer!(Spoersmaal { feil: Some(tr!("Åpningsbalansen har {skatt} i betalbar skatt, men det står ingen «Skattekostnad» for {fjoraar}. Skatten selskapet skylder for {fjoraar}, er også en kostnad i resultatregnskapet for {fjoraar}. Skriv skattekostnaden derfra, eller rett betalbar_skatt i åpningsbalansen.", skatt = kr(aapning.skatt), fjoraar)), ..s })
             }
             // Et underskudd i fjor og «ingen» fremførbart underskudd kan stemme, men spørres om.
             let r = |k: &str| fjor_resultat.get(k).copied().unwrap_or(0);

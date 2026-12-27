@@ -343,8 +343,8 @@ en: Copy the log as text
 nb: Protokoll for {aar}
 en: Minutes for {aar}
 
-nb: Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Ekorn lager den fra det kontrollerte regnskapet. Skriv inn datoen generalforsamlingen ble holdt. Fristen for møtet er 30.06.{neste}.
-en: The minutes approve the annual accounts for {aar} and decide what happens with the result. Ekorn writes them from the checked accounts. Enter the date the general meeting was held. The deadline for the meeting is 30.06.{neste}.
+nb: Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Ekorn lager den fra det kontrollerte regnskapet. Skriv inn datoen generalforsamlingen ble holdt. Er den ikke holdt ennå, hold den først: når ingen aksjeeiere motsetter seg det, trengs det ikke noe fysisk møte (aksjeloven § 5-7).
+en: The minutes approve the annual accounts for {aar} and decide what happens with the result. Ekorn writes them from the checked accounts. Enter the date the general meeting was held. If it has not been held yet, hold it first: when no shareholder objects, no physical meeting is needed (the Limited Liability Companies Act (aksjeloven) § 5-7).
 
 nb: Møtedato (DD.MM.ÅÅÅÅ)
 en: Meeting date (DD.MM.YYYY)

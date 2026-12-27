@@ -1866,3 +1866,15 @@ en: "Beregnet skatt" ({beregnet}) with the additions and deductions under "Skatt
 
 nb: Skatt for fjoråret føres bare som fastsatt høyere uten en betaling når det var avsatt skatt ved inngangen til året, og det som manglet, ikke er mer enn skatten selskapet har til gode.
 en: Last year's tax is only booked as assessed higher without a payment when tax was set aside at the start of the year, and what was missing is no more than the tax refund due to the company.
+
+nb: fodselsnummer (et testnummer, for {navn})
+en: fodselsnummer (a test number, for {navn})
+
+nb: Fødselsnummeret til {navn} i selskap.yaml er et testnummer, og hører ikke til en virkelig person. Bytt det ut, og lag tallgrunnlaget og filene på nytt.
+en: The national identity number (fødselsnummer) for {navn} in selskap.yaml is a test number, and does not belong to a real person. Replace it, and make the figures and the files again.
+
+nb: config.yaml er ikke skrevet. Aksjene under eierposter i selskap.yaml kostet {liste} til sammen, men regnskapet har {balanse} i aksjer per 31.12.{aar}. Er et kjøp av aksjer besvart med noe annet i veiviseren, ta svaret tilbake og velg kjøp av aksjer. Mangler et kjøp eller et salg under eierposter, legg det inn.
+en: config.yaml has not been written. The shares under eierposter in selskap.yaml cost {liste} in all, but the accounts have {balanse} in shares at 31.12.{aar}. If a share purchase was answered with something else in the guide, take the answer back and choose purchase of shares. If a purchase or a sale is missing under eierposter, add it.
+
+nb: Merk: regnskapet ble skrevet {skrevet}, etter møtedatoen {moete}. Generalforsamlingen godkjenner et ferdig regnskap. Er regnskapet et annet enn det møtet godkjente, må det godkjennes på nytt, med datoen for det nye møtet.
+en: Note: the accounts were written on {skrevet}, after the meeting date {moete}. The general meeting approves finished accounts. If these are not the accounts the meeting approved, they must be approved again, with the date of the new meeting.

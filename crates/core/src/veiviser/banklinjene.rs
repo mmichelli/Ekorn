@@ -32,6 +32,8 @@ impl Loep<'_> {
         let mut konsernutbytte: BTreeSet<usize> = BTreeSet::new();
         // Linjene som er ført etter svar, slik de står under «Merknader» i regnskap.md.
         let mut etter_svar: Vec<String> = Vec::new();
+        // Det som er svart at er innskuddet fra stiftelsen. Det står alt i åpningsbalansen.
+        let mut fra_stiftelsen = 0;
         // Et svar på en linje som ikke lenger står i eksporten, brukes ikke, men sies fra om.
         let ider: Vec<&String> = bank.iter().map(|(_, id)| id).collect();
         for svar in g.svar.0.iter().filter(|s| s.id.starts_with("linje-") && !ider.contains(&&s.id)) {
@@ -112,6 +114,24 @@ impl Loep<'_> {
                 vv.utenfor = Some(format!("{hva}\n\n{videre}"));
                 vv.utenfor_svar = Some(s.id.clone());
                 return Err(Stans::Utenfor);
+            }
+            if valgt == "stiftelse" {
+                fra_stiftelsen += l.belop;
+                if fra_stiftelsen > aapning.bank {
+                    let feil = tr!("Åpningsbalansen har {bank} i banken fra stiftelsen, og linjene du har svart det samme på, er {sum} til sammen. Er denne linja noe annet, velg det.", bank = kr(aapning.bank), sum = kr(fra_stiftelsen));
+                    spoer!(Spoersmaal { feil: Some(feil), ..s })
+                }
+                let tittel = format!("{} {} ({})", dato_no(&l.dato), l.beskrivelse, kr(l.belop));
+                etter_svar.push(format!("{tittel}: innskuddet fra stiftelsen. Det står i åpningsbalansen, og er ikke ført en gang til."));
+                vv.bilag.push(Bilagskrav {
+                    id: s.id.clone(),
+                    gjelder: tittel.clone(),
+                    dokument: tr!("Stiftelsesdokumentet"),
+                    hvorfor: tr!("Aksjekapitalen står i åpningsbalansen. Stiftelsesdokumentet viser hvor stor den er, og når den skulle betales inn (aksjeloven § 2-11). Bokførte opplysninger skal være dokumentert (bokføringsloven § 10)."),
+                    paakrevd: true,
+                });
+                vv.ferdige.push(Ferdig { flagg, forklaring: None, id: s.id.clone(), tittel, utfall: tr!("Aksjekapitalen fra stiftelsen. Den står i åpningsbalansen, og føres ikke en gang til."), grunn, automatisk, linje: Some(l.clone()), valgt: Some(valgt), spoersmaal: Some(s) });
+                continue;
             }
             // Innskudd og tilbakebetaling av kapital holdes mot det som alt er ført i året.
             let foert = match valgt.as_str() {

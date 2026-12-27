@@ -169,8 +169,15 @@ fn uten_dekning(tilstand: &Tilstand, belop: i64, aar: i32, forhoyet: i64) -> Str
 
 /// Hvilket felt i `aapningsbalanse` et avvik trolig gjelder. Gjeld fra i fjor som er lagt inn
 /// uten at egenkapitalen er satt ned like mye, er den vanligste feilen.
-fn aapning_hint(a: &crate::modell::Aapning, avvik: i64, fjoraar: i32) -> String {
+pub(crate) fn aapning_hint(selskap: &Selskap, a: &crate::modell::Aapning, avvik: i64, fjoraar: i32) -> String {
     let forskjell = kr(avvik.abs());
+    let aar = fjoraar + 1;
+    if let Some(p) = selskap.eierposter.iter().find(|p| p.kostpris > 0 && p.kostpris == -avvik && p.kjopt_aar.is_none() && p.solgt_aar.is_none()) {
+        return tr!("Forskjellen er {forskjell}, like mye som aksjene i {selskap} kostet. Ble de kjøpt i {aar}, skriver du kjopt_aar: {aar} på eierposten i selskap.yaml: da er de ikke med i åpningsbalansen. Eide selskapet dem fra før, mangler pengene de ble kjøpt for på den andre siden.", forskjell, selskap = p.selskap, aar);
+    }
+    if selskap.stiftelsesaar == Some(aar) {
+        return tr!("Forskjellen er {forskjell}. Selskapet er stiftet i {aar}, så åpningsbalansen er balansen fra stiftelsen: bankinnskudd er pengene aksjonærene betalte inn, og aksjekapital og overkursfond er det samme beløpet på den andre siden.", forskjell, aar);
+    }
     let gjeld = [("betalbar_skatt", a.skatt), ("avsatt_utbytte", a.avsatt), ("leverandoergjeld", a.lev), ("laan_fra_aksjonaer", a.laan)];
     match gjeld.iter().find(|(_, v)| *v != 0 && *v == avvik) {
         Some((felt, _)) => tr!("Forskjellen er {forskjell}, like mye som {felt}. Gjelden fra i fjor er da trolig lagt inn uten at annen_egenkapital er satt ned like mye: i årsregnskapet for {fjoraar} er resultatet etter skatt og utbytte med i annen_egenkapital. Eller mangler pengene i bankinnskudd?", forskjell, felt = *felt, fjoraar),
@@ -750,7 +757,7 @@ pub fn hos_megler_uten_fil(g: &Grunnlag) -> Option<i64> {
 }
 
 fn enkelt(id: &str, tittel: String, tekst: String, hjelp: Vec<String>, valg: Vec<Valg>) -> Spoersmaal {
-    Spoersmaal { id: id.into(), gjelder: String::new(), tittel, tekst, hjelp, lov: Vec::new(), valg, feil: None }
+    Spoersmaal { id: id.into(), gjelder: String::new(), tittel, tekst, hjelp, lov: Vec::new(), valg, vanlige: 0, feil: None }
 }
 
 /// Merknadene, både slik eieren ser dem og slik de står i regnskap.md (alltid bokmål).

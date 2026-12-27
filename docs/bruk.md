@@ -23,8 +23,10 @@ Veiviseren går gjennom året linje for linje. Det den kan avgjøre selv (bankge
 - Fremførbart underskudd og fjorårets tall, det første året.
 - Linjer bare du kan forklare, som en overføring til eller fra deg selv.
 - Saldoen i banken 31.12. Stemmer den ikke med det bankfila gir, stopper året til feilen er funnet.
-- Regninger for året som sto ubetalt 31.12.
+- Regninger for året som sto ubetalt 31.12, og regninger fra i fjor som ingen betaling har gjort opp.
 - Om styret foreslår utbytte for året.
+
+Svarene som passer teksten og beløpet på linja, står først. Terminalen viser bare dem når det er mange: `v` viser alle.
 
 Hvert valg forklarer hva det gjør med regnskapet. Et valg som ikke er lov (for eksempel utbytte uten fri egenkapital, aksjeloven § 8-1) er sperret, med grunnen. Et valg som er utenfor det Ekorn kan føre, er merket: velger du det, stopper veiviseren, og en regnskapsfører må føre året.
 

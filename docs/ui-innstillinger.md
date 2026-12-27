@@ -311,7 +311,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `logg.undertittel` | Det som er gjort, kontrollert og skrevet, nyeste først. |
 | `logg.kopier.hjelp` | Kopier loggen som tekst |
 | `protokoll.tittel` | Protokoll for {aar} |
-| `protokoll.tekst` | Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Ekorn lager den fra det kontrollerte regnskapet. Skriv inn datoen generalforsamlingen ble holdt. Fristen for møtet er 30.06.{neste}. |
+| `protokoll.tekst` | Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Ekorn lager den fra det kontrollerte regnskapet. Skriv inn datoen generalforsamlingen ble holdt. Er den ikke holdt ennå, hold den først: når ingen aksjeeiere motsetter seg det, trengs det ikke noe fysisk møte (aksjeloven § 5-7). |
 | `protokoll.felt` | Møtedato (DD.MM.ÅÅÅÅ) |
 | `protokoll.knapp` | Lag protokollen |
 | `tallgrunnlag.tittel` | Tallgrunnlag for {aar} |

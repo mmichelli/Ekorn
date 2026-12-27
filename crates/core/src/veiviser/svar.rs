@@ -46,6 +46,9 @@ pub struct Spoersmaal {
     /// Paragrafer som kan slås opp med `ekorn lov`, f.eks. «asl 8-1».
     pub lov: Vec<String>,
     pub valg: Vec<Valg>,
+    /// Hvor mange av valgene, regnet fra det første, som passer det Ekorn vet om linja. 0 når alle
+    /// er like aktuelle. De andre finnes også, men trenger ikke å vises før eieren ber om dem.
+    pub vanlige: usize,
     /// Hvorfor forrige svar ikke kunne brukes.
     pub feil: Option<String>,
 }

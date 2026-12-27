@@ -280,7 +280,7 @@ pub fn ved_behov(rot: &Path, oppsett: &Oppsett, naa: NaiveDateTime) -> Option<Re
     }
     // Eksempelselskapet er ikke noens regnskap.
     let selskap = trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok())?;
-    if crate::kjerne::eksempeldata(&selskap).is_some() {
+    if crate::kjerne::er_eksempelet(&selskap) {
         return None;
     }
     if husket.proevd.is_some_and(|p| naa >= p && naa - p < TimeDelta::hours(1)) {
