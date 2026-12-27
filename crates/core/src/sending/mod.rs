@@ -125,6 +125,12 @@ pub struct Journalpost {
 }
 
 impl Journalpost {
+    /// Kallet som fullfører en innsending: bekreftelsen av aksjonærregisteroppgaven, og
+    /// «process/next» i Altinn.
+    fn er_siste_kall(&self) -> bool {
+        self.url.ends_with("/process/next") || self.url.ends_with("/bekreft")
+    }
+
     pub fn linje(&self) -> String {
         let utfall = match (self.status, &self.kode) {
             (Some(s), Some(k)) => format!("HTTP {s}, {k}"),
@@ -188,13 +194,20 @@ impl<'a> Klient<'a> {
     /// `forklaring` får status og kode, og sier hva det betyr for eieren.
     pub fn kall(&mut self, tjeneste: &'static str, steg: &str, f: Foresporsel, forklaring: &dyn Fn(Option<u16>, Option<&str>) -> String) -> Result<Svar, Feil> {
         let mut post = Journalpost { tjeneste, steg: steg.to_string(), metode: f.metode.clone(), url: f.url.split('?').next().unwrap_or("").to_string(), bytes_sendt: f.kropp.len(), status: None, kode: None };
+        // Er svaret på siste steg uklart, kan dokumentet ha kommet fram: da skal ingen
+        // forklaring be eieren sende på nytt før Altinn-innboksen er sjekket.
+        let siste = post.er_siste_kall();
+        let forklaring = |status: Option<u16>, kode: Option<&str>| {
+            if siste && er_uklar(status) {
+                tr!("Fikk ikke et klart svar på siste steg. Innsendingen kan ha kommet fram. Se i Altinn-innboksen før du gjør noe mer, og si så fra til Ekorn om den ligger der.")
+            } else {
+                forklaring(status, kode)
+            }
+        };
         match self.transport.send(&f) {
             Err(_) => {
-                // Uten svar på siste steg kan dokumentet ha kommet fram: da skal ingen
-                // forklaring be eieren sende på nytt før Altinn-innboksen er sjekket.
-                let siste = post.url.ends_with("/process/next") || post.url.ends_with("/bekreft");
                 self.journal.push(post);
-                let forklaring = if siste { tr!("Fikk ikke svar på siste steg. Innsendingen kan ha kommet fram. Se i Altinn-innboksen før du gjør noe mer, og si så fra til Ekorn om den ligger der.") } else { forklaring(None, Some(NETTVERK)) };
+                let forklaring = forklaring(None, Some(NETTVERK));
                 Err(Feil { tjeneste, miljo: self.miljo, steg: steg.to_string(), status: None, kode: Some(NETTVERK.into()), korrelasjon: None, forklaring })
             }
             Ok(svar) if (200..300).contains(&svar.status) => {
@@ -214,10 +227,17 @@ impl<'a> Klient<'a> {
     }
 }
 
-/// Ble svaret på det siste kallet i en innsending borte? Det siste kallet er bekreftelsen
-/// av aksjonærregisteroppgaven og «process/next» i Altinn: da kan dokumentet ha kommet fram.
-pub fn svar_mistet_paa_siste_kall(journal: &[Journalpost]) -> bool {
-    journal.last().is_some_and(|j| j.status.is_none() && (j.url.ends_with("/process/next") || j.url.ends_with("/bekreft")))
+/// Sier statusen ikke om kallet ble utført? Bare et klart nei (HTTP 4xx) gjør det: et svar som
+/// ble borte, en feil hos mottakeren og et tidsavbrudd (408) kan komme etter at det ble utført.
+fn er_uklar(status: Option<u16>) -> bool {
+    !status.is_some_and(|s| (400..500).contains(&s) && s != 408)
+}
+
+/// Kan dokumentet ha kommet fram, selv om innsendingen endte med en feil? Det kan det når
+/// forsøket nådde det siste kallet og ikke fikk et klart nei. Et svar med HTTP 200 som Ekorn
+/// ikke kan lese, er heller ikke klart.
+pub fn uklart_siste_kall(journal: &[Journalpost]) -> bool {
+    journal.last().is_some_and(|j| j.er_siste_kall() && er_uklar(j.status))
 }
 
 pub(crate) fn bearer(token: &str) -> (String, String) {

@@ -52,6 +52,198 @@ fn laan_fra_et_annet_selskap_krever_laangiveren_og_lagres_med_den() {
     assert_eq!(selskap.aapning.andre_laan, 1_000_000 * 100);
     let lest = skjema::les_fil(t.path()).unwrap();
     assert_eq!((lest.andre_langsiktige_laan, lest.laangiver.as_str(), lest.laangiver_org_nummer.as_str()), (1_000_000, "Långiver Eiendom AS", "911111128"));
+
+    // Eieren har selv skrevet at långiveren er i samme konsern, mens åpningsbalansen ennå
+    // ikke går opp og skjemaet kan lagres på nytt. Det står igjen når långiveren er den
+    // samme, og faller bort når långiveren byttes.
+    let t = tempfile::tempdir().unwrap();
+    let aapen = Skjema { bankinnskudd: 25_000, ..s };
+    skjema::skriv(t.path(), &aapen).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let org = "    org_nummer: \"911111128\"\n";
+    assert!(yaml.contains(org), "{yaml}");
+    fs::write(t.path().join("selskap.yaml"), yaml.replacen(org, &format!("{org}    samme_konsern: true\n"), 1)).unwrap();
+    assert!(Selskap::les(&fs::read_to_string(t.path().join("selskap.yaml")).unwrap()).unwrap().laan_fra_konsern(2025).unwrap());
+    skjema::skriv(t.path(), &aapen).unwrap();
+    let paa_nytt = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert!(Selskap::les(&paa_nytt).unwrap().laan_fra_konsern(2025).unwrap(), "{paa_nytt}");
+    let byttet = Skjema { laangiver: "En Annen Långiver AS".into(), laangiver_org_nummer: "922222223".into(), ..aapen };
+    skjema::skriv(t.path(), &byttet).unwrap();
+    let byttet = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert!(!byttet.contains("\n    samme_konsern:"), "{byttet}");
+    assert!(!Selskap::les(&byttet).unwrap().laan_fra_konsern(2025).unwrap());
+}
+
+/// Skjemaet har felt for én långiver. Har eieren selv skrevet flere i fila, står de andre
+/// igjen når skjemaet lagres på nytt, også når den første byttes. Med flere i fila tar ikke
+/// et tomt felt bort noen av dem: det gjøres i fila.
+#[test]
+fn laangivere_skjemaet_ikke_viser_staar_igjen() {
+    let t = tempfile::tempdir().unwrap();
+    let mut s = Skjema { bankinnskudd: 25_000, annen_egenkapital: -10_000, andre_langsiktige_laan: 1_000_000, laangiver: "Långiver Eiendom AS".into(), laangiver_org_nummer: "911111128".into(), ..jonas() };
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 1_000_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
+    skjema::skriv(t.path(), &s).unwrap();
+    let fil = t.path().join("selskap.yaml");
+    let yaml = fs::read_to_string(&fil).unwrap();
+    let org = "    org_nummer: \"911111128\"\n";
+    assert!(yaml.contains(org), "{yaml}");
+    let to = "  - selskap: \"Fjord Finans AS\"\n    org_nummer: \"922222223\"\n    samme_konsern: false\n";
+    fs::write(&fil, yaml.replacen(org, &format!("{org}{to}"), 1)).unwrap();
+    let begge = vec![("Långiver Eiendom AS".to_string(), "911111128".to_string()), ("Fjord Finans AS".to_string(), "922222223".to_string())];
+    assert_eq!(Selskap::les(&fs::read_to_string(&fil).unwrap()).unwrap().laangivere, begge);
+
+    // Lagret på nytt uten endring: begge står, med det eieren skrev på den andre.
+    assert_eq!(skjema::les_fil(t.path()).unwrap().laangiver, "Långiver Eiendom AS");
+    skjema::skriv(t.path(), &s).unwrap();
+    let paa_nytt = fs::read_to_string(&fil).unwrap();
+    assert_eq!(Selskap::les(&paa_nytt).unwrap().laangivere, begge, "{paa_nytt}");
+    assert!(paa_nytt.contains(to), "{paa_nytt}");
+
+    // Den første byttes: den andre står.
+    let byttet = Skjema { laangiver: "En Annen Långiver AS".into(), laangiver_org_nummer: "920000010".into(), ..s.clone() };
+    skjema::skriv(t.path(), &byttet).unwrap();
+    let etter = fs::read_to_string(&fil).unwrap();
+    assert_eq!(Selskap::les(&etter).unwrap().laangivere, vec![("En Annen Långiver AS".to_string(), "920000010".to_string()), begge[1].clone()], "{etter}");
+
+    // Feltet tømmes, og lånet med det: lista står som den var, også når skjemaet lagres to
+    // ganger uten å bli lest på nytt.
+    let uten = Skjema { laangiver: String::new(), laangiver_org_nummer: String::new(), andre_langsiktige_laan: 0, ..s };
+    let foer = Selskap::les(&etter).unwrap().laangivere;
+    for _ in 0..2 {
+        skjema::skriv(t.path(), &uten).unwrap();
+        let naa = fs::read_to_string(&fil).unwrap();
+        assert_eq!(Selskap::les(&naa).unwrap().laangivere, foer, "{naa}");
+        assert!(naa.contains(to), "{naa}");
+    }
+}
+
+/// Eieren skriver lista over långivere selv, og ikke alltid slik skjemaet gjør: med bredere
+/// innrykk, uten innrykk, med en tom linje mellom långiverne, eller med nøklene i en annen
+/// rekkefølge. Skjemaet tar ikke bort noe av det uansett, og fila kan fortsatt leses.
+#[test]
+fn laangivere_staar_igjen_uansett_hvordan_lista_er_skrevet() {
+    let s = Skjema { bankinnskudd: 25_000, annen_egenkapital: -10_000, andre_langsiktige_laan: 1_000_000, laangiver: "Långiver Eiendom AS".into(), laangiver_org_nummer: "911111128".into(), ..jonas() };
+    let skjemaets = "  - selskap: \"Långiver Eiendom AS\"\n    org_nummer: \"911111128\"\n";
+    let utgaver = [
+        ("bredere innrykk", "    - selskap: \"Långiver Eiendom AS\"\n      org_nummer: \"911111128\"\n      samme_konsern: true\n    - selskap: \"Fjord Finans AS\"\n      org_nummer: \"922222223\"\n"),
+        ("uten innrykk", "- selskap: \"Långiver Eiendom AS\"\n  org_nummer: \"911111128\"\n  samme_konsern: true\n- selskap: \"Fjord Finans AS\"\n  org_nummer: \"922222223\"\n"),
+        ("tom linje mellom", "  - selskap: \"Långiver Eiendom AS\"\n    org_nummer: \"911111128\"\n    samme_konsern: true\n\n  - selskap: \"Fjord Finans AS\"\n    org_nummer: \"922222223\"\n"),
+        ("annen rekkefølge, uten anførselstegn", "  - org_nummer: \"911111128\"\n    selskap: Långiver Eiendom AS # konsernselskapet\n    samme_konsern: true\n  - selskap: \"Fjord Finans AS\"\n    org_nummer: \"922222223\"\n"),
+    ];
+    let foerste = ("Långiver Eiendom AS".to_string(), "911111128".to_string());
+    let andre = ("Fjord Finans AS".to_string(), "922222223".to_string());
+    for (navn, lista) in utgaver {
+        let t = tempfile::tempdir().unwrap();
+        skjema::skriv(t.path(), &s).unwrap();
+        let fil = t.path().join("selskap.yaml");
+        let yaml = fs::read_to_string(&fil).unwrap();
+        assert!(yaml.contains(skjemaets), "{yaml}");
+        fs::write(&fil, yaml.replacen(skjemaets, lista, 1)).unwrap();
+        let les = || {
+            let tekst = fs::read_to_string(&fil).unwrap();
+            let selskap = Selskap::les(&tekst).unwrap_or_else(|f| panic!("{navn}: {f}\n{tekst}"));
+            (selskap.laangivere, selskap.laangivere_samme_konsern, tekst)
+        };
+        assert_eq!((les().0, les().1), (vec![foerste.clone(), andre.clone()], vec![Some(true), None]), "{navn}");
+
+        // Lagret på nytt uten endring: begge står, og den første er fortsatt i samme konsern.
+        skjema::skriv(t.path(), &s).unwrap();
+        let (laangivere, konsern, tekst) = les();
+        assert_eq!((laangivere, konsern), (vec![foerste.clone(), andre.clone()], vec![Some(true), None]), "{navn}: {tekst}");
+
+        // Feltet tømmes: med flere långivere i fila står lista som den var.
+        skjema::skriv(t.path(), &Skjema { laangiver: String::new(), laangiver_org_nummer: String::new(), andre_langsiktige_laan: 0, ..s.clone() }).unwrap();
+        let (laangivere, konsern, tekst) = les();
+        assert_eq!((laangivere, konsern), (vec![foerste.clone(), andre.clone()], vec![Some(true), None]), "{navn}: {tekst}");
+
+        // Den første byttes: den andre står, og den nye er ikke merket som konsernselskap.
+        skjema::skriv(t.path(), &Skjema { laangiver: "En Annen Långiver AS".into(), laangiver_org_nummer: "920000010".into(), ..s.clone() }).unwrap();
+        let (laangivere, konsern, tekst) = les();
+        assert_eq!((laangivere, konsern), (vec![("En Annen Långiver AS".to_string(), "920000010".to_string()), andre.clone()], vec![None, None]), "{navn}: {tekst}");
+    }
+}
+
+/// Skjemaet har ikke felt for alt en eierpost kan ha. Det eieren selv har skrevet på posten,
+/// står igjen når skjemaet lagres på nytt, og faller bort når posten byttes ut.
+#[test]
+fn det_eieren_har_skrevet_paa_en_eierpost_staar_igjen() {
+    let t = tempfile::tempdir().unwrap();
+    let mut s = Skjema { bankinnskudd: 25_000, ..jonas() };
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 30_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
+    skjema::skriv(t.path(), &s).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let kostpris = "    kostpris: 30000\n";
+    assert!(yaml.contains(kostpris), "{yaml}");
+    fs::write(t.path().join("selskap.yaml"), yaml.replacen(kostpris, &format!("{kostpris}    datterselskap: true\n    utenlandsk: true\n"), 1)).unwrap();
+    skjema::skriv(t.path(), &s).unwrap();
+    let paa_nytt = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let post = &Selskap::les(&paa_nytt).unwrap().eierposter[0];
+    assert!(post.er_datter().unwrap() && post.utenlandsk, "{paa_nytt}");
+    s.eierposter[0].selskap = "Et Annet Selskap AS".into();
+    skjema::skriv(t.path(), &s).unwrap();
+    let byttet = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert!(!byttet.contains("\n    datterselskap:") && !byttet.contains("\n    utenlandsk:"), "{byttet}");
+}
+
+/// Det samme gjelder når eieren har skrevet eierpostene med et annet innrykk, eller skilt dem
+/// med en tom linje: skjemaet skriver hver post én gang, og det eieren skrev på den, står.
+#[test]
+fn eierpostene_skrives_en_gang_uansett_hvordan_lista_er_skrevet() {
+    let mut s = Skjema { bankinnskudd: 25_000, ..jonas() };
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 30_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
+    s.eierposter.push(Eierpost { selskap: "Fjord Finans AS".into(), org_nummer: "922222223".into(), eierandel_prosent: "10".into(), kostpris: 5_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
+    let skjemaets = "  - selskap: \"Bekk Design AS\"\n    org_nummer: \"920000010\"\n    eierandel_prosent: 40\n    kostpris: 30000\n  - selskap: \"Fjord Finans AS\"\n    org_nummer: \"922222223\"\n    eierandel_prosent: 10\n    kostpris: 5000\n";
+    let utgaver = [
+        ("tom linje mellom", "  - selskap: \"Bekk Design AS\"\n    org_nummer: \"920000010\"\n    eierandel_prosent: 40\n    kostpris: 30000\n    datterselskap: true\n\n  - selskap: \"Fjord Finans AS\"\n    org_nummer: \"922222223\"\n    eierandel_prosent: 10\n    kostpris: 5000\n    utenlandsk: true\n"),
+        ("bredere innrykk", "    - selskap: \"Bekk Design AS\"\n      org_nummer: \"920000010\"\n      eierandel_prosent: 40\n      kostpris: 30000\n      datterselskap: true\n    - selskap: \"Fjord Finans AS\"\n      org_nummer: \"922222223\"\n      eierandel_prosent: 10\n      kostpris: 5000\n      utenlandsk: true\n"),
+        ("uten innrykk og annen rekkefølge", "- org_nummer: \"920000010\"\n  selskap: Bekk Design AS\n  eierandel_prosent: 40\n  kostpris: 30000\n  datterselskap: true\n- selskap: \"Fjord Finans AS\"\n  org_nummer: \"922222223\"\n  eierandel_prosent: 10\n  kostpris: 5000\n  utenlandsk: true\n"),
+    ];
+    for (navn, lista) in utgaver {
+        let t = tempfile::tempdir().unwrap();
+        skjema::skriv(t.path(), &s).unwrap();
+        let fil = t.path().join("selskap.yaml");
+        let yaml = fs::read_to_string(&fil).unwrap();
+        assert!(yaml.contains(skjemaets), "{yaml}");
+        fs::write(&fil, yaml.replacen(skjemaets, lista, 1)).unwrap();
+        for _ in 0..2 {
+            skjema::skriv(t.path(), &s).unwrap();
+            let tekst = fs::read_to_string(&fil).unwrap();
+            let poster = Selskap::les(&tekst).unwrap_or_else(|f| panic!("{navn}: {f}\n{tekst}")).eierposter;
+            assert_eq!(poster.iter().map(|p| p.selskap.as_str()).collect::<Vec<_>>(), ["Bekk Design AS", "Fjord Finans AS"], "{navn}: {tekst}");
+            assert!(poster[0].er_datter().unwrap() && !poster[0].utenlandsk && poster[1].utenlandsk, "{navn}: {tekst}");
+        }
+    }
+}
+
+/// To aksjonærer som eieren har skilt med en tom linje, eller skrevet uten innrykk: skjemaet
+/// skriver hver av dem én gang. Skjemaet skriver bare over en fil det selv har skrevet, og
+/// bare til åpningsbalansen går opp, så den gjør ikke det her.
+#[test]
+fn aksjonaerene_skrives_en_gang_uansett_hvordan_lista_er_skrevet() {
+    let s = Skjema { aksjonaerer: vec![Aksjonaer { navn: "Jonas Fjell".into(), fodselsnummer: FNR.into(), antall_aksjer: 200 }, Aksjonaer { navn: "Mari Fjell".into(), fodselsnummer: "15876510089".into(), antall_aksjer: 100 }], bankinnskudd: 25_000, ..jonas() };
+    for navn in ["tom linje mellom", "uten innrykk"] {
+        let t = tempfile::tempdir().unwrap();
+        skjema::skriv(t.path(), &s).unwrap();
+        let fil = t.path().join("selskap.yaml");
+        let yaml = fs::read_to_string(&fil).unwrap();
+        let start = yaml.find("aksjonaerer:\n").unwrap() + "aksjonaerer:\n".len();
+        let slutt = start + yaml[start..].find("\n\n").unwrap() + 1;
+        let lista = &yaml[start..slutt];
+        assert_eq!(lista.matches("  - navn:").count(), 2, "{lista}");
+        let annen = match navn {
+            "tom linje mellom" => lista.replacen("\n  - navn: \"Mari", "\n\n  - navn: \"Mari", 1),
+            _ => lista.lines().map(|l| l.strip_prefix("  ").unwrap_or(l).to_string() + "\n").collect(),
+        };
+        assert_ne!(annen, lista);
+        fs::write(&fil, format!("{}{annen}{}", &yaml[..start], &yaml[slutt..])).unwrap();
+        for _ in 0..2 {
+            skjema::skriv(t.path(), &s).unwrap();
+            let tekst = fs::read_to_string(&fil).unwrap();
+            Selskap::les(&tekst).unwrap_or_else(|f| panic!("{navn}: {f}\n{tekst}"));
+            assert_eq!(tekst.matches("- navn:").count(), 2, "{navn}: {tekst}");
+            assert_eq!(skjema::les_fil(t.path()).unwrap().aksjonaerer.iter().map(|a| (a.navn.as_str(), a.antall_aksjer)).collect::<Vec<_>>(), [("Jonas Fjell", 200), ("Mari Fjell", 100)], "{navn}: {tekst}");
+        }
+    }
 }
 
 #[test]
@@ -63,6 +255,8 @@ fn et_utfylt_skjema_gir_en_selskap_yaml_som_leses_og_ikke_har_eksempeldata() {
     let i_aar = chrono::Datelike::year(&ekorn_core::i_dag());
     s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 30_000, nedskrevet: 0, kjopt_aar: Some(i_aar - 1), solgt_aar: Some(i_aar) });
     assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
+    // Født i 1860: gyldig, men ikke et testnummer og ikke en levende person.
+    s.aksjonaerer[0].fodselsnummer = "01016050012".into();
     skjema::skriv(t.path(), &s).unwrap();
     let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
     let selskap = Selskap::les(&yaml).unwrap();

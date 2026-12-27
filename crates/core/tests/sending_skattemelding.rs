@@ -110,6 +110,8 @@ fn klart_aar() -> tempfile::TempDir {
 /// Et selskap uten eksempeldataene, som kan sendes i produksjon.
 fn ekte_selskap() -> String {
     SELSKAP.replace("Eksempel Holding AS", "Ekornet Holding AS").replace(&format!("\"{ORG}\""), &format!("\"{EKTE_ORG}\"")).replace("Kari Nordmann", "Siri Testesen").replace("Eksempelgata 1", "Testveien 3")
+        // Født i 1860: gyldig, men ikke et testnummer og ikke en levende person.
+        .replace(FNR, "01016050012")
 }
 
 fn klient() -> maskinporten::Klientdata {
@@ -323,6 +325,64 @@ fn mistet_svar_paa_bekreftelsen_av_rf1086_er_usikkert_og_ikke_funnet_fjerner_mer
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Aksjonaerregister), Sendestatus::IkkeSendt);
 }
 
+/// En feil hos mottakeren (HTTP 5xx) eller et svar Ekorn ikke kan lese, sier ikke om det siste
+/// kallet ble utført. Et klart nei (HTTP 4xx) gjør det.
+#[test]
+fn et_uklart_svar_paa_siste_kall_er_ogsaa_usikkert() {
+    let rf1086 = |siste| vec![ok(TOKEN), ok(r#"{"hovedskjemaid":"h1"}"#), ok(""), siste];
+    let forsoek = |hva: Sendes, svar: Vec<Option<(u16, String)>>| {
+        let t = klart_aar();
+        let rot = t.path();
+        let k = kjerne::send(rot, 2025, hva, "send", &sett(rot, hva, Miljo::Test), &klient(), Miljo::Test, &mut Opptak::ny(svar)).unwrap();
+        (k.avvik.join(" "), kjerne::sendestatus(rot, 2025, hva))
+    };
+    for (hva, svar) in [
+        (Sendes::Skattemelding, flyt(status(500, ""))),
+        (Sendes::Skattemelding, flyt(status(504, "<html>Gateway Timeout</html>"))),
+        (Sendes::Aksjonaerregister, rf1086(status(503, ""))),
+        (Sendes::Aksjonaerregister, rf1086(ok("<html>OK</html>"))),
+    ] {
+        let (avvik, s) = forsoek(hva, svar);
+        assert!(avvik.contains("kan ha kommet fram") && avvik.contains("--ikke-funnet") && !avvik.contains("ikke levert") && !avvik.contains("ikke som levert") && !avvik.contains("Send på nytt"), "{avvik}");
+        assert_eq!(s, Sendestatus::Usikker, "{avvik}");
+    }
+    for (hva, svar) in [(Sendes::Skattemelding, flyt(status(403, ""))), (Sendes::Aksjonaerregister, rf1086(status(400, "")))] {
+        let (avvik, s) = forsoek(hva, svar);
+        assert!(!avvik.contains("kan ha kommet fram"), "{avvik}");
+        assert_eq!(s, Sendestatus::IkkeSendt, "{avvik}");
+    }
+}
+
+/// Uten dette kunne et nytt forsøk som ikke kom fram, få Ekorn til å glemme det første, som
+/// kanskje gjorde det (funnet av TLC i tla/Innsending.tla).
+#[test]
+fn et_usikkert_dokument_sendes_ikke_paa_nytt_foer_eieren_har_sett_etter() {
+    let t = klart_aar();
+    let rot = t.path();
+    for hva in [Sendes::Skattemelding, Sendes::Aksjonaerregister] {
+        let foer = sett(rot, hva, Miljo::Test);
+        tilstand::skriv_usikker(&innsending(rot), hva.navn(), 2025, "test", &Default::default(), "prøve").unwrap();
+        let e = kjerne::kan_sendes(rot, 2025, hva, Miljo::Test).unwrap_err();
+        assert!(e.contains("--funnet") && e.contains("Ingenting er sendt") && e.contains(hva.navn()), "{e}");
+        let mut o = Opptak::ny(Vec::new());
+        assert!(kjerne::send(rot, 2025, hva, "send", &foer, &klient(), Miljo::Test, &mut o).is_err());
+        assert!(o.1.is_empty());
+        kjerne::avklar_usikker(rot, 2025, hva, false).unwrap();
+        assert!(kjerne::kan_sendes(rot, 2025, hva, Miljo::Test).is_ok());
+    }
+}
+
+#[test]
+fn en_skattemelding_til_sier_fra_om_den_som_kan_vente_i_altinn() {
+    let t = klart_aar();
+    let rot = t.path();
+    let linjer = |rot: &Path| kjerne::kan_sendes(rot, 2025, Sendes::Skattemelding, Miljo::Test).unwrap().linjer.join("\n");
+    assert!(!linjer(rot).contains("fra før"));
+    kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut Opptak::ny(flyt(ok("{}")))).unwrap();
+    let l = linjer(rot);
+    assert!(l.contains("fra før") && l.contains("Send inn"), "{l}");
+}
+
 // --- Punkt 1 og 2: én innsending om gangen, og låsen ---------------------------------------
 
 #[test]
@@ -354,9 +414,24 @@ fn en_laas_etter_et_avbrutt_forsoek_blir_usikker() {
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Skattemelding), Sendestatus::Usikker);
     let mut o = Opptak::ny(Vec::new());
     let e = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap_err();
-    assert!(e.contains("avbrutt") && e.contains("--funnet"), "{e}");
+    assert!(e.contains("--funnet") && o.1.is_empty(), "{e}");
+    // Et annet dokument sendes heller ikke uten at eieren får vite om det avbrutte forsøket.
+    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &sett(rot, Sendes::Aksjonaerregister, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap_err();
+    assert!(e.contains("avbrutt") && e.contains("skattemelding") && e.contains("--funnet"), "{e}");
     assert!(o.1.is_empty() && !laas.exists());
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Skattemelding), Sendestatus::Usikker);
+}
+
+/// Eieren svarer én gang, også når `.sender` fortsatt ligger etter det avbrutte forsøket.
+#[test]
+fn et_avbrutt_forsoek_avklares_med_ett_svar() {
+    let t = klart_aar();
+    let rot = t.path();
+    let laas = innsending(rot).join(tilstand::SENDELAAS);
+    fs::write(&laas, r#"{"hva":"skattemelding","miljo":"test","tid":"2026-12-18T08:00:00Z","startet":1,"grunnlag":{"config.yaml":"abc"}}"#).unwrap();
+    let k = kjerne::avklar_usikker(rot, 2025, Sendes::Skattemelding, true).unwrap();
+    assert!(k.filer.len() == 1 && !laas.exists() && !innsending(rot).join("usikker_skattemelding.json").exists());
+    assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Skattemelding), Sendestatus::SendtMenEndret);
 }
 
 #[test]
@@ -406,13 +481,13 @@ fn et_nytt_forsoek_som_feiler_roerer_ikke_kvitteringen_og_endrede_filer_vises() 
 
 #[test]
 fn aarsregnskapet_sendes_ikke_paa_nytt_naar_det_kan_ligge_til_signering() {
-    for fil in ["kvittering_aarsregnskap.json", "usikker_aarsregnskap.json"] {
+    for (fil, sier) in [("kvittering_aarsregnskap.json", "to til signering"), ("usikker_aarsregnskap.json", "--ikke-funnet")] {
         let t = klart_aar();
         let rot = t.path();
         fs::write(innsending(rot).join(fil), r#"{"hva":"aarsregnskap","miljo":"test","tid":"2026-12-18T08:00:00Z","grunnlag":{}}"#).unwrap();
         let mut o = Opptak::ny(Vec::new());
         let e = kjerne::send(rot, 2025, Sendes::Aarsregnskap, "send", &sett(rot, Sendes::Aarsregnskap, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap_err();
-        assert!(e.contains("to til signering") && e.contains("Ingenting er sendt"), "{e}");
+        assert!(e.contains(sier) && e.contains("Ingenting er sendt"), "{e}");
         assert!(o.1.is_empty());
     }
 }

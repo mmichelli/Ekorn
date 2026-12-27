@@ -1,5 +1,5 @@
 // Selskapet i et skjema: søket i Enhetsregisteret, feltene, aksjonærene, åpningsbalansen og
-// eierpostene. Det som er feil, står ved feltet det gjelder, og linja øverst sier bare at
+// eierpostene. Det som er feil, står ved feltet det gjelder, og linja over «Lagre» sier bare at
 // ingenting er lagret. En åpningsbalanse som ikke går opp, stopper ikke lagringen.
 // Fødselsnummeret (`hemmelig`) vises ikke mens det skrives, og logges aldri.
 import AppKit
@@ -38,6 +38,12 @@ struct Skjema: View {
     @State private var regnskapKlasse: String?
     @State private var sjekk: DispatchWorkItem?
     @State private var startet = false
+    /// Det som sto i skjemaet da det ble åpnet: er noe endret, spør vi før det kastes.
+    @State private var foer: [[String: String]] = []
+    @State private var spoerForkast = false
+    /// Feltet skjemaet skal rulle til, og markøren skal stå i.
+    @State private var tilFelt: String?
+    @FocusState private var fokus: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,7 +54,6 @@ struct Skjema: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         Color.clear.frame(height: 0).id("topp")
-                        if let m = melding { Varsel(tekst: m, klasse: "error") }
                         finn
                         ForEach(d["grupper"].liste) { g in gruppe(g.j).id(g.j["id"].t) }
                         eierposter.id("eierposter")
@@ -56,7 +61,12 @@ struct Skjema: View {
                     }
                     .padding(24)
                 }
-                .onChange(of: melding) { _, m in if m != nil { rull.scrollTo("topp", anchor: .top) } }
+                .onChange(of: tilFelt) { _, id in
+                    guard let id else { return }
+                    withAnimation { rull.scrollTo(id, anchor: .center) }
+                    fokus = id
+                    tilFelt = nil
+                }
                 .onAppear {
                     // For skjermbildene i CI: EKORN_RULL=<gruppe> eller bunn viser den delen av skjemaet.
                     guard let mot = ProcessInfo.processInfo.environment["EKORN_RULL"], !mot.isEmpty else { return }
@@ -64,6 +74,8 @@ struct Skjema: View {
                 }
             }
             Divider()
+            // Det som stopper lagringen, står over «Lagre»: der eieren ser når knappen trykkes.
+            if let m = melding { Varsel(tekst: m, klasse: "error").padding(.horizontal, 24).padding(.top, 12) }
             HStack(spacing: 10) {
                 Button(d["bare_malen"].t) {
                     dismiss()
@@ -71,7 +83,7 @@ struct Skjema: View {
                 }
                 .buttonStyle(.link)
                 Spacer()
-                Button(d["avbryt"].t) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(d["avbryt"].t) { if verdiene == foer { dismiss() } else { spoerForkast = true } }.keyboardShortcut(.cancelAction)
                 Button(d["lagre"].t) { lagre() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
             }
             .padding(.horizontal, 24).padding(.vertical, 14)
@@ -79,6 +91,10 @@ struct Skjema: View {
         .frame(width: 680, height: min(760, (NSScreen.main?.visibleFrame.height ?? 800) - 60))
         .background(look.grunn)
         .onAppear(perform: start)
+        .alert(d["forkast_tittel"].t, isPresented: $spoerForkast) {
+            Button(d["fortsett"].t, role: .cancel) {}
+            Button(d["forkast"].t, role: .destructive) { dismiss() }
+        }
     }
 
     // MARK: - Delene
@@ -111,16 +127,17 @@ struct Skjema: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(g["tittel"].t).font(look.h3).foregroundStyle(look.blekk)
             if let b = g["beskrivelse"].ikkeTom { Tekst(b, dempet: true, liten: true) }
+            if g["id"].t == "balanse" { henting }
             ForEach(g["felt"].liste) { f in
                 let id = f.j["id"].t
                 Felt(ledetekst: f.j["ledetekst"].t,
                      verdi: Binding(get: { felt[id] ?? "" }, set: { felt[id] = $0; endret() }),
                      hemmelig: f.j["slag"].t == "hemmelig",
-                     feil: tekst(feil[id]))
+                     feil: tekst(feil[id]), fokus: $fokus, fokusId: id).id(id)
             }
             switch g["id"].t {
             case "aksjonaerer": aksjonaerliste
-            case "balanse": balansebunn
+            case "balanse": balansesum
             default: EmptyView()
             }
         }
@@ -136,7 +153,7 @@ struct Skjema: View {
                         Felt(ledetekst: id == "fodselsnummer" && a.fnrLagret ? d["fnr_lagret_ledetekst"].t : f.j["ledetekst"].t,
                              verdi: verdi(a.id, id, i: $aksjonaerer),
                              hemmelig: f.j["slag"].t == "hemmelig",
-                             feil: tekst(feil["aksjonaer.\(i).\(id)"]))
+                             feil: tekst(feil["aksjonaer.\(i).\(id)"]), fokus: $fokus, fokusId: "aksjonaer.\(i).\(id)").id("aksjonaer.\(i).\(id)")
                     }
                 }
             }
@@ -146,19 +163,23 @@ struct Skjema: View {
         }
     }
 
-    /// Summen rett under tallene, så knappen som henter dem fra årsregnskapet.
-    private var balansebunn: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            let b = balanse.finnes ? balanse : d["balanse"]
-            if let t = b["tekst"].ikkeTom {
-                let opp = b["gaar_opp"].b
-                Label { Tekst(t, liten: true, farge: opp ? look.dempet : look.advarsel) } icon: {
-                    Image(systemName: opp ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundStyle(opp ? look.suksess : look.advarsel)
-                }
+    /// Summen, rett under tallene.
+    @ViewBuilder
+    private var balansesum: some View {
+        let b = balanse.finnes ? balanse : d["balanse"]
+        if let t = b["tekst"].ikkeTom {
+            let opp = b["gaar_opp"].b
+            Label { Tekst(t, liten: true, farge: opp ? look.dempet : look.advarsel) } icon: {
+                Image(systemName: opp ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundStyle(opp ? look.suksess : look.advarsel)
             }
+        }
+    }
+
+    /// Balansen hentes med én knapp når den er levert før: den står over feltene, ikke etter dem.
+    private var henting: some View {
+        VStack(alignment: .leading, spacing: 8) {
             Button { hentRegnskap() } label: { Label(d["hent_regnskap"].t, systemImage: "arrow.down.doc") }
                 .disabled(core.jobbGaar || (felt["org_nummer"] ?? "").trimmingCharacters(in: .whitespaces).isEmpty)
-                .padding(.top, 6)
             Tekst(d["hent_regnskap_hjelp"].t, dempet: true, liten: true)
             if let r = regnskap { Tekst(r, liten: true, farge: regnskapKlasse.map { look.farge($0) } ?? look.blekk) }
         }
@@ -174,7 +195,7 @@ struct Skjema: View {
                     ForEach(d["postfelt"].liste) { f in
                         let id = f.j["id"].t
                         // Eierpostene har ikke nummer i feilene: feltet merkes i hver post, og meldingen står under listen.
-                        Felt(ledetekst: f.j["ledetekst"].t, verdi: verdi(p.id, id, i: $poster), merket: feil["eierpost.\(id)"] != nil)
+                        Felt(ledetekst: f.j["ledetekst"].t, verdi: verdi(p.id, id, i: $poster), merket: feil["eierpost.\(id)"] != nil, fokus: $fokus, fokusId: "eierpost.\(i).\(id)").id("eierpost.\(i).\(id)")
                     }
                 }
             }
@@ -218,6 +239,24 @@ struct Skjema: View {
         ["felt": felt, "aksjonaerer": aksjonaerer.map(\.verdier), "poster": poster.map(\.verdier)]
     }
 
+    /// Alt som er skrevet, uten de tomme feltene, for å se om noe er endret.
+    private var verdiene: [[String: String]] {
+        ([felt] + aksjonaerer.map(\.verdier) + poster.map(\.verdier)).map { $0.filter { !$0.value.isEmpty } }
+    }
+
+    /// Det øverste feltet med en feil, i den rekkefølgen feltene står.
+    private var foersteFeil: String? {
+        for g in d["grupper"].a {
+            if let f = g["felt"].a.first(where: { feil[$0["id"].t] != nil }) { return f["id"].t }
+            guard g["id"].t == "aksjonaerer" else { continue }
+            for i in aksjonaerer.indices {
+                if let f = d["aksjonaerfelt"].a.first(where: { feil["aksjonaer.\(i).\($0["id"].t)"] != nil }) { return "aksjonaer.\(i).\(f["id"].t)" }
+            }
+        }
+        guard !poster.isEmpty, let f = d["postfelt"].a.first(where: { feil["eierpost.\($0["id"].t)"] != nil }) else { return nil }
+        return "eierpost.0.\(f["id"].t)"
+    }
+
     private func strenger(_ j: J) -> [String: String] {
         guard case .obj(let o) = j else { return [:] }
         return o.mapValues(\.t)
@@ -237,6 +276,7 @@ struct Skjema: View {
         } else {
             aksjonaerer = [Listerad()]
         }
+        foer = verdiene
         // Skjermbildekrokene, som i GTK-appen: søk, hent årsregnskapet eller trykk «Lagre» med en
         // gang. Bare med hjelpeprogrammet til skjermbildene, aldri i appen som deles ut.
         guard core.state["proeve"].b else { return }
@@ -254,7 +294,7 @@ struct Skjema: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: jobb)
     }
 
-    private func sjekkNaa() {
+    private func sjekkNaa(tilFeilen: Bool = false) {
         core.send("skjema_sjekk", skjemaet, stille: true) { r in
             let res = r["result"]
             balanse = res["balanse"]
@@ -267,7 +307,8 @@ struct Skjema: View {
             }
             feil = f
             gruppefeil = g
-            melding = res["melding"].s
+            melding = res["melding"].s ?? (tilFeilen ? melding : nil)
+            if tilFeilen { tilFelt = foersteFeil }
         }
     }
 
@@ -333,7 +374,7 @@ struct Skjema: View {
             if r["ok"].b { dismiss(); return }
             visFeil = true
             melding = r["error"].s
-            sjekkNaa()
+            sjekkNaa(tilFeilen: true)
         }
     }
 }

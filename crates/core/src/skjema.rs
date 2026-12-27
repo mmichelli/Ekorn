@@ -11,7 +11,7 @@ use std::path::Path;
 
 use chrono::NaiveDate;
 
-use crate::kjerne::{self, Kontroll, EKSEMPEL_ORGNR};
+use crate::kjerne::{self, Kontroll};
 use crate::regnskap::kr;
 use crate::sprak::{self, Sprak};
 use crate::tr;
@@ -105,7 +105,7 @@ fn fra_skjemaet(tekst: &str) -> bool {
 
 /// Om `selskap.yaml` fortsatt har eksempelets navn eller org.nr.
 pub fn har_eksempeldata(rot: &Path) -> bool {
-    crate::trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).is_some_and(|s| s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR)
+    crate::trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).is_some_and(|s| kjerne::er_eksempelet(&s))
 }
 
 /// Om fila er skrevet av skjemaet og åpningsbalansen ikke er ferdig: da åpnes skjemaet igjen.
@@ -436,6 +436,21 @@ fn sitat(t: &str) -> String {
 }
 
 /// Malen fylt med skjemaet.
+/// Der en liste i fila slutter, når overskriften står på linje `start`: etter den siste linja
+/// som hører til lista. Eieren kan ha skrevet postene uten innrykk, og skilt dem med en tom
+/// linje eller en forklaring, så de avslutter lista bare når det ikke kommer mer av den.
+fn liste_slutt(linjer: &[String], start: usize) -> usize {
+    let mut slutt = start + 1;
+    for (i, l) in linjer.iter().enumerate().skip(start + 1) {
+        if l.starts_with(' ') || l.starts_with("- ") {
+            slutt = i + 1;
+        } else if !(l.is_empty() || l.starts_with('#')) {
+            break;
+        }
+    }
+    slutt
+}
+
 pub fn yaml(mal: &str, s: &Skjema) -> String {
     let mut linjer: Vec<String> = mal.lines().map(str::to_string).collect();
     let stiftet = dato(&s.stiftelsesdato);
@@ -457,7 +472,7 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     let per_aksje = if s.antall_aksjer > 0 && s.aksjekapital % s.antall_aksjer == 0 { (s.aksjekapital / s.antall_aksjer).to_string() } else if s.antall_aksjer > 0 { format!("{:.2}", s.aksjekapital as f64 / s.antall_aksjer as f64) } else { "0".into() };
     // Aksjonærene: én blokk per aksjonær, laget av den første i fila, så forklaringene står igjen.
     if let Some(start) = linjer.iter().position(|l| l == "aksjonaerer:") {
-        let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || !l.starts_with(' ')).map_or(linjer.len(), |(i, _)| i);
+        let slutt = liste_slutt(&linjer, start);
         let blokk: Vec<String> = match linjer[start + 1..slutt].iter().position(|l| l.starts_with("  - ")) {
             Some(i) => {
                 let fra = start + 1 + i;
@@ -487,21 +502,51 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     // Lånet i banken står i fila bare når selskapet har et.
     sett_eller_legg(&mut linjer, "aapningsbalanse", "gjeld_til_kredittinstitusjoner", "leverandoergjeld", (s.gjeld_til_kredittinstitusjoner != 0).then_some(s.gjeld_til_kredittinstitusjoner));
     sett_eller_legg(&mut linjer, "aapningsbalanse", "paaloepte_renter", "leverandoergjeld", (s.paaloepte_renter != 0).then_some(s.paaloepte_renter));
-    // Långiveren: lista byttes ut, forklaringene (kommentarene) beholdes.
+    // Långiveren: den første i lista byttes ut, forklaringene (kommentarene) beholdes.
     if let Some(start) = linjer.iter().position(|l| l == "laangivere:" || l.starts_with("laangivere: [")) {
-        let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || (!l.starts_with(' ') && !l.starts_with('#'))).map_or(linjer.len(), |(i, _)| i);
-        let kommentarer: Vec<String> = linjer[start + 1..slutt].iter().filter(|l| l.trim_start().starts_with('#')).cloned().collect();
-        let ny: Vec<String> = if s.laangiver.trim().is_empty() {
-            std::iter::once("laangivere: []".to_string()).chain(kommentarer).collect()
+        let slutt = liste_slutt(&linjer, start);
+        let gamle: Vec<String> = linjer[start + 1..slutt].iter().filter(|l| !l.trim().is_empty()).cloned().collect();
+        let er_kommentar = |l: &&String| l.trim_start().starts_with('#');
+        let kommentarer: Vec<String> = gamle.iter().filter(er_kommentar).cloned().collect();
+        // Skjemaet har felt for én långiver, den første i lista. De andre har eieren skrevet
+        // selv, og de står igjen. Eieren kan ha skrevet lista med et annet innrykk enn skjemaet
+        // gjør: en långiver begynner på en linje med «- » i samme innrykk som den første.
+        let innrykk = |l: &String| l.len() - l.trim_start().len();
+        let listeinnrykk = gamle.iter().filter(|l| !er_kommentar(l)).find(|l| l.trim_start().starts_with("- ")).map(innrykk);
+        let er_post = |l: &&String| listeinnrykk == Some(innrykk(l)) && l.trim_start().starts_with("- ");
+        let poster: Vec<String> = gamle.iter().filter(|l| !er_kommentar(l)).skip_while(|l| !er_post(l)).cloned().collect();
+        let andre: Vec<String> = poster.iter().skip(1).skip_while(|l| !er_post(l)).cloned().collect();
+        let gammel_foerste = &poster[..poster.len() - andre.len()];
+        let foerste: Vec<String> = if s.laangiver.trim().is_empty() {
+            // Et tomt felt tar bort långiveren når den er den eneste. Med flere i fila rører
+            // skjemaet ikke lista: da ville en annen långiver rykke opp som den første, og bli
+            // tatt bort neste gang skjemaet lagres.
+            if andre.is_empty() { Vec::new() } else { gammel_foerste.to_vec() }
         } else {
-            ["laangivere:".to_string(), format!("  - selskap: {}", sitat(s.laangiver.trim())), format!("    org_nummer: {}", sitat(&uten_mellomrom(&s.laangiver_org_nummer)))].into_iter().chain(kommentarer).collect()
+            let p = " ".repeat(listeinnrykk.unwrap_or(2));
+            // Har eieren selv skrevet om långiveren er i samme konsern, står det igjen så
+            // lenge långiveren er den samme.
+            let gammel = yaml_rust2::YamlLoader::load_from_str(&gammel_foerste.join("\n")).ok().and_then(|d| d.into_iter().next());
+            let samme_konsern = gammel.as_ref().map(|g| &g[0]).filter(|g| g["selskap"].as_str().is_some_and(|navn| navn.trim() == s.laangiver.trim())).and_then(|g| g["samme_konsern"].as_bool());
+            [format!("{p}- selskap: {}", sitat(s.laangiver.trim())), format!("{p}  org_nummer: {}", sitat(&uten_mellomrom(&s.laangiver_org_nummer)))].into_iter().chain(samme_konsern.map(|k| format!("{p}  samme_konsern: {k}"))).collect()
         };
+        let overskrift = if foerste.is_empty() && andre.is_empty() { "laangivere: []" } else { "laangivere:" };
+        let ny: Vec<String> = std::iter::once(overskrift.to_string()).chain(foerste).chain(andre).chain(kommentarer).collect();
         linjer.splice(start..slutt, ny);
     }
     // Eierpostene: eksempelets post ut, forklaringene (kommentarene) beholdes.
     if let Some(start) = linjer.iter().position(|l| l == "eierposter:" || l.starts_with("eierposter: [")) {
-        let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || (!l.starts_with(' ') && !l.starts_with('#'))).map_or(linjer.len(), |(i, _)| i);
-        let kommentarer: Vec<String> = linjer[start + 1..slutt].iter().filter(|l| l.trim_start().starts_with('#')).cloned().collect();
+        let slutt = liste_slutt(&linjer, start);
+        let gamle = &linjer[start + 1..slutt];
+        let kommentarer: Vec<String> = gamle.iter().filter(|l| l.trim_start().starts_with('#')).cloned().collect();
+        // Det skjemaet ikke har felt for, og som eieren selv har skrevet på en post, står igjen
+        // så lenge posten er den samme. Lista leses som YAML, så det gjelder uansett hvordan
+        // eieren har skrevet den.
+        let gammel = yaml_rust2::YamlLoader::load_from_str(&linjer[start..slutt].join("\n")).ok().and_then(|d| d.into_iter().next());
+        let beholdt = |selskap: &str| -> Vec<String> {
+            let post = gammel.as_ref().and_then(|g| g["eierposter"].as_vec()).and_then(|poster| poster.iter().find(|p| p["selskap"].as_str().is_some_and(|navn| navn.trim() == selskap.trim())));
+            post.map(|p| ["datterselskap", "utenlandsk"].iter().filter_map(|nokkel| p[*nokkel].as_bool().map(|v| format!("    {nokkel}: {v}"))).collect()).unwrap_or_default()
+        };
         let mut nye = Vec::new();
         for p in &s.eierposter {
             nye.push(format!("  - selskap: {}", sitat(&p.selskap)));
@@ -517,6 +562,7 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
             if let Some(a) = p.solgt_aar {
                 nye.push(format!("    solgt_aar: {a}"));
             }
+            nye.extend(beholdt(&p.selskap));
         }
         let hode = if s.eierposter.is_empty() { "eierposter: []".to_string() } else { "eierposter:".to_string() };
         let ny: Vec<String> = std::iter::once(hode).chain(nye).chain(kommentarer).collect();

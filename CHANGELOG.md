@@ -27,6 +27,14 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   Underskjemaet har fått en opplysning skjemaet krever, og rentekostnadene har byttet linje.
 - **Et år der en del av aksjene i et datterselskap eller tilknyttet selskap er solgt:** veiviseren
   spør om selskapet fortsatt er et datterselskap, eller fortsatt eies med 20 % eller mer, 31.12.
+- **Et år som ikke er sendt inn, i et selskap med et datterselskap eller et morselskap:**
+  veiviseren spør hvem i konsernet som gir oversikten over rentene i skattemeldingen. Svar, og
+  lag filene på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
+- **Et år som ikke er sendt inn, og som har skatt for året før som ikke kreves inn:** lag filene på
+  nytt med `ekorn config <år>` og `ekorn innsending <år>`. Beløpet har fått en egen kode i
+  skattemeldingen.
+- **Et år som ikke er sendt inn, der åpningsbalansen har betalbar skatt eller ubetalte regninger:**
+  veiviseren kan stille et nytt spørsmål om dem. Det gjelder bare det første året for skatten.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -389,6 +397,15 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Alt Ekorn skriver til Regnskapsregisteret kontrolleres nå i testene mot skjemaet tjenesten selv
   oppgir (`skjema/aarsregnskap/`): hvert felt, rekkefølgen og feltnumrene.
 
+### Ubetalte regninger
+
+- **En regning fra i fjor kan betales med mer enn det som sto ubetalt.** Avsetningen for et
+  honorar er ofte et anslag, og fakturaen kommer på et annet beløp. Før var betalingen sperret
+  som betaling av regningen, og det nærmeste svaret førte hele beløpet som en ny kostnad, så
+  kostnaden ble ført to ganger og gjelden ble stående. Nå har spørsmålet et svar for regningen
+  som ble større: det som sto ubetalt gjør opp leverandørgjelden, og resten er en kostnad i år.
+  Svaret som er sperret, viser dit når selskapet har en ubetalt regning fra i fjor.
+
 ### Kostnader uten fradrag
 
 - **Ny hendelse i bokføringsmodellen: en kostnad som ikke gir fradrag i skatten.** Tvangsmulkt,
@@ -402,7 +419,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   `tla/Ekorn.tla` (med egen modellsjekk, `MCUtenFradrag.cfg`) og `modell.rs`.
 - Ekorn avgjør ikke om en betaling gir fradrag. Tyder teksten på en betaling til det offentlige,
   sier veiviseren hva de to svarene betyr, og et svar som vanlig kostnad blir fortsatt merket.
-  Renter på skatt er fortsatt utenfor det Ekorn fører.
+- Sier teksten gave, bot eller forelegg, peker veiviseren på det samme svaret, og et svar som
+  vanlig kostnad blir merket.
 - `config.yaml` har en ny valgfri linje under `skattemelding`, `kostnader_uten_fradrag`.
   `ekorn config` skriver den bare når året har en slik kostnad.
 - Bilaget er vedtaket, kravet eller kvitteringen.
@@ -412,6 +430,258 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Et tallgrunnlag der `kostnader_uten_fradrag` er negativ eller større enn andre driftskostnader,
   blir avvist før noe bygges. Det samme gjelder `utbytte_med_sjablon_fra_datterselskap` mot
   utbyttet fra datterselskap og tilknyttet selskap.
+
+### Renter på skatt
+
+- **Skatt betalt med renter kan føres.** Restskatt som ikke er betalt innen 31. mai året etter
+  inntektsåret, får rentetillegg, og da er betalingen til Skatteetaten større enn skatten i
+  balansen. Før var det utenfor det Ekorn førte, og året stoppet. Nå har spørsmålet om
+  betalingen et svar for skatten med renter: skatten gjør opp «betalbar skatt», og resten føres
+  som rentekostnad. Står rentene på en egen linje i banken, har den et eget svar.
+- Rentene gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). De står i
+  «rentekostnader» i regnskapet, på en egen rad under «Skattemessig», og skattemeldingen legger
+  dem til igjen som «rentekostnad på fastsatt skatt». Skatteoppgjøret er bilaget.
+- Ekorn velger ikke svaret selv: du skriver rentene slik skatteoppgjøret viser dem, og de skal
+  være det betalingen er større enn skatten i balansen med. Er de noe annet, krevde
+  Skatteetaten en annen skatt enn den i balansen, og det er fortsatt utenfor det Ekorn fører.
+  Beløpet står i svaret, så en senere endring i skatten i balansen stiller spørsmålet på nytt i
+  stedet for å dele betalingen annerledes i stillhet.
+- **Forsinkelsesrenter til Skatteetaten kan føres.** Betales skatten etter forfall, kommer
+  forsinkelsesrenter i tillegg. De er ikke blant unntakene i skatteloven § 6-40 femte ledd, og
+  føres som vanlige rentekostnader med fradrag. Spørsmålet om betalingen har et svar for
+  forsinkelsesrenter alene, og et for skatten betalt etter forfall, der du skriver
+  forsinkelsesrentene og rentetillegget (renter Skatteetaten har lagt på skatten, uten fradrag)
+  hver for seg. De skal til sammen være resten av betalingen. Kravet fra Skatteetaten er
+  bilaget.
+- Bokføringsmodellen har fått hendelsen i alle tre utgavene, med konto 8155 i hovedboken og
+  SAF-T-fila, og modellsjekken har fått `MCRenteAvSkatt.cfg`.
+- `config.yaml` har fått `rentekostnad_paa_skatt` under `skattemelding`. Et tallgrunnlag der
+  den er negativ eller større enn rentekostnadene, blir avvist før noe bygges.
+- Rentene på skatt er ikke med i netto rentekostnader i oversikten over rentene i konsernet,
+  og gjennomgangen (`ekorn gjennomgang`) viser dem på en egen rad utenfor fradraget.
+
+### Forskuddsskatt som er større enn skatten
+
+- **Forskuddsskatt utover skatten i balansen kan føres.** Et selskap betaler forskuddsskatt
+  15. februar og 15. april, satt etter skatten ved forrige skattefastsetting. Fikk selskapet
+  skatt ett år og lite eller ingenting året etter, er forskuddsskatten større enn skatten i
+  balansen. Før var det utenfor det Ekorn førte, og året stoppet. Nå har spørsmålet om
+  betalingen et svar for forskuddsskatt: skatten gjør opp «betalbar skatt», og resten står som
+  skatt til gode. Det er ikke en kostnad.
+- **Pengene som kommer tilbake fra Skatteetaten, kan føres.** Spørsmålet om innbetalingen har et
+  svar for skatt selskapet hadde til gode, der du skriver rentene slik skatteoppgjøret viser
+  dem. Det som kommer tilbake uten rentene, skal være det selskapet har til gode. Er det noe
+  annet, har Skatteetaten fastsatt en annen skatt enn regnskapet har, og det er fortsatt
+  utenfor det Ekorn fører. Skatteoppgjøret er bilaget.
+- Rentene er inntekt i regnskapet, men ikke skattepliktig inntekt (skatteloven § 5-60). De står
+  i «andre finansinntekter», på en egen rad under «Skattemessig», og skattemeldingen trekker
+  dem fra igjen som «renteinntekt på tilbakebetalt skatt».
+- Står skatten til gode over årsskiftet fordi pengene ikke er kommet tilbake ennå, stopper året
+  med en forklaring: det fører ikke Ekorn. Det samme gjelder renter fordi skatten er satt ned ved en
+  endring.
+- Bokføringsmodellen har fått de tre hendelsene i alle tre utgavene, med kontoene 1579 og 8055
+  i hovedboken og SAF-T-fila, og modellsjekken har fått `MCSkattTilGode.cfg`.
+- `config.yaml` har fått `renteinntekt_paa_skatt` under `skattemelding`. Et tallgrunnlag der
+  den er negativ eller større enn andre finansinntekter, blir avvist før noe bygges.
+- Rentene er ikke med i netto rentekostnader i oversikten over rentene i konsernet, og
+  gjennomgangen (`ekorn gjennomgang`) viser dem på en egen rad utenfor renteinntektene.
+- Mens selskapet har skatt til gode, føres ikke en innbetaling med «renter» i teksten som
+  renter fra banken av seg selv når den er stor nok til å være tilbakebetalingen: Ekorn spør.
+  Bankens egne tekster («kreditrenter», «innskuddsrenter») føres som før.
+- `ekorn sjekk` sier hva som er galt når et år ført for hånd har skatt til gode 31.12, en
+  tilbakebetaling som er for stor, eller skatt ført til gode mens selskapet skylder skatt.
+- En termin til Skatteetaten får ikke lenger hjelpeteksten om en betaling på et lån.
+
+### Skatt fastsatt til et annet beløp enn avsatt
+
+- **Skatten for fjoråret kan være fastsatt til et annet beløp enn regnskapet satte av.** Skatten
+  i årsregnskapet er et anslag, og skatteoppgjøret kommer året etter. Før stoppet året når
+  Skatteetaten krevde et annet beløp, også for en krone. Nå føres forskjellen mot
+  skattekostnaden i året skatteoppgjøret kommer (regnskapsloven § 4-2 andre ledd), uten å endre
+  skattepliktig inntekt.
+- **Fastsatt høyere:** spørsmålet om betalingen til Skatteetaten har et svar der du skriver
+  skatten og rentene slik skatteoppgjøret viser dem. Betalingen gjør opp «betalbar skatt», det
+  som manglet er skattekostnad, og rentene føres uten fradrag. Ble skatten også betalt etter
+  forfall, har forsinkelsesrentene et eget felt, og gir fradrag.
+- **Fastsatt høyere mens selskapet har skatt til gode:** da kommer mindre tilbake enn
+  selskapet hadde til gode. Spørsmålet om innbetalingen har et svar for det: det som manglet,
+  går fra skatt til gode til skattekostnaden, og resten gjør opp det selskapet hadde til gode.
+  Er økningen større enn det selskapet hadde til gode, betaler selskapet resten, og svaret for
+  betalingen regner med det.
+- **Fastsatt lavere:** spørsmålet om innbetalingen fra Skatteetaten har et svar for skatt som
+  kommer tilbake, også når det er mer enn selskapet hadde til gode. Har selskapet betalt det
+  skatten ble fastsatt til, spør veiviseren ved årets slutt, og resten går ut av balansen.
+  Skattekostnaden kan da bli negativ, og merknadene sier hvorfor.
+- **Restskatt under 100 kr:** Skatteetaten krever ikke inn under 100 kr
+  (skattebetalingsforskriften § 10-4-1), og det gjelder det som er igjen etter
+  forskuddsskatten. Før så Ekorn på hele skatten, så året stoppet når det var igjen for
+  eksempel 50 kr av 5 000. Det samme gjelder når skatten ble fastsatt lavere enn avsatt og
+  under 100 kr skiller den fra det som er betalt.
+- Skatt som ikke kreves inn, står i skattemeldingen på kode 8324 (for mye avsatt skatt), og
+  ikke lenger som et fradrag i årets betalbare skatt på 8300.
+- **Penger tilbake på fjorårets skatt** føres bare når selskapet har betalt mer enn den fastsatte
+  skatten. Står tilbakebetalingen før betalingen, stopper året og sier det.
+- **Skatt til gode som ikke kommer tilbake:** Skatteetaten betaler heller ikke tilbake under
+  100 kr. Har selskapet skatt til gode 31.12, spør veiviseren hva skatteoppgjøret viste, og et
+  slikt beløp blir skattekostnad. Det samme gjelder når skatten ble fastsatt så mye høyere at
+  ingenting kom tilbake.
+- Tekstene om skatt som ikke kreves inn, viser ikke lenger til skattebetalingsforskriften
+  § 10-4-3: den gjelder restbeløp under 50 kr. Føringen er den samme.
+- Tallene skal stemme med banken på kronen. Gjør de ikke det, sier Ekorn hva som mangler, og
+  fører ingenting. Skatteoppgjøret er bilaget.
+- Ekorn fører det bare når det var avsatt skatt, og den fastsatte skatten er over 0. En skatt
+  fastsatt til 0, eller en skatt der regnskapet ikke hadde noen, kan bety et underskudd
+  regnskapet ikke kjenner, og er fortsatt utenfor det Ekorn fører.
+- Endringen står på raden «For lite (+) / for mye (−) avsatt skatt» under «Skattemessig».
+  Kontrollen av skattemeldingen og gjennomgangen (`ekorn gjennomgang`) holder den utenfor årets
+  skatt.
+- I skattemeldingen står for lite avsatt skatt på kode 8323 og for mye avsatt på 8324, ved
+  siden av årets betalbare skatt på 8300. `config.yaml` har fått linjen `for_lite_avsatt_skatt`.
+- Bokføringsmodellen har fått de fire hendelsene i alle tre utgavene, og modellsjekken har fått
+  `MCSkattFastsatt.cfg`.
+
+### Kortsiktig lån fra selskap
+
+- **Et lån fra et annet selskap kan stå som kortsiktig gjeld.** Skal hele lånet betales tilbake
+  innen ett år, eller kan långiveren kreve det tilbake når som helst, stoppet Ekorn året. Det
+  gjelder ofte et løpende mellomværende med et selskap eieren selv eier. Nå spør veiviseren ved
+  årets slutt når lånet skal betales tilbake, som den alt gjør for lånet fra aksjonær. Et
+  kortsiktig lån står som «Lån fra selskap (kortsiktig)» under kortsiktig gjeld i `regnskap.md`,
+  som annen kortsiktig gjeld i årsregnskapet og i næringsspesifikasjonen (kode 2990), og med
+  samme kode i SAF-T-fila. Et lån med avdrag står som langsiktig i sin helhet (regnskapsloven
+  § 5-13 tredje ledd). Kontoen i hovedboken er 2290 som før, og bokføringsmodellen er uendret:
+  det er plassen i balansen som er ny. Svaret som stoppet året, er borte.
+- **Fjorårets tall står der fjorårets regnskap hadde lånet** (regnskapsloven § 6-6). Før viste
+  Ekorn fjorårets tall på årets linje, også det året et lån fra aksjonær gikk fra langsiktig til
+  kortsiktig. Da avvek sammenligningstallene i årsregnskapet fra det som ble sendt inn året før.
+  Nå har balansen to rader det året et lån skifter plass, for lånet fra aksjonær og for lånet
+  fra et annet selskap, og `config.yaml` har fjorårets tall på fjorårets linje. `ekorn sjekk`,
+  låsen og `scripts/tla_sjekk.py` leser lånet som ett tall, hvilken rad det enn står på.
+- **Næringsspesifikasjonen bruker samme koder for lån fra aksjonær som SAF-T-fila.** Et
+  kortsiktig lån fra en personlig eier sto som annen kortsiktig gjeld (2990). Kodelista har en
+  egen kode for gjeld til personlige eiere, også den kortsiktige (2910), og den brukes nå. Er en
+  av eierne et selskap, sto et lån fra aksjonær likevel som gjeld til personlige eiere (2250).
+  Nå står det som annen gjeld (2290 eller 2990), sammen med lån fra andre selskaper. Summene
+  for langsiktig og kortsiktig gjeld er de samme som før.
+- Det første året i Ekorn finnes ikke fjorårets regnskap, og fjorårets tall vises på samme linje
+  som årets. Spørsmålene om lånene sier det, og ber eieren avklare med regnskapsføreren når
+  lånet sto på en annen linje i fjorårets årsregnskap.
+
+### Lån fra selskap i samme konsern
+
+- **Ny regel i bokføringsmodellen: renter på lån fra et selskap i samme konsern står på egen
+  linje.** Et holdingselskap låner ofte penger av sitt eget datterselskap. Rentene sto som andre
+  rentekostnader, og gjelden som gjeld til andre. Regnskapsloven § 6-1 har en egen linje for
+  rentekostnad til foretak i samme konsern, Skatteetaten har egne koder for gjelden og rentene,
+  og notene skal si hvor mye av gjelden som gjelder slike selskaper (§ 7-36 femte ledd). Nå
+  fører Ekorn rentene på konto 8130, «Rentekostnad til foretak i samme konsern», når långiveren
+  er et datterselskap: en eierpost med samme navn og over 50 % eierandel. Er långiveren i samme
+  konsern uten at selskapet eier den, for eksempel et søsterselskap eller et morselskap, skriver
+  du `samme_konsern: true` på långiveren i `selskap.yaml`. Fradraget i skatten er det samme, og
+  grensen på 5 millioner kroner i netto rentekostnader teller begge linjene. Regelen står i
+  tabellen, i `tla/Ekorn.tla` (`RenterSelskapslaan` og `RenterLagtTilLaan` har fått feltet
+  `konsern`, resultatet feltet `renteTilKonsern`, og `SelskapslaanBareRenterIResultat` gjelder
+  begge linjene) og i `modell.rs`, og er modellsjekket i `tla/MCSelskapslaan.cfg` og
+  `tla/MCMotregning.cfg`.
+- `regnskap.md` har raden «Rentekostnad til foretak i samme konsern» når den har et beløp i år
+  eller i fjor, seksjonen heter «Lån fra selskap i samme konsern», og noten om lånet sier at
+  hele beløpet er gjeld til foretak i samme konsern. `ekorn sjekk` og `scripts/tla_sjekk.py`
+  leser forholdet derfra. Årsregnskapet har rentene i feltet for rentekostnad til foretak i
+  samme konsern, næringsspesifikasjonen og SAF-T-fila har kode 8130 for rentene og 2260 for
+  gjelden, eller 2920 når lånet er kortsiktig. `config.yaml` har fått
+  `rentekostnad_til_foretak_i_samme_konsern` og `gjeld_til_foretak_i_samme_konsern`.
+- Er långiveren et tilknyttet selskap, sier noten at gjelden er gjeld til tilknyttet selskap.
+  Rentene står som andre rentekostnader, for loven har ingen egen linje for dem.
+- Ekorn fører lånene fra flere selskaper samlet. Er bare noen av långiverne i konsernet, føres
+  alt som gjeld og renter til andre, og regnskapet får en merknad om at fordelingen må avklares
+  med regnskapsføreren. Det samme gjelder det året aksjene i et datterselskap som er långiver,
+  selges: forholdet 31.12 avgjør.
+- Skjemaet for selskapet beholder `samme_konsern` på långiveren når det lagres på nytt med
+  samme långiver.
+- **Skjemaet for selskapet tar ikke lenger bort långivere det ikke viser.** Skjemaet har felt
+  for én långiver. Hadde du skrevet flere i `selskap.yaml`, forsvant de andre når skjemaet ble
+  lagret på nytt. Nå står de igjen, også når den første byttes. Står det flere i fila, tar et
+  tomt felt ikke bort noen av dem: det gjøres i fila.
+- **Skjemaet leser listene i `selskap.yaml` slik du har skrevet dem.** Hadde du skrevet
+  aksjonærene, eierpostene eller långiverne med et annet innrykk enn skjemaet bruker, eller
+  skilt dem med en tom linje, kunne skjemaet skrive en aksjonær eller eierpost to ganger, eller
+  ta bort en långiver og det du hadde skrevet om datterselskap, utland og konsern. Nå skrives
+  hver post én gang, og det du har skrevet på den, står igjen. Det gjaldt bare en fil skjemaet
+  selv hadde skrevet, før åpningsbalansen gikk opp: ellers skriver skjemaet ikke over fila.
+- Gjennomgangen sier fra når `regnskap.md` og `selskap.yaml` er uenige om långiveren er i
+  konsernet. Et år som er ført før denne versjonen, stopper ikke i kontrollen av den grunn.
+- Det første året i Ekorn kan fjorårets rentekostnad til foretak i samme konsern oppgis sammen
+  med de andre tallene fra fjorårets resultat, når selskapet skyldte et konsernselskap penger
+  01.01.
+
+### Rentene i konsernet
+
+- **Et selskap i konsern får opplysningene om rentene i konsernet med i skattemeldingen.** Et
+  holdingselskap med et datterselskap er selskap i konsern etter skatteloven § 6-41 femte ledd,
+  også når ingen lager konsernregnskap. Da skal skattemeldingen ha opplysninger om rentene i den
+  norske delen av konsernet, selv om rentene er små. Ekorn sendte ingenting om dette. Nå spør
+  veiviseren ved årets slutt hvem som gir oversikten over netto rentekostnader: et annet selskap
+  i konsernet, som skattemeldingen da viser til, eller selskapet selv. Gir selskapet den selv,
+  oppgir du netto rentekostnader for hvert av de andre norske selskapene i konsernet, og Ekorn
+  regner ut selskapets eget tall. Er netto rentekostnader i den norske delen av konsernet over
+  25 millioner kroner til sammen (fjerde ledd), stopper året: da må skattemeldingen ha hele
+  beregningen av rentebegrensningen, og den lager ikke Ekorn. Bokføringsmodellen er ikke endret.
+- Selskapet regnes som selskap i konsern når det eide et datterselskap ved inngangen til året,
+  eller har en aksjonær som er et selskap med over halvparten av aksjene. Et datterselskap kjøpt
+  i året teller fra året etter. Har du bare skrevet `samme_konsern: true` på en långiver, eller
+  ført opp selskaper under `konsern`, spør veiviseren om selskapet var i konsern alt ved
+  utgangen av året før.
+- `selskap.yaml` har fått `konsern` (andre norske selskaper i konsernet som ikke står andre
+  steder i fila), `konsernspiss` (det øverste morselskapet, når det ikke er aksjonæren selv) og
+  `utenlandsk: true` på en eierpost (et utenlandsk datterselskap hører ikke til den norske delen
+  av konsernet). For å gi oversikten selv må hvert selskap i konsernet stå med et gyldig
+  organisasjonsnummer.
+- `regnskap.md` har seksjonen «Rentebegrensning», og `config.yaml` har `rentebegrensning` under
+  `skattemelding`, med `morselskap` og `morselskap_forrige_aar` når selskapet har et morselskap.
+  Skattemeldingen har opplysningene i skjemaene for både 2025 og 2026, sammen med rentene til og
+  fra hvert selskap i konsernet. Regnskapet har de rentene samlet, så med flere långivere eller
+  flere låntakere i konsernet sier `ekorn config` fra, og en regnskapsfører må lage
+  skattemeldingen.
+- Kontrollen holder oversikten mot regnskapet: tallet for selskapet selv skal være rentene i
+  resultatet, og summen kan ikke være over 25 millioner kroner.
+- Gjennomgangen sier fra når selskapet var i konsern ved inngangen til året og regnskapet
+  mangler «Rentebegrensning». Merknaden om grensen for konsernet, som sto i regnskapet til et
+  selskap i konsern med netto rentekostnader, er erstattet av spørsmålet.
+- Skjemaet for selskapet beholder `datterselskap` og `utenlandsk` på en eierpost når det lagres
+  på nytt med samme eierpost. Før falt `datterselskap` bort.
+- Opplysningene er bygd etter Skatteetatens skjema og veiledning, og er kontrollert mot
+  skjemaene. De er ikke prøvd mot Skatteetatens tjeneste.
+
+### Motregning mot lån fra selskap
+
+- **Ny regel i bokføringsmodellen: utbytte eller salgssum selskapet har til gode hos
+  långiveren, kan gjøres opp mot lånet fra långiveren (motregning).** Et holdingselskap som har
+  lånt penger av et selskap det eier aksjer i, får ofte utbyttet trukket fra lånet i stedet for
+  betalt, eller selger aksjer til långiveren mot lånet. Ingen av delene står i bankeksporten, og
+  før stoppet Ekorn året. Nå føres det i to steg ved årets slutt: utbyttet eller salget føres som
+  noe selskapet har til gode (svarene i sjekklista for utbytte og salgssum som ikke var kommet
+  inn 31.12), og spørsmålet om lånet spør, sammen med rentene og saldoen, hvor mye av det som er
+  gjort opp mot lånet. Fordringen og lånet går ned like mye (konto 1570 eller 1575 mot 2290), og
+  ingenting er ny inntekt, kostnad eller bank. Beløpet kan ikke være større enn det som står til
+  gode, og ikke større enn lånet med årets renter, så hele lånet kan gjøres opp. Avtalen eller
+  erklæringen om motregning er påkrevd bilag
+  (bokføringsloven § 10). Regelen står i tabellen, i `tla/Ekorn.tla` (`FordringMotregnet` og
+  `SalgssumMotregnet`, med den nye egenskapen `SelskapslaanNedBetaltEllerMotregnet`, og
+  `InnbetaltFordringErIkkeInntekt` og `InnbetaltSalgssumErIkkeInntekt` utvidet til å gjelde
+  begge måtene en fordring gjøres opp på) og i `modell.rs`, og er modellsjekket med en egen
+  sjekk, `tla/MCMotregning.cfg`.
+- `regnskap.md` viser motregningen på egne rader under «Lån fra selskap» og under «Fordringer»,
+  og noten om lånet nevner den. «Innbetalt (+) / nedbetalt (−) i året» og «Betalt inn i året» er
+  bare det som gikk over kontoen. `ekorn sjekk` og `scripts/tla_sjekk.py` fører motregningen fra
+  radene.
+- Feltene for motregning vises bare når selskapet både har lån fra et annet selskap og noe til
+  gode i utbytte eller salgssum. Sjekklista og spørsmålet om lånet sier hvor en motregning føres,
+  og stemmer ikke saldoen fra långiveren, sier feilmeldingen det samme. Spørsmålet om salgssum
+  selskapet har til gode 31.12 kommer nå etter spørsmålet om lånet, og gjelder det som står igjen
+  etter motregningen.
+- Et lån som er ettergitt, gjort om til aksjer, eller gjort opp mot noe annet enn utbytte eller
+  salgssum selskapet har til gode, stopper fortsatt året. Ekorn kan ikke se hvem som skylder
+  selskapet pengene: at det er långiveren, bygger på svaret ditt og på avtalen om motregningen.
 
 ### Utbytte fra flere eierposter
 
@@ -456,6 +726,70 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **En senere betaling for aksjer som alt er solgt** (earn-out, tilleggsvederlag, etteroppgjør)
   får sin egen forklaring: sto beløpet til gode, er det salgssum selskapet hadde til gode. Ble
   det først kjent senere, fører ikke Ekorn det, og «Noe annet» stopper året.
+
+### Veiviseren sier fra om de vanligste feilene
+
+- **De svarene som passer, står først.** Ekorn leser teksten og beløpet på banklinja, og viser i
+  terminalen bare svarene som kan stemme. `v` viser alle.
+- **Kjøpet av en eierpost kan ikke bli en kostnad.** Er eierposten kjøpt i år, og sier teksten kjøp
+  eller er beløpet lik kostprisen, er kostnadssvarene sperret. Før ble aksjene ført både som en
+  eiendel og som en kostnad.
+- **Aksjekapitalen fra stiftelsen føres én gang.** Det første året har innbetalingen sitt eget svar.
+  Pengene står alt i åpningsbalansen, og stiftelsesdokumentet er påkrevd bilag.
+- **En regning fra i fjor som blir betalt i år,** gjenkjennes på beløpet. Står det fortsatt igjen
+  leverandørgjeld fra 01.01 når linjene er ført, spør Ekorn hva som skjedde med den.
+- **Betalbar skatt uten skattekostnad i fjor,** eller sammen med et underskudd til fremføring, blir
+  spurt om det første året.
+- **Åpningsbalansen som ikke går opp,** får et hint som passer: aksjer kjøpt i år, eller et selskap
+  stiftet i år.
+- **Eierposter som ikke stemmer med balansen,** stopper `ekorn config`: aksjonærregisteroppgaven og
+  skattemeldingen bygger på begge.
+- **Rester av malen i `selskap.yaml`,** som et testnummer i stedet for et fødselsnummer, blir nevnt.
+  Et testnummer kan ikke sendes til myndighetene på ordentlig.
+- **Protokollen** peker ikke lenger på en frist som kan ha gått ut. Den sier hvordan et møte kan
+  holdes uten å møtes fysisk (aksjeloven § 5-7), og sier fra når regnskapet er skrevet etter møtet.
+
+### Vinduet
+
+- **Svaret på et steg står på raden med knappen du trykket på,** og siden ruller til det. Før sto det
+  nederst på kortet, ofte utenfor vinduet.
+- **Kan ikke et svar i veiviseren brukes, står grunnen på svaret du valgte,** og markøren står i
+  feltet som skal rettes. Tastaturet står på det første svaret når et nytt spørsmål kommer.
+- **Selskapsskjemaet** sier over «Lagre» hva som mangler, og går til det første feltet som må rettes.
+  Det spør før det kaster noe du har skrevet. Knappen som henter balansen fra årsregnskapet, står
+  over feltene den fyller ut.
+- **«Rett opplysningene om selskapet …»** i sidefeltet åpner `selskap.yaml`.
+- **Stopper året fordi noe er utenfor det Ekorn fører,** er neste knapp «Vis gjennomgangen», med det
+  regnskapsføreren trenger.
+- **Teksten og den framhevede knappen for neste steg sier alltid det samme.** Er tallgrunnlaget
+  utdatert, lages det på nytt først. Meldinger i vinduet viser til knapper, ikke til kommandoer.
+- **Startes appen fra menyen for første gang,** legges selskapet i mappa `Ekorn` under dokumentene, og
+  ikke løst i hjemmemappa.
+- **Dialogene** godtar bare det steget kan bruke: knappen er grå til datoen eller beløpet er skrevet.
+- **Et dobbelttrykk på det siste svaret** skriver ikke lenger regnskapet før du har sett tallene (Linux).
+- **Å fjerne et lagringssted og å godkjenne hvem som kan lese kopiene** må bekreftes med et ord, likt
+  på Linux, Mac og Windows. Feiler det å legge til et sted, blir det du har skrevet stående.
+
+### Terminalen
+
+- En merknad skrives én gang, og ikke på nytt etter hvert svar.
+- Er verdien du oppgir av aksjer under en tidel av det de står til, spør Ekorn om det er verdien per
+  aksje.
+- Kontrollen før låsing sier at Ekorn lager filene til skattemeldingen når den sendes. Før ba den om et
+  nummer du ikke trenger å finne selv.
+- De engelske tekstene bruker de engelske navnene på kommandoene, som `ekorn guide`.
+
+### Innsendingen
+
+- **Et uklart svar på det siste steget er nå usikkert, ikke «ikke levert».** Feilet det siste kallet
+  hos Skatteetaten eller Altinn (HTTP 5xx), eller kunne svaret ikke leses, sa Ekorn at dokumentet
+  ikke var levert og ba deg sende på nytt, selv om det kunne ha kommet fram. Nå ber Ekorn deg se
+  etter i Altinn-innboksen først, som når svaret ble helt borte.
+- **Ingenting sendes på nytt mens det er usikkert om det kom fram.** Det gjaldt før bare
+  årsregnskapet i terminalen. Du sier fra hva du fant, med `--funnet` eller `--ikke-funnet`.
+- **Sender du skattemeldingen en gang til,** minner Ekorn om den forrige, som kan vente i Altinn.
+- **Ble en innsending avbrutt,** holder det å svare én gang på om du fant den. Før ble det første
+  svaret avvist.
 
 ### Skattemeldingen
 

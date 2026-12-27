@@ -68,12 +68,15 @@ struct Menyer: Commands {
             meny("kalender")
             meny("brev")
         }
-        // I veiviseren tar ⌘Z tilbake forrige svar, som i GTK-appen. Ellers er det vanlig angre.
+        // I veiviseren tar ⌘Z tilbake forrige svar, som i GTK-appen. Ellers, og mens markøren
+        // står i et felt, er det vanlig angre.
         CommandGroup(replacing: .undoRedo) {
             if core.kan("angre") {
-                meny("angre")
+                meny("angre") {
+                    if NSApp.keyWindow?.firstResponder is NSText { angreSkriving() } else { core.gjoer("angre") }
+                }
             } else {
-                Button(core.en ? "Undo" : "Angre") { NSApp.sendAction(Selector(("undo:")), to: nil, from: nil) }
+                Button(core.en ? "Undo" : "Angre") { angreSkriving() }
                     .keyboardShortcut("z")
                 Button(core.en ? "Redo" : "Gjør om") { NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) }
                     .keyboardShortcut("z", modifiers: [.command, .shift])
@@ -93,11 +96,13 @@ struct Menyer: Commands {
         }
     }
 
+    private func angreSkriving() { NSApp.sendAction(Selector(("undo:")), to: nil, from: nil) }
+
     @ViewBuilder
-    private func meny(_ handling: String) -> some View {
+    private func meny(_ handling: String, _ gjoer: (() -> Void)? = nil) -> some View {
         let t = core.state["taster"].a.first { $0["handling"].t == handling }
         if let t, let navn = t["navn"].ikkeTom {
-            Button(navn + (handling == "bytt_selskap" ? " …" : "")) { core.gjoer(handling) }
+            Button(navn + (handling == "bytt_selskap" ? " …" : "")) { if let gjoer { gjoer() } else { core.gjoer(handling) } }
                 .keyboardShortcut(Taster.snarvei(t["tast"].s))
                 .disabled(!core.kan(handling))
         }

@@ -103,7 +103,7 @@ pub fn gyldig_isin(isin: &str) -> bool {
     // Bokstaver blir tall (A = 10), og sifrene kontrolleres med Luhn fra høyre.
     let sifre: Vec<u32> = isin.chars().flat_map(|c| c.to_digit(36).map(|v| if v >= 10 { vec![v / 10, v % 10] } else { vec![v] }).unwrap_or_default()).collect();
     let sum: u32 = sifre.iter().rev().enumerate().map(|(i, s)| if i % 2 == 1 { let d = s * 2; d / 10 + d % 10 } else { *s }).sum();
-    sum % 10 == 0
+    sum.is_multiple_of(10)
 }
 
 /// Landet de to første tegnene i et ISIN-nummer står for, når Ekorn fører aksjer i selskaper

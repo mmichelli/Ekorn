@@ -59,7 +59,7 @@ fn feltrad(f: &vs::Felt, ledetekst: &str, legg: &dyn Fn(&gtk::Widget)) -> Feltra
         r.upcast()
     };
     let tekst = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["caption", "error"]).margin_start(12).margin_end(12).margin_top(4).margin_bottom(6).build();
-    let melding = gtk::ListBoxRow::builder().activatable(false).selectable(false).child(&tekst).visible(false).build();
+    let melding = gtk::ListBoxRow::builder().activatable(false).selectable(false).focusable(false).child(&tekst).visible(false).build();
     legg(&rad);
     legg(melding.upcast_ref());
     Feltrad { id: f.id, rad, melding, tekst }
@@ -93,7 +93,7 @@ struct Skjemaet {
     sum: gtk::Label,
     /// Hva som ble hentet fra årsregnskapet, og hva som må sjekkes.
     regnskap: gtk::Label,
-    /// Linja øverst, når noe stopper lagringen.
+    /// Linja over «Lagre», når noe stopper lagringen.
     melding: gtk::Label,
     /// Hva som skjer når et felt endres: summen og feilene sjekkes på nytt.
     ved_endring: RefCell<Option<Rc<dyn Fn()>>>,
@@ -143,6 +143,22 @@ impl Skjemaet {
         ekorn_core::skjema::fyll_fra_fil(&self.rot, &mut s);
         let (tekst, opp) = vs::balanse(&s);
         vis_tekst(&self.sum, &tekst, Some(if opp { "dim-label" } else { "warning" }));
+    }
+
+    /// Alt som er skrevet, for å se om noe er endret siden sist.
+    fn tekstene(&self) -> Vec<String> {
+        let (aksjonaerer, poster) = (self.aksjonaerer.borrow(), self.poster.borrow());
+        self.felt.iter().chain(aksjonaerer.iter().chain(poster.iter()).flat_map(|r| &r.felt)).map(|f| f.redigerbar().text().to_string()).collect()
+    }
+
+    /// Setter markøren i det øverste feltet som er merket med en feil. Skjemaet ruller dit.
+    fn til_foerste_feil(&self, skjemaet: &gtk::ScrolledWindow) {
+        let (aksjonaerer, poster) = (self.aksjonaerer.borrow(), self.poster.borrow());
+        let hoeyde = |w: &gtk::Widget| w.compute_bounds(skjemaet).map_or(f32::MAX, |b| b.y());
+        let merkede = self.felt.iter().chain(aksjonaerer.iter().chain(poster.iter()).flat_map(|r| &r.felt)).map(|f| &f.rad).filter(|r| r.has_css_class("error"));
+        if let Some(rad) = merkede.min_by(|a, b| hoeyde(a).total_cmp(&hoeyde(b))) {
+            rad.grab_focus();
+        }
     }
 
     /// Hver feil ved feltet den gjelder. Gir om noe stopper lagringen.
@@ -257,7 +273,7 @@ pub fn aapne(ui: &Rc<Ui>) {
     }
     let tk = vs::tekster();
     let side = adw::PreferencesPage::new();
-    let melding = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error"]).visible(false).margin_start(12).margin_end(12).margin_top(6).build();
+    let melding = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error"]).visible(false).margin_start(24).margin_end(24).margin_top(10).build();
 
     // Søket i Enhetsregisteret: det går ut av maskinen bare når eieren trykker «Søk».
     let finn = adw::PreferencesGroup::builder().title(tk.finn_tittel.as_str()).description(tk.finn_beskrivelse.as_str()).build();
@@ -275,8 +291,25 @@ pub fn aapne(ui: &Rc<Ui>) {
     // Gruppene og feltene er kjernens, så Mac og Windows spør om det samme.
     let mut felt = Vec::new();
     let (mut aksjonaergruppe, mut balansegruppe) = (None, None);
+    // Balansen hentes med én knapp når den er levert før: den står over feltene, ikke etter dem.
+    let liten = |klasser: &[&str]| gtk::Label::builder().wrap(true).xalign(0.0).css_classes(klasser).margin_top(6).visible(false).build();
+    let hent = gtk::Button::builder().label(tk.hent_regnskap.as_str()).css_classes(["pill"]).halign(gtk::Align::Start).build();
+    let hjelp = liten(&["caption", "dim-label"]);
+    hjelp.set_text(&tk.hent_regnskap_hjelp);
+    hjelp.set_visible(true);
+    let regnskap = liten(&["caption"]);
+    let henting = gtk::Box::builder().orientation(gtk::Orientation::Vertical).build();
+    henting.append(&hent);
+    henting.append(&hjelp);
+    henting.append(&regnskap);
     for g in vs::grupper() {
-        let gruppe = adw::PreferencesGroup::builder().title(g.tittel.as_str()).description(g.beskrivelse.as_str()).build();
+        let mut gruppe = adw::PreferencesGroup::builder().title(g.tittel.as_str()).description(g.beskrivelse.as_str()).build();
+        if g.id == "balanse" {
+            // En gruppe legger alltid det som ikke er en rad, etter radene. Feltene får sin egen.
+            gruppe.add(&henting);
+            side.add(&gruppe);
+            gruppe = adw::PreferencesGroup::new();
+        }
         for f in &g.felt {
             felt.push(feltrad(f, &f.ledetekst, &|w| gruppe.add(w)));
         }
@@ -289,23 +322,14 @@ pub fn aapne(ui: &Rc<Ui>) {
     }
     let aksjonaergruppe = aksjonaergruppe.expect("aksjonærene er en av gruppene");
     let balansegruppe = balansegruppe.expect("åpningsbalansen er en av gruppene");
-    let liten = |klasser: &[&str]| gtk::Label::builder().wrap(true).xalign(0.0).css_classes(klasser).margin_top(6).visible(false).build();
     let ny_aksjonaer = gtk::Button::builder().label(tk.ny_aksjonaer.as_str()).css_classes(["pill", "flat"]).halign(gtk::Align::Start).margin_top(6).build();
     let aksjonaerfeil = liten(&["caption", "error"]);
     aksjonaergruppe.add(&aksjonaerfeil);
     aksjonaergruppe.add(&ny_aksjonaer);
 
-    // Summen står rett under tallene. Under den: hent tallene fra årsregnskapet.
+    // Summen står rett under tallene.
     let sum = liten(&["caption", "dim-label"]);
     balansegruppe.add(&sum);
-    let hent = gtk::Button::builder().label(tk.hent_regnskap.as_str()).css_classes(["pill"]).halign(gtk::Align::Start).margin_top(10).build();
-    balansegruppe.add(&hent);
-    let hjelp = liten(&["caption", "dim-label"]);
-    hjelp.set_text(&tk.hent_regnskap_hjelp);
-    hjelp.set_visible(true);
-    balansegruppe.add(&hjelp);
-    let regnskap = liten(&["caption"]);
-    balansegruppe.add(&regnskap);
 
     let postgruppe = adw::PreferencesGroup::builder().title(tk.poster_tittel.as_str()).description(tk.poster_beskrivelse.as_str()).build();
     let ny_post = gtk::Button::builder().label(tk.ny_post.as_str()).css_classes(["pill", "flat"]).halign(gtk::Align::Start).margin_top(6).build();
@@ -474,16 +498,37 @@ pub fn aapne(ui: &Rc<Ui>) {
     fot.append(&bare_malen);
     fot.append(&avbryt);
     fot.append(&lagre);
-    let innhold = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    innhold.append(&melding);
-    innhold.append(&side);
-    let rull = gtk::ScrolledWindow::builder().child(&innhold).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
+    // Det som stopper lagringen, står over «Lagre»: der eieren ser når knappen trykkes.
+    let bunn = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    bunn.append(&melding);
+    bunn.append(&fot);
+    let rull = gtk::ScrolledWindow::builder().child(&side).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
     let visning = adw::ToolbarView::new();
     visning.add_top_bar(&hode);
-    visning.add_bottom_bar(&fot);
+    visning.add_bottom_bar(&bunn);
     visning.set_content(Some(&rull));
     let dialog = adw::Dialog::builder().title(tk.tittel.as_str()).content_width(620).content_height(760).child(&visning).focus_widget(&sokefelt).build();
 
+    // Esc, krysset og «Avbryt» kaster ikke det som er skrevet uten å spørre.
+    dialog.set_can_close(false);
+    {
+        let (sk, foer) = (sk.clone(), sk.tekstene());
+        dialog.connect_close_attempt(move |d| {
+            if sk.tekstene() == foer {
+                d.force_close();
+                return;
+            }
+            let tk = vs::tekster();
+            let spoer = adw::AlertDialog::new(Some(&tk.forkast_tittel), None);
+            spoer.add_responses(&[("fortsett", &tk.fortsett), ("forkast", &tk.forkast)]);
+            spoer.set_response_appearance("forkast", adw::ResponseAppearance::Destructive);
+            spoer.set_default_response(Some("fortsett"));
+            spoer.set_close_response("fortsett");
+            let skjemaet = d.clone();
+            spoer.connect_response(Some("forkast"), move |_, _| skjemaet.force_close());
+            spoer.present(Some(d));
+        });
+    }
     {
         let d = dialog.clone();
         avbryt.connect_clicked(move |_| {
@@ -493,7 +538,7 @@ pub fn aapne(ui: &Rc<Ui>) {
     {
         let (d, ui) = (dialog.clone(), ui.clone());
         bare_malen.connect_clicked(move |_| {
-            d.close();
+            d.force_close();
             ui.lag_selskap();
         });
     }
@@ -502,7 +547,7 @@ pub fn aapne(ui: &Rc<Ui>) {
         Rc::new(move || {
             let (s, feil) = sk.les(true);
             if sk.merk(&feil) {
-                rull.vadjustment().set_value(0.0);
+                sk.til_foerste_feil(&rull);
                 return;
             }
             let r = vs::lagre(&ui.rot, &s);
@@ -510,7 +555,7 @@ pub fn aapne(ui: &Rc<Ui>) {
             match r {
                 Ok(t) => {
                     *ui.startmelding.borrow_mut() = Some((t, false));
-                    d.close();
+                    d.force_close();
                     ui.oppdater();
                 }
                 Err(e) => vis_tekst(&melding, &e, Some("error")),

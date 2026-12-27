@@ -16,8 +16,20 @@ use crate::tr;
 type Poster = Vec<(String, Vec<(f64, String)>)>;
 
 /// Kodefordelingen Ekorn bruker når configen ikke har sin egen.
-pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
+pub(crate) fn standardposter(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Vec<NaeringsPost> {
     let (res, b) = (&r.resultat, &r.balanse);
+    // Kodelista har egne koder for gjeld til personlige eiere: 2250 for den langsiktige og 2910
+    // for den kortsiktige. Er en av eierne et selskap, er lånet fra aksjonær annen gjeld (2290
+    // eller 2990), fordi Ekorn ikke vet om eieren er i samme konsern. SAF-T-fila følger samme
+    // regel. Et kortsiktig lån fra aksjonær står i annen kortsiktig gjeld i balansen, og saldoen
+    // på lånet står i tallgrunnlaget: det som ikke er langsiktig, er kortsiktig.
+    let eier_kort = konfig.laan_fra_aksjonaer.map_or(0.0, |saldo| (saldo - b.laan_fra_aksjonaer).clamp(0.0, b.annen_kortsiktig_gjeld.max(0.0)));
+    let (til_personer_lang, til_personer_kort) = if konfig.eiere_er_personer { (b.laan_fra_aksjonaer, eier_kort) } else { (0.0, 0.0) };
+    // Lånet fra et selskap i samme konsern har også egne koder: 2260 når det er langsiktig,
+    // og 2920 når det står i annen kortsiktig gjeld.
+    let konsern = konfig.gjeld_til_foretak_i_samme_konsern.unwrap_or(0.0).max(0.0);
+    let konsern_lang = konsern.min(b.andre_langsiktige_laan.max(0.0));
+    let konsern_kort = (konsern - konsern_lang).min((b.annen_kortsiktig_gjeld - eier_kort).max(0.0));
     let post = |kategori: &str, kode: &str, beloep: f64| NaeringsPost { kategori: kategori.to_string(), kode: kode.to_string(), beloep };
     let poster = vec![
         post("salgsinntekt", "3200", res.salgsinntekter),
@@ -33,13 +45,17 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("finansinntekt", "8074", res.gevinst_ved_realisasjon_av_aksjer),
         // Reversering av nedskrivning er annen finansinntekt, som i årsregnskapet.
         post("finansinntekt", "8079", res.reversering_av_nedskrivning),
+        post("finanskostnad", "8130", res.rentekostnad_til_foretak_i_samme_konsern),
         post("finanskostnad", "8150", res.rentekostnader),
         post("finanskostnad", "8179", res.andre_finanskostnader),
         post("finanskostnad", "8174", res.tap_ved_realisasjon_av_aksjer),
         post("finanskostnad", "8115", res.nedskrivning_av_finansielle_eiendeler),
         // Betalbar skatt for seg, og endringen i utsatt skattefordel for seg: nedgang er 8321,
-        // økning er 8322, som står med positivt beløp og trekker skattekostnaden ned.
-        post("skattekostnad", "8300", res.skattekostnad - res.endring_utsatt_skattefordel),
+        // økning er 8322, som står med positivt beløp og trekker skattekostnaden ned. Det samme
+        // gjelder fjorårets skatt fastsatt annerledes enn avsatt: for lite avsatt er 8323, og
+        // for mye avsatt er 8324, som trekker ned.
+        post("skattekostnad", "8300", res.skattekostnad - res.endring_utsatt_skattefordel - res.for_lite_avsatt_skatt),
+        post("skattekostnad", if res.for_lite_avsatt_skatt >= 0.0 { "8323" } else { "8324" }, res.for_lite_avsatt_skatt.abs()),
         post("skattekostnad", if res.endring_utsatt_skattefordel >= 0.0 { "8321" } else { "8322" }, res.endring_utsatt_skattefordel.abs()),
         post("balanseverdiForAnleggsmiddel", "1070", b.utsatt_skattefordel),
         post("balanseverdiForAnleggsmiddel", "1313", b.aksjer_i_datterselskap),
@@ -55,15 +71,20 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("egenkapital", "2000", b.aksjekapital),
         post("egenkapital", "2020", b.overkursfond),
         post("egenkapital", if b.annen_egenkapital >= 0.0 { "2050" } else { "2080" }, b.annen_egenkapital.abs()),
-        post("langsiktigGjeld", "2250", b.laan_fra_aksjonaer),
+        post("langsiktigGjeld", "2250", til_personer_lang),
         post("langsiktigGjeld", "2220", b.gjeld_til_kredittinstitusjoner),
-        post("langsiktigGjeld", "2290", b.andre_langsiktige_laan),
+        // Hver kode kan bare stå én gang, så et lån fra en eier som er et selskap står sammen
+        // med lånet fra et annet selskap.
+        post("langsiktigGjeld", "2260", konsern_lang),
+        post("langsiktigGjeld", "2290", b.andre_langsiktige_laan - konsern_lang + b.laan_fra_aksjonaer - til_personer_lang),
         post("kortsiktigGjeld", "2400", b.leverandoergjeld),
         post("kortsiktigGjeld", "2500", b.betalbar_skatt),
         post("kortsiktigGjeld", "2600", b.skyldige_offentlige_avgifter),
         post("kortsiktigGjeld", "2800", b.avsatt_utbytte),
         post("kortsiktigGjeld", "2950", b.paaloepte_renter),
-        post("kortsiktigGjeld", "2990", b.annen_kortsiktig_gjeld),
+        post("kortsiktigGjeld", "2910", til_personer_kort),
+        post("kortsiktigGjeld", "2920", konsern_kort),
+        post("kortsiktigGjeld", "2990", b.annen_kortsiktig_gjeld - til_personer_kort - konsern_kort),
     ];
     poster.into_iter().filter(|p| p.beloep != 0.0).collect()
 }
@@ -71,7 +92,7 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
 /// Postene per kategori. En egen kodefordeling i configen må summere til regnskapet.
 fn poster_per_kategori(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Result<Poster, String> {
     let egne = !konfig.naeringsspesifikasjonsposter.is_empty();
-    let poster = if egne { konfig.naeringsspesifikasjonsposter.clone() } else { standardposter(r) };
+    let poster = if egne { konfig.naeringsspesifikasjonsposter.clone() } else { standardposter(r, konfig) };
     let mut per: Poster = NAERINGSKATEGORIER.iter().map(|k| (k.to_string(), Vec::new())).collect();
     for p in poster {
         let plass = per.iter_mut().find(|(k, _)| *k == p.kategori).ok_or_else(|| tr!("Ukjent næringsspesifikasjonskategori: {kategori}", kategori = p.kategori))?;
@@ -364,6 +385,16 @@ fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &Skattem
     // uten fradrag i inntekten.
     if beregning.kostnader_uten_fradrag > 0.0 {
         tillegg.push(("ikkeFradragsberettigetKostnad", beregning.kostnader_uten_fradrag));
+    }
+    // Rentetillegg på restskatt og renter ved endring: rentekostnad i regnskapet, uten fradrag
+    // i inntekten (skatteloven § 6-40 femte ledd).
+    if beregning.rentekostnad_paa_skatt > 0.0 {
+        tillegg.push(("rentekostnadPaaFastsattSkatt", beregning.rentekostnad_paa_skatt));
+    }
+    // Renter på skatt som er betalt tilbake etter skatteoppgjøret: inntekt i regnskapet, og
+    // ikke skattepliktig inntekt (skatteloven § 5-60).
+    if beregning.renteinntekt_paa_skatt > 0.0 {
+        fradrag.push(("renteinntektPaaTilbakebetaltSkatt", beregning.renteinntekt_paa_skatt));
     }
     // Børsnoterte aksjer skrevet ned til markedsverdi: nedskrivningen gir ikke fradrag, og
     // reverseringen er ikke inntekt. Gevinst og tap er fritatt (§ 2-38), så forskjellen snur aldri.

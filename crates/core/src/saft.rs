@@ -6,7 +6,7 @@ use crate::spor::{Selskap, Sjekk};
 
 /// (konto, navn, GroupingCategory, GroupingCode). Kodene er fra Skatteetatens
 /// kodeliste for næringsspesifikasjonen (`skjema/saf-t/`).
-pub const KONTOPLAN: [(u16, &str, &str, &str); 38] = [
+pub const KONTOPLAN: [(u16, &str, &str, &str); 42] = [
     (1070, "Utsatt skattefordel", "balanseverdiForAnleggsmiddel", "1070"),
     (1300, "Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
     (1320, "Lån til foretak i samme konsern", "balanseverdiForAnleggsmiddel", "1320"),
@@ -16,6 +16,7 @@ pub const KONTOPLAN: [(u16, &str, &str, &str); 38] = [
     (1390, "Andre langsiktige fordringer", "balanseverdiForAnleggsmiddel", "1390"),
     (1570, "Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
     (1575, "Salgssum til gode", "balanseverdiForOmloepsmiddel", "1570"),
+    (1579, "Skatt til gode", "balanseverdiForOmloepsmiddel", "1570"),
     (1580, "Betalt på lån i banken, ikke fordelt på avdrag og renter", "balanseverdiForOmloepsmiddel", "1570"),
     (1810, "Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     (1920, "Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
@@ -35,11 +36,14 @@ pub const KONTOPLAN: [(u16, &str, &str, &str); 38] = [
     (8000, "Utbytte fra datterselskap og tilknyttet selskap", "finansinntekt", "8090"),
     (8030, "Renteinntekt fra foretak i samme konsern", "finansinntekt", "8030"),
     (8050, "Renteinntekter", "finansinntekt", "8050"),
+    (8055, "Renter på tilbakebetalt skatt, skattefrie", "finansinntekt", "8050"),
     (8071, "Utbytte fra andre aksjer", "finansinntekt", "8090"),
     (8078, "Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
     (8079, "Reversering av nedskrivning av finansielle eiendeler", "finansinntekt", "8079"),
     (8115, "Nedskrivning av finansielle eiendeler", "finanskostnad", "8115"),
+    (8130, "Rentekostnad til foretak i samme konsern", "finanskostnad", "8130"),
     (8150, "Rentekostnader", "finanskostnad", "8150"),
+    (8155, "Rentekostnader på skatt uten fradrag", "finanskostnad", "8150"),
     (8178, "Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     (8300, "Skattekostnad", "skattekostnad", "8300"),
     (8320, "Endring i utsatt skattefordel", "skattekostnad", "8321"),
@@ -192,6 +196,15 @@ pub fn bygg(s: &Sjekk, selskap: &Selskap, versjon: &str, i_dag: &str) -> Result<
                 (false, false) => ("langsiktigGjeld", "2290"),
                 (true, true) => ("kortsiktigGjeld", "2910"),
                 (true, false) => ("kortsiktigGjeld", "2990"),
+            }
+        } else if *k == 2290 {
+            // Lån fra et annet selskap: kortsiktig når det skal betales tilbake innen ett år,
+            // og gjeld til selskap i samme konsern når långiveren er i konsernet.
+            match (s.selskapslaan_kortsiktig, s.selskapslaan_konsern) {
+                (false, false) => ("langsiktigGjeld", "2290"),
+                (false, true) => ("langsiktigGjeld", "2260"),
+                (true, false) => ("kortsiktigGjeld", "2990"),
+                (true, true) => ("kortsiktigGjeld", "2920"),
             }
         } else {
             (*kategori, kode)

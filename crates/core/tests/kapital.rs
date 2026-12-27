@@ -218,8 +218,8 @@ fn kapitalendringer_i_selskap_yaml_maa_kunne_stemme() {
     assert!(Selskap::les(&med_forhoyelse().replace("    overkurs: 70000\n", "")).is_ok());
     // To forhøyelser i samme år fører ikke Ekorn.
     let to = format!("{}{}", med_forhoyelse(), FORHOYELSE.replace("kapitalendringer:\n", "").replace("2026-05-12", "2026-09-01").replace("2026-04-02", "2026-08-01"));
-    let mut g = grunnlag(2026, &to, BANK_2026, None);
-    let feil = v::kjor(&mut g).err().expect("året føres ikke");
+    let g = grunnlag(2026, &to, BANK_2026, None);
+    let feil = v::kjor(&g).expect_err("året føres ikke");
     assert!(feil.contains("2026") && feil.contains("regnskapsfører"), "{feil}");
 }
 
@@ -232,12 +232,12 @@ fn aksjekapital_og_aksjer_foelger_registreringen() {
     assert_eq!((s.aksjekapital_ved("2026-05-11"), s.aksjer_ved("2026-05-11")), (3_000_000, vec![60, 40]));
     assert_eq!((s.aksjekapital_ved("2026-05-12"), s.aksjer_ved("2026-05-12")), (6_000_000, vec![120, 80]));
     assert_eq!((s.aapning_for(2026).aksjekapital, s.aapning_for(2026).overkurs), (3_000_000, 0));
-    let mut g = grunnlag(2027, &med_forhoyelse(), BANK_2027, None);
-    let feil = v::kjor(&mut g).err().expect("2027 kan ikke være det første året");
+    let g = grunnlag(2027, &med_forhoyelse(), BANK_2027, None);
+    let feil = v::kjor(&g).expect_err("2027 kan ikke være det første året");
     assert!(feil.contains("12.05.2026") && feil.contains("første året") && feil.contains("kapitalendringer"), "{feil}");
     // Kontrollen sier det samme om et regnskap uten fjorårstall.
     let md27 = aaret_2026().replace("# Regnskap 2026", "# Regnskap 2027").replace("2026-0", "2027-0");
-    let feil = sjekk(&uten_fjortall(&md27), Some(&s)).err().expect("kontrollen stopper");
+    let feil = sjekk(&uten_fjortall(&md27), Some(&s)).expect_err("kontrollen stopper");
     assert!(feil.contains("første året"), "{feil}");
 }
 
@@ -425,7 +425,7 @@ fn stiftet_og_forhoyet_samme_aar_lages_ikke() {
     let vv = kjor(&mut g, SVAR_2026, INNSKUDD);
     let md = ferdig(&vv);
     let inn = ekorn_core::dokumenter::ConfigInn { formuesverdi_aksjer: Some(0), ..Default::default() };
-    let feil = ekorn_core::dokumenter::config(md, &selskap, &inn).err().expect("lages ikke");
+    let feil = ekorn_core::dokumenter::config(md, &selskap, &inn).expect_err("lages ikke");
     assert!(feil.contains("stiftet") && feil.contains("2026"), "{feil}");
 }
 

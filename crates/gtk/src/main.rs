@@ -94,8 +94,10 @@ pub struct Ui {
     skjerm: Cell<Skjerm>,
     /// Året skjermen gjelder.
     pub aar: Cell<i32>,
-    /// Siste melding per år: (tekst, er det en feil).
-    meldinger: RefCell<HashMap<i32, (String, bool)>>,
+    /// Siste svar per år: (steget i loggen, tekst, er det en feil).
+    meldinger: RefCell<HashMap<i32, (String, String, bool)>>,
+    /// Året med et svar eieren ikke har sett ennå: siden ruller til det når den tegnes.
+    nytt_svar: Cell<Option<i32>>,
     startmelding: RefCell<Option<(String, bool)>>,
     laasmelding: RefCell<Option<(String, bool)>>,
     /// Om fristene som har gått ut, er foldet ut i sidefeltet.
@@ -222,7 +224,8 @@ impl Ui {
             Ok(t) => (t, false),
             Err(t) => (t, true),
         };
-        self.meldinger.borrow_mut().insert(aar, (tekst, feil));
+        self.meldinger.borrow_mut().insert(aar, (hva.to_string(), tekst, feil));
+        self.nytt_svar.set(Some(aar));
         self.oppdater();
     }
 
@@ -427,6 +430,20 @@ impl Ui {
         let ui = self.clone();
         bytt.connect_clicked(move |_| ui.bytt_selskap());
         boks.append(&bytt);
+        if let Some((navn, hjelp, fil)) = felt.rett_selskap {
+            let rett = gtk::Button::builder().label(navn).tooltip_text(hjelp).halign(gtk::Align::Start).css_classes(["flat", "lenke"]).build();
+            let ui = self.clone();
+            rett.connect_clicked(move |_| {
+                let u = ui.clone();
+                gtk::FileLauncher::new(Some(&gio::File::for_path(&fil))).launch(Some(&ui.win), gio::Cancellable::NONE, move |r| {
+                    // Finnes det ingen app for fila, sies det i stedet for at ingenting skjer.
+                    if let Err(e) = r {
+                        u.toast(e.message());
+                    }
+                });
+            });
+            boks.append(&rett);
+        }
     }
 
     fn tegn_oversikt(self: &Rc<Self>) {
@@ -465,9 +482,11 @@ impl Ui {
             side.legg(&melding(tekst, *feil));
         }
         let aar: Vec<kjerne::Aar> = laas::aarsmapper(rot).into_iter().rev().map(|a| kjerne::status(rot, a)).collect();
-        let hode = overskrift(&o.aar_tittel);
-        hode.set_margin_top(deler::luft(12));
-        side.legg(&hode);
+        if !aar.is_empty() || !aar_tilbud.is_empty() {
+            let hode = overskrift(&o.aar_tittel);
+            hode.set_margin_top(deler::luft(12));
+            side.legg(&hode);
+        }
         // Ingen år ennå: én knapp som åpner veiviseren for det første året, ikke bare en setning.
         for rad in &aar_tilbud {
             side.legg(rad);
@@ -546,7 +565,12 @@ impl Ui {
         // Året som én liste: hvert steg på sin rad, med hva som er gjort, hva som er neste
         // og knappen som gjør det. Ett sted å se, i stedet for brikker, en boks og en knapperad.
         let liste = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).build();
-        for r in uts(|u| aarskort::rader(&self.rot, a, u, i_dag())) {
+        let rader = uts(|u| aarskort::rader(&self.rot, a, u, i_dag()));
+        // Svaret på det som nettopp ble gjort, på raden med knappen som ble trykket.
+        let svar = self.meldinger.borrow().get(&aar).cloned();
+        let svarrad = svar.as_ref().and_then(|(hva, ..)| aarskort::meldingsrad(hva, &rader));
+        let svar = svar.map(|(_, tekst, feil)| melding(&tekst, feil));
+        for r in rader {
             let rad = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(10).css_classes(["rad"]).build();
             rad.add_css_class(r.tegn.navn());
             let merke = gtk::Label::builder().label(r.tegn.merke()).valign(gtk::Align::Start).width_chars(2).css_classes(["tegn"]).build();
@@ -584,11 +608,20 @@ impl Ui {
             }
             rad.append(&knapperad);
             liste.append(&rad);
+            if let Some(s) = svar.as_ref().filter(|_| svarrad == Some(r.id)) {
+                liste.append(s);
+            }
         }
         kort.append(&liste);
-        // Svaret på det som nettopp ble gjort, rett under lista.
-        if let Some((tekst, feil)) = self.meldinger.borrow().get(&aar) {
-            kort.append(&melding(tekst, *feil));
+        if let Some(s) = &svar {
+            // Er raden borte, står svaret rett under lista.
+            if svarrad.is_none() {
+                kort.append(s);
+            }
+            if self.nytt_svar.get() == Some(aar) {
+                self.nytt_svar.set(None);
+                self.oversikt.rull_fram_naar_klar(s);
+            }
         }
 
         let knapper = Flyt::ny("knapper", 8);
@@ -614,12 +647,13 @@ impl Ui {
                 });
                 knapper.legg(&velg);
                 let mappe = self.sikremappe.borrow().clone();
-                let sikre_knapp = gtk::Button::builder().label(t("kort.sikre")).css_classes(["pill", "suggested-action"]).sensitive(mappe.is_some()).build();
+                // Knappen kommer når mappa er valgt: en grå knapp uten forklaring er til ingen hjelp.
                 if let Some(m) = mappe {
+                    let sikre_knapp = gtk::Button::builder().label(t("kort.sikre")).css_classes(["pill", "suggested-action"]).build();
                     let ui = self.clone();
                     sikre_knapp.connect_clicked(move |_| ui.meld("sikre", aar, ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| ekorn_core::sikre::sikre(&ui.rot, &o, aar, &m, &i_dag().to_string()))));
+                    knapper.legg(&sikre_knapp);
                 }
-                knapper.legg(&sikre_knapp);
             }
             None => {}
         }
@@ -706,6 +740,10 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
         let rot = rot.clone();
         move || Some(rot.clone())
     });
+    // En melding som får fokus, skal ikke stå med all teksten merket.
+    if let Some(innstillinger) = gtk::Settings::default() {
+        innstillinger.set_gtk_label_select_on_focus(false);
+    }
     let skjerm = gdk::Display::default().expect("en skjerm");
     let provider = gtk::CssProvider::new();
     provider.load_from_string(&format!("{}{}", deler::CSS, bevegelse::CSS));
@@ -774,6 +812,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
         skjerm: Cell::new(Skjerm::Oversikt),
         aar: Cell::new(0),
         meldinger: RefCell::default(),
+        nytt_svar: Cell::new(None),
         startmelding: RefCell::default(),
         laasmelding: RefCell::default(),
         forfalt_aapen: Cell::new(false),
@@ -941,7 +980,8 @@ fn main() -> glib::ExitCode {
         return utseende_fra_terminalen(&argumenter[1..]);
     }
     // Fra menyen startes appen i hjemmemappa: da åpnes selskapet som ble brukt sist.
-    let rot = mapper::startmappe(std::env::var_os("EKORN_MAPPE").map(PathBuf::from), std::env::current_dir().ok());
+    let dokumenter = glib::user_special_dir(glib::UserDirectory::Documents);
+    let rot = mapper::startmappe(std::env::var_os("EKORN_MAPPE").map(PathBuf::from), std::env::current_dir().ok(), dokumenter.as_deref());
     let Some(rot) = rot else {
         eprintln!("{}", tr!("Fant ikke mappa med regnskapet. Start appen i den mappa, eller sett EKORN_MAPPE."));
         return glib::ExitCode::FAILURE;

@@ -155,6 +155,12 @@ def test_nedbetaling_over_laanet_nektes() -> None:
     assert any("tillater ikke" in a and "utestående lån" in a for a in ut["avvik"]), ut["avvik"]
 
 
+def test_minus_i_banken_aarsslutt_nektes() -> None:
+    ut = _kjor([("| Utbytte til aksjonaer | -10 000 | Utbytte vedtatt i året |",
+                 "| Utbytte til aksjonaer | -200 000 | Andre driftskostnader |")])
+    assert any("i minus 31.12" in a for a in ut["avvik"]), ut["avvik"]
+
+
 def test_utbytte_uten_dekning_nektes() -> None:
     """Fri egenkapital i fjorårets balanse er 15 000."""
     ut = _kjor([("| Utbytte til aksjonaer | -10 000 |", "| Utbytte til aksjonaer | -20 000 |")])
@@ -993,6 +999,363 @@ def test_kostnad_uten_fradrag() -> None:
     assert any("Skattekostnad" in a for a in feil) and any("uten fradrag" in a for a in feil), feil
 
 
+SELSKAP_RENTE_AV_SKATT = SELSKAP_UTEN_FRADRAG.replace("annen_egenkapital: 40000", "annen_egenkapital: 35000\n  betalbar_skatt: 5000").replace(
+    "eierandel_prosent: 100", "eierandel_prosent: 10")
+
+
+def _rente_av_skatt(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der skatten for i fjor er betalt med rentetillegg."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.rente-av-skatt.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_RENTE_AV_SKATT, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_rente_av_skatt() -> None:
+    k = t.klassifiser
+    h = k(-5800, "Renter på skatt uten fradrag", "Skatteetaten restskatt 2025", None)
+    assert (h["type"], h["belop"]) == ("rente_av_skatt", 5800), h
+    assert k(-5800, "Rentekostnader", "Debetrenter", None)["type"] == "debetrente"
+    assert "betalbar_skatt: 5000" in SELSKAP_RENTE_AV_SKATT and "eierandel_prosent: 10\n" in SELSKAP_RENTE_AV_SKATT
+    ut = _rente_av_skatt()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Rentene står i resultatet, og bare bankgebyret på 900 kr er trukket fra i skatten.
+    assert (b["rentekostnader"], b["renter_paa_skatt"], b["skattepliktig_inntekt_foer_fradrag"], b["skattekostnad"], b["betalbar_skatt"]) == (
+        5800, 5800, 410000, 90200, 90200), b
+    assert ut["res"]["ub"][8155] == 5800 and ut["res"]["ub"][8150] == 0, ut["res"]["ub"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2026) == [], t.kontroller_saft(sti, 2026)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            konto = sti.read_text(encoding="utf-8").split("<AccountID>8155</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>finanskostnad</GroupingCategory>" in konto and "<GroupingCode>8150</GroupingCode>" in konto, konto
+    # Ført som en vanlig rentekostnad gir rentetillegget fradrag, og da stemmer ikke skatten i regnskapet.
+    rad = "| 2026-10-20 | Skatteetaten restskatt 2025 | -58 | Renter på skatt uten fradrag |"
+    feil = _rente_av_skatt([(rad, rad.replace("Renter på skatt uten fradrag", "Rentekostnader"))])["avvik"]
+    assert any("Skattekostnad" in a for a in feil) and any("Renter på skatt" in a for a in feil), feil
+
+
+def _skatt_til_gode(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der forskuddsskatten var større enn skatten."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.skatt-til-gode.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_RENTE_AV_SKATT, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_skatt_til_gode() -> None:
+    k = t.klassifiser
+    assert k(-300000, "Skatt til gode", "Skatteetaten forskuddsskatt 2. termin", None) == {"type": "skatt_for_mye", "belop": 300000}
+    assert k(300000, "Skatt til gode", "Skatteetaten tilbakebetaling", None) == {"type": "skatt_tilbake", "belop": 300000}
+    h = k(3400, "Renter på tilbakebetalt skatt", "Skatteetaten tilbakebetaling", None)
+    assert (h["type"], h["belop"]) == ("rente_skatt_tilbake", 3400), h
+    assert k(-5800, "Renter på skatt uten fradrag", "Skatteetaten restskatt 2025", None)["type"] == "rente_av_skatt"
+    ut = _skatt_til_gode()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Rentene står i finansinntektene, og bare rentene fra banken på 5 000 kr er skattepliktige.
+    assert (b["andre_finansinntekter"], b["renter_paa_tilbakebetalt_skatt"], b["skattepliktig_inntekt_foer_fradrag"], b["skattekostnad"], b["betalbar_skatt"]) == (
+        503400, 3400, 410000, 90200, 90200), b
+    assert ut["res"]["ub"][8055] == -3400 and ut["res"]["ub"][8050] == -500000 and ut["res"]["ub"][1579] == 0, ut["res"]["ub"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2026) == [], t.kontroller_saft(sti, 2026)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            konto = sti.read_text(encoding="utf-8").split("<AccountID>8055</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>finansinntekt</GroupingCategory>" in konto and "<GroupingCode>8050</GroupingCode>" in konto, konto
+    # Ført som en vanlig renteinntekt er rentene skattepliktige, og da stemmer ikke skatten i regnskapet.
+    rad = "| 2026-10-20 | Skatteetaten tilbakebetaling | 34 | Renter på tilbakebetalt skatt |"
+    feil = _skatt_til_gode([(rad, rad.replace("Renter på tilbakebetalt skatt", "Andre finansinntekter"))])["avvik"]
+    assert any("Skattekostnad" in a for a in feil) and any("Renter på tilbakebetalt skatt" in a for a in feil), feil
+    # Uten tilbakebetalingen står skatten til gode 31.12, og året kan ikke avsluttes.
+    tilbake = "| 2026-10-20 | Skatteetaten tilbakebetaling | 3 000 | Skatt til gode |\n"
+    feil = _skatt_til_gode([(tilbake, "")])["avvik"]
+    assert any("skatt til gode 31.12" in a for a in feil), feil
+
+
+def _skatt_fastsatt(navn: str, endringer: list[tuple[str, str]] = (), start: str = "skatt-fastsatt-") -> dict:
+    """Kjører sporsjekken på et år der fjorårets skatt ble fastsatt annerledes enn avsatt."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / f"regnskap.{start}{navn}.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_RENTE_AV_SKATT, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_skatt_fastsatt() -> None:
+    k = t.klassifiser
+    assert k(-50000, "Skatt fastsatt høyere enn avsatt", "Skatteetaten restskatt", None) == {"type": "skatt_fastsatt_hoyere", "belop": 50000}
+    assert k(50000, "Skatt fastsatt lavere enn avsatt", "Skatteetaten tilbakebetaling", None) == {"type": "skatt_fastsatt_tilbake", "belop": 50000}
+    # Fastsatt 500 kr høyere, og betalt: skattekostnaden er årets skatt og de 500.
+    ut = _skatt_fastsatt("hoyere")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"], b["skattepliktig_inntekt_foer_fradrag"]) == (50000, 140200, 90200, 410000), b
+    assert ut["res"]["ub"][8300] == 140200 and ut["res"]["ub"][2500] == -90200, ut["res"]["ub"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2026) == [], t.kontroller_saft(sti, 2026)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+    # Fastsatt 1 000 kr lavere: resten går ut av balansen uten en linje i banken.
+    ut = _skatt_fastsatt("lavere")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (-100000, -9800, 90200), b
+    # Fastsatt 1 000 kr lavere: 500 kommer tilbake med renter, og 500 går ut av balansen.
+    # Skatteoppgjøret kom tidlig, og en termin ble betalt etterpå: resten går ut av balansen
+    # samme dag som pengene kom tilbake, så den senere betalingen er betalt for mye.
+    ut = _skatt_fastsatt("tidlig")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (-300000, -209800, 90200), b
+    ut = _skatt_fastsatt("tilbake")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"], b["renter_paa_tilbakebetalt_skatt"]) == (-100000, -9800, 90200, 1000), b
+    # Fastsatt 500 kr høyere mens selskapet hadde 1 000 kr til gode: bare 500 kommer tilbake.
+    ut = _skatt_fastsatt("mindre-tilbake")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (50000, 140200, 90200), b
+    assert ut["res"]["ub"][1579] == 0 and ut["res"]["ub"][8300] == 140200, ut["res"]["ub"]
+    # Fastsatt 1 500 kr høyere mens selskapet hadde 1 000 kr til gode: 500 kr betales.
+    ut = _skatt_fastsatt("restskatt-til-gode")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (150000, 240200, 90200), b
+    # Avsatt 5 000 kr, fastsatt til 63 kr: 4 937 er for mye avsatt, og de 63 kreves ikke inn.
+    ut = _skatt_fastsatt("under-100")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skatt_ikke_krevd"], b["skattekostnad"], b["betalbar_skatt"]) == (-493700, 6300, -409800, 90200), b
+    # Er det 100 kr igjen å betale, kreves det inn.
+    feil = _skatt_fastsatt("under-100", [("| -4 937 |", "| -4 900 |"), ("| -63 |", "| -100 |")])["avvik"]
+    assert any("igjen å betale, er under 100 kr" in a for a in feil), feil
+    # 4 950 av 5 000 kr er betalt: de siste 50 kreves ikke inn.
+    ut = _skatt_fastsatt("under-100", start="restskatt-")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skatt_ikke_krevd"], b["skattekostnad"], b["betalbar_skatt"]) == (0, 5000, 85200, 90200), b
+    # 50 kr til gode kommer ikke tilbake, og er skattekostnad.
+    ut = _skatt_fastsatt("under-100", start="skatt-til-gode-")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (5000, 95200, 90200), b
+    assert ut["res"]["ub"][1579] == 0, ut["res"]["ub"]
+    # Uten raden står de 500 fortsatt til gode 31.12, og året kan ikke avsluttes.
+    rad = "| For lite (+) / for mye (−) avsatt skatt for 2025 (skatteoppgjøret) | 500 |\n"
+    feil = _skatt_fastsatt("mindre-tilbake", [(rad, "")])["avvik"]
+    assert any("skatt til gode 31.12" in a for a in feil), feil
+    # Uten raden under «Skattemessig» er de 500 som kom tilbake alt, og skatten står igjen i balansen.
+    rad = "| For lite (+) / for mye (−) avsatt skatt for 2025 (skatteoppgjøret) | -1 000 |\n"
+    feil = _skatt_fastsatt("tilbake", [(rad, "")])["avvik"]
+    assert any("Betalbar skatt" in a for a in feil), feil
+    # Ført som betaling av skatt selskapet ikke skylder, nektes linjen.
+    rad = "| 2026-09-20 | Skatteetaten restskatt | -500 | Skatt fastsatt høyere enn avsatt |"
+    feil = _skatt_fastsatt("hoyere", [(rad, rad.replace("Skatt fastsatt høyere enn avsatt", "Betalbar skatt"))])["avvik"]
+    assert any("betalbar skatt" in a.lower() for a in feil), feil
+    # En skatt fastsatt til 0 fører ikke modellen: da kan selskapet ha et underskudd den ikke kjenner.
+    rad = "| For lite (+) / for mye (−) avsatt skatt for 2025 (skatteoppgjøret) | -1 000 |"
+    feil = _skatt_fastsatt("tilbake", [(rad, rad.replace("-1 000", "-5 000"))])["avvik"]
+    assert any("over 0" in a for a in feil), feil
+
+
+SELSKAP_MOTREGNING = """
+selskap:
+  navn: "Eksempel Holding AS"
+  org_nummer: "123456789"
+  stiftelsesaar: 2022
+  aksjekapital: 30000
+aksjonaerer:
+  - navn: "Kari Nordmann"
+    antall_aksjer: 1000
+aapningsbalanse:
+  bankinnskudd: 20000
+  annen_egenkapital: 490000
+  andre_langsiktige_laan: 1000000
+eierposter:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+    eierandel_prosent: 25
+    kostpris: 1000000
+  - selskap: "Bakke Invest AS"
+    org_nummer: "912345678"
+    eierandel_prosent: 10
+    kostpris: 500000
+laangivere:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+"""
+
+
+def _motregning(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der utbytte til gode er gjort opp mot lånet fra selskap."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.motregning.2025.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_MOTREGNING, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_motregning_mot_laan_fra_selskap() -> None:
+    ut = _motregning()
+    assert ut["avvik"] == [], ut["avvik"]
+    typer = [h["type"] for h in ut["spor"]]
+    # Utbyttet blir til gode før det gjøres opp mot lånet.
+    assert typer.index("utbytte_til_gode") < typer.index("fordring_motregnet"), typer
+    b = ut["res"]["beregnet"]
+    # Utbyttet er inntekt, ingenting står til gode, og lånet er gått ned uten at banken er rørt.
+    assert (b["utbytte_fra_datterselskap"], b["kortsiktige_fordringer"], b["andre_langsiktige_laan"], b["bankinnskudd"]) == (
+        20000000, 0, 82500000, 1970000), b
+    assert ut["res"]["ub"][2290] == -82500000 and ut["res"]["ub"].get(1570, 0) == 0, ut["res"]["ub"]
+    # Uten motregningen stemmer verken lånet eller det som står til gode.
+    rad = "| Motregnet mot utbytte til gode | -200 000 |"
+    feil = _motregning([(rad + "\n", "")])["avvik"]
+    assert any("lån" in a.lower() for a in feil), feil
+    # Mer enn det selskapet har til gode kan ikke gjøres opp.
+    feil = _motregning([(rad, rad.replace("-200 000", "-200 001"))])["avvik"]
+    assert any("Motregningen er større" in a for a in feil), feil
+
+
+SELSKAP_KORTSIKTIG = """
+selskap:
+  navn: "Eksempel Holding AS"
+  org_nummer: "123456789"
+  stiftelsesaar: 2022
+  aksjekapital: 30000
+aksjonaerer:
+  - navn: "Kari Nordmann"
+    antall_aksjer: 1000
+aapningsbalanse:
+  bankinnskudd: 20000
+  annen_egenkapital: -10000
+  andre_langsiktige_laan: 1000000
+eierposter:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+    eierandel_prosent: 10
+    kostpris: 1000000
+laangivere:
+  - selskap: "Långiver Eiendom AS"
+    org_nummer: "911111128"
+"""
+
+
+def _kortsiktig(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der lånet fra selskap ble kortsiktig: årets tall står på
+    raden under kortsiktig gjeld, og fjorårets på raden under langsiktig."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.selskapslaan-kortsiktig.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_KORTSIKTIG, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_laan_fra_selskap_som_er_blitt_kortsiktig() -> None:
+    ut = _kortsiktig()
+    assert ut["avvik"] == [], ut["avvik"]
+    # Lånet er ett felt, hvilken rad det enn står på: 1 025 000 inn i året og 1 050 000 ut.
+    assert ut["res"]["beregnet"]["andre_langsiktige_laan"] == 105000000, ut["res"]["beregnet"]
+    assert ut["res"]["ib"][2290] == -102500000 and ut["res"]["ub"][2290] == -105000000, ut["res"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2026) == [], t.kontroller_saft(sti, 2026)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            konto = sti.read_text(encoding="utf-8").split("<AccountID>2290</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>kortsiktigGjeld</GroupingCategory>" in konto and "<GroupingCode>2990</GroupingCode>" in konto, konto
+    # Et tall som ikke stemmer på raden under kortsiktig gjeld, fanges.
+    rad = "| Lån fra selskap (kortsiktig) | 1 050 000 | 0 |"
+    feil = _kortsiktig([(rad, rad.replace("1 050 000", "1 050 001"))])["avvik"]
+    assert any("lån" in a.lower() for a in feil), feil
+    # Og fjorårets tall på raden under langsiktig gjeld er åpningsbalansen.
+    rad = "| Andre langsiktige lån | 0 | 1 025 000 |"
+    feil = _kortsiktig([(rad, rad.replace("1 025 000", "1 020 000"))])["avvik"]
+    assert feil, "en åpningsbalanse som ikke stemmer, skal fanges"
+
+
+SELSKAP_KONSERN = SELSKAP_KORTSIKTIG.replace(
+    'selskap: "Fjordheim Teknologi AS"\n    org_nummer: "987654321"\n    eierandel_prosent: 10',
+    'selskap: "Datter Drift AS"\n    org_nummer: "911111128"\n    eierandel_prosent: 100',
+).replace('selskap: "Långiver Eiendom AS"', 'selskap: "Datter Drift AS"')
+
+
+def _konsernlaan(endringer: list[tuple[str, str]] = (), fixtur: str = "regnskap.konsernlaan.2025.md") -> dict:
+    """Kjører sporsjekken på året med lån fra et datterselskap: rentene står på linjen for
+    rentekostnad til foretak i samme konsern."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / fixtur).read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_KONSERN, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_renter_til_selskap_i_samme_konsern() -> None:
+    assert "Datter Drift AS" in SELSKAP_KONSERN and "Fjordheim" not in SELSKAP_KONSERN
+    ut = _konsernlaan()
+    assert ut["avvik"] == [], ut["avvik"]
+    # 5 000 kr betalt fra kontoen og 25 000 kr lagt til lånet: alt på konto 8130.
+    assert ut["res"]["beregnet"]["rentekostnad_til_foretak_i_samme_konsern"] == 3000000, ut["res"]["beregnet"]
+    assert ut["res"]["beregnet"]["rentekostnader"] == 0, ut["res"]["beregnet"]
+    assert ut["res"]["ub"][8130] == 3000000 and ut["res"]["ub"][8150] == 0, ut["res"]["ub"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2025) == [], t.kontroller_saft(sti, 2025)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            xml = sti.read_text(encoding="utf-8")
+            gjeld = xml.split("<AccountID>2290</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>langsiktigGjeld</GroupingCategory>" in gjeld and "<GroupingCode>2260</GroupingCode>" in gjeld, gjeld
+            rente = xml.split("<AccountID>8130</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>finanskostnad</GroupingCategory>" in rente and "<GroupingCode>8130</GroupingCode>" in rente, rente
+    # Rentene flyttet til linjen for andre rentekostnader, mens loggen og overskriften
+    # sier konsern, fanges.
+    feil = _konsernlaan([("| Rentekostnad til foretak i samme konsern | 30 000 | 0 |", "| Rentekostnad til foretak i samme konsern | 0 | 0 |"),
+                         ("| Rentekostnader | 0 | 0 |", "| Rentekostnader | 30 000 | 0 |")])["avvik"]
+    assert any("rentekostnad" in a.lower() for a in feil), feil
+
+
+def test_rentebegrensning_er_ikke_bokfoering() -> None:
+    """«Rentebegrensning» i regnskap.md er opplysninger til skattemeldingen. Tabellen over
+    netto rentekostnader i konsernet har beløp, men de er ikke transaksjoner: sporsjekken gir
+    de samme tallene som uten den."""
+    fixtur = "regnskap.rentebegrensning-selv.2025.md"
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / fixtur).read_text(encoding="utf-8")
+    assert "## Rentebegrensning" in tekst and "| Datter Drift AS | 911111128 | -30 000 |" in tekst
+    ut = _konsernlaan(fixtur=fixtur)
+    assert ut["avvik"] == [], ut["avvik"]
+    assert ut["res"]["beregnet"] == _konsernlaan()["res"]["beregnet"], ut["res"]["beregnet"]
+
+
 def _overkurs(selskap: str = SELSKAP_OVERKURS, endringer: list[tuple[str, str]] = ()) -> dict:
     """Kjører sporsjekken på året der overkurs er betalt tilbake, mot selskap.yaml."""
     tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.overkurs.2026.md").read_text(encoding="utf-8")
@@ -1215,31 +1578,8 @@ def main() -> int:
                 test_megler_leses,
                 test_utbytte_til_gode_leses, test_utlaan_leses, test_salgssum_til_gode_leses,
                 test_nedskrivning_av_aksjer_leses, test_salg_av_nedskrevne_aksjer_leses]
-    med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
-               test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
-               test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
-               test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges,
-               test_spesifikasjoner, test_saft_innhold_henger_sammen,
-               test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
-               test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap,
-               test_utbytte_vedtatt_og_ikke_betalt,
-               test_selskapslaan_gaar_gjennom_tlc, test_banklaan_gaar_gjennom_tlc,
-               test_skattefordel_gaar_gjennom_tlc,
-               test_megler_gaar_gjennom_tlc,
-               test_kildeskatt_er_skattekostnad_uten_fradrag,
-               test_kildeskatt_som_ikke_stemmer_fanges,
-               test_utbytte_til_gode_er_inntekt_i_vedtaksaaret,
-               test_utbytte_til_gode_som_ikke_stemmer_fanges,
-               test_utlaan_er_en_fordring_og_rentene_er_inntekt,
-               test_utlaan_som_ikke_stemmer_fanges,
-               test_salgssum_til_gode_gir_gevinsten_i_salgsaaret,
-               test_salgssum_som_ikke_stemmer_fanges,
-               test_nedskrivning_av_aksjer_er_kostnad_uten_fradrag,
-               test_nedskrivning_som_ikke_stemmer_fanges,
-               test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
-               test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse,
-               test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent,
-               test_kostnad_uten_fradrag]
+    # Alle de andre: en ny test kan ikke glemmes i en liste.
+    med_tlc = [f for navn, f in globals().items() if navn.startswith("test_") and f not in uten_tlc]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

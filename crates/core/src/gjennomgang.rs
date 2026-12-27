@@ -96,6 +96,8 @@ fn bygg_her(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     let sjekk = kjerne::sjekk_aar(rot, aar, &md, selskap.as_ref())?;
     let mut funn: Vec<String> = sjekk.avvik.clone();
     funn.extend(eierandelfunn(&sjekk, selskap.as_ref()));
+    funn.extend(konsernfunn(&sjekk, selskap.as_ref()));
+    funn.extend(rentebegrensningsfunn(&sjekk, selskap.as_ref()));
     let laast = laas::er_laast(rot, aar);
     let mut ut = format!("# Gjennomgang {aar}, {}\n\nLaget {i_dag} av Ekorn {}. Org.nr. {}.{}\n\n", sjekk.navn, env!("CARGO_PKG_VERSION"), selskap.as_ref().map(|s| s.org_nummer.as_str()).unwrap_or("ukjent"), if laast { format!(" {aar} er låst: året er sendt inn, og filene kan ikke endres.") } else { String::new() });
 
@@ -167,8 +169,9 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Tap ved realisasjon av aksjer", "tap_ved_realisasjon_av_aksjer"),
             ]
             .into_iter()
-            // Aksjer som er skrevet ned eller ført tilbake, når det finnes noen.
-            .chain([("Reversering av nedskrivning av finansielle eiendeler", "reversering_av_nedskrivning"), ("Nedskrivning av finansielle eiendeler", "nedskrivning_av_finansielle_eiendeler")].into_iter().filter(|(_, k)| tall(k) != 0))
+            // Aksjer som er skrevet ned eller ført tilbake, og renter til et selskap i samme
+            // konsern, når det finnes noen.
+            .chain([("Reversering av nedskrivning av finansielle eiendeler", "reversering_av_nedskrivning"), ("Nedskrivning av finansielle eiendeler", "nedskrivning_av_finansielle_eiendeler"), ("Rentekostnad til foretak i samme konsern", spor::KONSERNRENTE)].into_iter().filter(|(_, k)| tall(k) != 0))
             .chain([
                 ("Skattekostnad", "skattekostnad"),
                 ("Årsresultat", "aarsresultat"),
@@ -184,8 +187,9 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Aksjekapital", "aksjekapital"),
                 ("Overkursfond", "overkursfond"),
                 ("Annen egenkapital", "annen_egenkapital"),
-                ("Lån fra aksjonær", "laan_fra_aksjonaer"),
-                ("Andre langsiktige lån", "andre_langsiktige_laan"),
+                // Lånene heter det de heter i balansen, etter om de er langsiktige eller kortsiktige.
+                (if sjekk.laan_kortsiktig { crate::regnskap::LAAN_KORTSIKTIG_RAD } else { "Lån fra aksjonær" }, "laan_fra_aksjonaer"),
+                (if sjekk.selskapslaan_kortsiktig { crate::regnskap::SELSKAPSLAAN_KORTSIKTIG_RAD } else { "Andre langsiktige lån" }, "andre_langsiktige_laan"),
             ])
             // Lånet i banken og de påløpte rentene, når det finnes noe.
             .chain([("Gjeld til kredittinstitusjoner", "gjeld_til_kredittinstitusjoner"), ("Påløpte renter", "paaloepte_renter")].into_iter().filter(|(_, k)| tall(k) != 0))
@@ -204,22 +208,28 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Fremførbart underskudd 01.01", a.fremfoert),
                 ("Mottatt utbytte", kroner("utbytte_fra_datterselskap") + kroner("utbytte_fra_andre_aksjer")),
                 ("Skattepliktig del av utbyttet (3 %, 0 ved eierandel over 90 %)", tall("skattepliktig_utbytte")),
-                ("Renteinntekter (fullt skattepliktige)", kroner("andre_finansinntekter") + kroner("renteinntekt_fra_foretak_i_samme_konsern")),
-                ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") - kroner("kostnader_uten_fradrag") + kroner("rentekostnader")),
+                ("Renteinntekter (fullt skattepliktige)", kroner("andre_finansinntekter") - kroner("renter_paa_tilbakebetalt_skatt") + kroner("renteinntekt_fra_foretak_i_samme_konsern")),
+                ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") - kroner("kostnader_uten_fradrag") + kroner("rentekostnader") - kroner("renter_paa_skatt") + kroner(spor::KONSERNRENTE)),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
-                ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd") - tall("kildeskatt") - tall("endring_utsatt_skatt")),
+                ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd") - tall("skatt_fastsatt_endring") - tall("kildeskatt") - tall("endring_utsatt_skatt")),
             ]
             .into_iter()
             // Driftskostnader som ikke gir fradrag, står i resultatet og er ikke med i fradraget over.
             .chain((tall("kostnader_uten_fradrag") != 0).then(|| ("Driftskostnader uten fradrag (tvangsmulkt, gebyr, gave), holdt utenfor", tall("kostnader_uten_fradrag"))))
+            // Renter på skatt står i rentekostnadene og er heller ikke med i fradraget.
+            .chain((tall("renter_paa_skatt") != 0).then(|| ("Renter på skatt uten fradrag (rentetillegg), holdt utenfor", tall("renter_paa_skatt"))))
+            // Renter på tilbakebetalt skatt står i finansinntektene og er ikke med i renteinntektene over.
+            .chain((tall("renter_paa_tilbakebetalt_skatt") != 0).then(|| ("Renter på tilbakebetalt skatt, skattefrie (skatteloven § 5-60), holdt utenfor", tall("renter_paa_tilbakebetalt_skatt"))))
             // Fjorårets skatt under 100 kr som ikke kreves inn, går ut mot skattekostnaden.
             .chain((tall("skatt_ikke_krevd") != 0).then(|| ("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd"))))
+            // Fjorårets skatt fastsatt annerledes enn avsatt er skattekostnad i år.
+            .chain((tall("skatt_fastsatt_endring") != 0).then(|| ("Skatt for fjoråret mer (+) eller mindre (−) enn avsatt, lagt til", tall("skatt_fastsatt_endring"))))
             // Kildeskatt trukket i utlandet på utbytte kommer i tillegg til den norske skatten.
             .chain((tall("kildeskatt") != 0).then(|| ("Kildeskatt trukket i utlandet på utbytte, uten fradrag i norsk skatt (skatteloven § 16-20), lagt til", tall("kildeskatt"))))
             // Endringen i utsatt skattefordel er skattekostnad uten å være skatt for året.
             .chain((tall("endring_utsatt_skatt") != 0).then(|| ("Endring i utsatt skattefordel (nedgang +, økning −), lagt til", tall("endring_utsatt_skatt"))))
-            .chain((tall("skatt_ikke_krevd") != 0 || tall("kildeskatt") != 0 || tall("endring_utsatt_skatt") != 0).then(|| ("Skattekostnad i resultatregnskapet", tall("skattekostnad"))))
+            .chain((tall("skatt_ikke_krevd") != 0 || tall("skatt_fastsatt_endring") != 0 || tall("kildeskatt") != 0 || tall("endring_utsatt_skatt") != 0).then(|| ("Skattekostnad i resultatregnskapet", tall("skattekostnad"))))
             .chain((tall("utsatt_skattefordel") != 0).then(|| ("Utsatt skattefordel 31.12 (høyst 22 % av underskuddet til fremføring)", tall("utsatt_skattefordel"))))
             .chain([
                 ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
@@ -263,6 +273,35 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     ut += &logg::vis_for_gjennomgang(rot, aar, 30);
     ut += "```\n";
     Ok(Gjennomgang { tekst: ut, funn })
+}
+
+/// Lånet fra et annet selskap er ført som gjeld til foretak i samme konsern, eller ikke. Sier
+/// selskap.yaml noe annet om långiveren, er det et funn: rentene står da på feil linje i
+/// resultatet (regnskapsloven § 6-1), og gjelden har feil kode hos Skatteetaten.
+pub fn konsernfunn(sjekk: &spor::Sjekk, selskap: Option<&spor::Selskap>) -> Vec<String> {
+    use crate::modell::Hendelse::{LaanFraSelskap, NedbetalingSelskapslaan, RenterLagtTilLaan, RenterSelskapslaan};
+    let Some(Ok(etter_yaml)) = selskap.map(|s| s.laan_fra_konsern(sjekk.aar)) else { return Vec::new() };
+    let har_laan = sjekk.aapning.andre_laan != 0 || sjekk.spor.iter().any(|p| matches!(p.hendelse, LaanFraSelskap { .. } | NedbetalingSelskapslaan { .. } | RenterSelskapslaan { .. } | RenterLagtTilLaan { .. }));
+    let foert = sjekk.selskapslaan_konsern || sjekk.spor.iter().any(|p| matches!(p.hendelse, RenterSelskapslaan { konsern: true, .. } | RenterLagtTilLaan { konsern: true, .. }));
+    match (har_laan, foert, etter_yaml) {
+        (true, true, false) => vec![tr!("Lånet fra selskap er ført som gjeld til foretak i samme konsern, men etter selskap.yaml er långiveren ikke i samme konsern som selskapet. Rentene skal da stå som andre rentekostnader.")],
+        (true, false, true) => vec![tr!("Etter selskap.yaml er långiveren i samme konsern som selskapet, men lånet er ført som gjeld til andre. Rentene skal da stå på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1).")],
+        _ => Vec::new(),
+    }
+}
+
+/// Et selskap i konsern skal gi opplysninger om rentene i konsernet i skattemeldingen
+/// (skatteloven § 6-41). De kommer fra «Rentebegrensning» i regnskapet: mangler den, er det et
+/// funn.
+pub fn rentebegrensningsfunn(sjekk: &spor::Sjekk, selskap: Option<&spor::Selskap>) -> Vec<String> {
+    let Some(Ok(true)) = selskap.map(|s| s.i_konsern_ved_inngangen(sjekk.aar)) else { return Vec::new() };
+    if sjekk.renteoversikt.is_some() {
+        return Vec::new();
+    }
+    vec![tr!(
+        "Selskapet var i konsern ved inngangen til {aar}, og regnskapet mangler «Rentebegrensning». Skattemeldingen skal ha opplysninger om rentene i konsernet (skatteloven § 6-41), og får dem ikke slik regnskapet står. Er året ikke sendt inn, før det på nytt med veiviseren: den spør hvem som gir oversikten.",
+        aar = sjekk.aar
+    )]
 }
 
 /// Et mottatt utbytte er ført med en eierandel, som avgjør linja i resultatet og skatten.

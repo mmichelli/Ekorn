@@ -94,10 +94,14 @@ aapningsbalanse:
 
 # Selskap som har lånt selskapet penger (valgfri). Ekorn kjenner igjen banklinjer til og
 # fra dem på navnet, og spør ved årets slutt hvor mye renter som er lagt til lånet.
-# Låneavtalen og oppgaven fra långiveren over renter og saldo er bilag.
+# Låneavtalen og oppgaven fra långiveren over renter og saldo er bilag. Er långiveren også en
+# eierpost under, skriv navnet likt: et datterselskap er i samme konsern som selskapet, og
+# da står rentene som rentekostnad til foretak i samme konsern. Er långiveren i samme konsern
+# uten at selskapet eier den (et søsterselskap eller et morselskap), skriv samme_konsern: true.
 laangivere: []
 #   - selskap: "Långiver AS"
 #     org_nummer: "987654321"
+#     samme_konsern: true            # Valgfri. Utelat den når eierposten avgjør
 
 # Selskap som selskapet har lånt penger til (valgfri). Ekorn kjenner igjen banklinjer til og
 # fra dem på navnet, og spør ved årets slutt hvor mye renter som er lagt til lånet og hva
@@ -107,6 +111,21 @@ laangivere: []
 laantakere: []
 #   - selskap: "Låntaker AS"
 #     org_nummer: "912345678"
+
+# Andre norske selskaper i samme konsern som selskapet, som ikke står andre steder i fila
+# (valgfri): søsterselskaper, og selskaper som datterselskapene eier. Datterselskapene står
+# under eierposter, og et morselskap står under aksjonaerer med org_nummer. Et selskap i
+# konsern skal gi opplysninger om rentene i den norske delen av konsernet i skattemeldingen
+# (skatteloven § 6-41), og veiviseren spør om dem ved årets slutt.
+# konsern:
+#   - selskap: "Søster Eiendom AS"
+#     org_nummer: "912345678"
+#
+# Det øverste morselskapet i konsernet, når det er et annet enn aksjonæren som eier over
+# halvparten av aksjene (valgfri). Skattemeldingen oppgir det øverste morselskapet.
+# konsernspiss:
+#   selskap: "Topp Holding AS"
+#   org_nummer: "912345678"
 
 # Eierposter i andre selskap, ført til kostpris (finansielle anleggsmidler).
 # Endres bare når du kjøper eller selger. En post som er solgt, blir stående med solgt_aar.
@@ -133,6 +152,8 @@ eierposter:
     # datterselskap: true            # Valgfri. Overstyrer eierandelen når stemmeandelen
                                      # avviker fra den, eller kontrollen følger av avtale
                                      # (f.eks. rett til å velge flertallet av styret)
+    # utenlandsk: true               # Valgfri. Selskapet er utenlandsk: et utenlandsk
+                                     # datterselskap hører ikke til den norske delen av konsernet
 
 # Regnskapsfører (valgfri). Har en autorisert regnskapsfører laget eller hjulpet med
 # årsregnskapet, skal det stå i årsregnskapet til Regnskapsregisteret. Se docs/regnskapsforer.md.

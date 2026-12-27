@@ -12,6 +12,7 @@ use chrono::NaiveDate;
 use crate::lager::{self, Farge, Hemmelig, Oppsett, Plass, Slag, Steg};
 use crate::{logg, mottakere, sikre, tr};
 
+use super::steg::Bekreft;
 use super::tekst::{kort_sti, uten_kommandoer, uten_kommandoer_linjer};
 
 /// Landene i lista, Norge først. Ekorn foreslår bare Norge.
@@ -60,6 +61,19 @@ pub fn proev(rot: &Path, oppsett: &Oppsett, navn: &str, i_dag: &str) -> Result<S
 /// (`sett` er avtrykket fra da de ble vist).
 pub fn godkjenn_mottakere(rot: &Path, oppsett: &Oppsett, sett: &str) -> Result<String, String> {
     foer(rot, mottakere::godkjenn(rot, oppsett, sett).map(|l| std::iter::once(tr!("Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:")).chain(l).collect()))
+}
+
+/// Før lista over hvem som kan lese kopiene godkjennes: hver nøkkel, og at eieren kjenner dem.
+pub fn mottakerbekreftelse(rot: &Path, oppsett: &Oppsett) -> Bekreft {
+    let avtrykk = mottakere::avtrykk(rot);
+    let nokler = mottakere::beskriv(rot, oppsett).join("; ");
+    let b = Bekreft::ny(tr!("Godkjenne hvem som kan lese kopiene?"), tr!("Nye kopier av regnskapet kan leses med disse nøklene: {nokler}. Godkjenn bare hvis du kjenner hver av dem.", nokler), tr!("godkjenn"), tr!("Godkjenn lista"));
+    Bekreft { avtrykk, ..b }
+}
+
+/// Før et sted tas ut av lista. Innloggingen til stedet går med, så det kan ikke angres med ett trykk.
+pub fn fjernbekreftelse(navn: &str) -> Bekreft {
+    Bekreft::ny(tr!("Fjerne {navn} fra lista?", navn), tr!("Ekorn legger ingen flere kopier der. Kopiene som alt ligger der, slettes ikke. Vil du bruke stedet igjen, må du legge det til på nytt."), tr!("fjern"), tr!("Fjern stedet"))
 }
 
 /// Lager den krypterte kopien av et låst år på hvert sted.

@@ -15,7 +15,8 @@ on:
       - "scripts/tla_sjekk.py"
       - "scripts/rust_mot_tla.sh"
       - "crates/core/**"
-      - "scripts/frister.py"
+      - "scripts/lager_tla.sh"
+      - "scripts/innsending_tla.sh"
       - "tests/test_tla_sjekk.py"
       - "tests/fixtures/regnskap/**"
       - "tests/fixtures/saf-t/**"
@@ -28,7 +29,8 @@ on:
       - "scripts/tla_sjekk.py"
       - "scripts/rust_mot_tla.sh"
       - "crates/core/**"
-      - "scripts/frister.py"
+      - "scripts/lager_tla.sh"
+      - "scripts/innsending_tla.sh"
       - "tests/test_tla_sjekk.py"
       - "tests/fixtures/regnskap/**"
       - "tests/fixtures/saf-t/**"
@@ -38,17 +40,42 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: tla-${{ github.event_name }}-${{ github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   TLA_VERSJON: "v1.7.4"
   TLA_SHA256: "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 
 jobs:
-  # Den største sjekken går for seg selv, ved siden av de andre: den tar over en time, og
-  # sammen med resten ble det for lenge for én jobb.
-  hovedmodell:
-    name: Modellsjekk av hovedmodellen
+  # Hvert oppsett går for seg selv, ved siden av de andre. Det største tar over en time.
+  # `crates/core/tests/tla_lister.rs` passer på at alle oppsettene i tla/ står her.
+  modell:
+    name: Modellsjekk av ${{ matrix.hva }} (${{ matrix.oppsett }})
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { oppsett: MC, hva: alle de vanlige hendelsene }
+          - { oppsett: MCSelskapslaan, hva: lån fra selskap }
+          - { oppsett: MCUtbytte, hva: utbytte til eierne }
+          - { oppsett: MCMarked, hva: børsnoterte aksjer hos megler }
+          - { oppsett: MCFordring, hva: utbytte selskapet har til gode }
+          - { oppsett: MCUtlaan, hva: lån selskapet har gitt }
+          - { oppsett: MCSalgssum, hva: salgssum selskapet har til gode }
+          - { oppsett: MCNedskrivning, hva: nedskrivning av aksjer i andre selskaper }
+          - { oppsett: MCKapital, hva: kapitalforhøyelse med nye aksjer }
+          - { oppsett: MCOverkurs, hva: innbetalt overkurs som betales tilbake }
+          - { oppsett: MCBanklaan, hva: lån i banken }
+          - { oppsett: MCSkattefordel, hva: utsatt skattefordel }
+          - { oppsett: MCUtenFradrag, hva: kostnader uten fradrag }
+          - { oppsett: MCMotregning, hva: motregning mot lån fra selskap }
+          - { oppsett: MCRenteAvSkatt, hva: renter på skatt }
+          - { oppsett: MCSkattTilGode, hva: skatt til gode }
+          - { oppsett: MCSkattFastsatt, hva: skatt fastsatt til et annet beløp }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -62,14 +89,14 @@ jobs:
           curl --proto =https --tlsv1.2 -fsSL -o tla/tla2tools.jar \
             "https://github.com/tlaplus/tlaplus/releases/download/${TLA_VERSJON}/tla2tools.jar"
           echo "${TLA_SHA256}  tla/tla2tools.jar" | sha256sum -c -
-      - name: Modellsjekk (alle forløp innenfor grensene i MC.cfg)
+      - name: Alle forløp innenfor grensene i oppsettet
         working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MC.cfg MC.tla
+        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config ${{ matrix.oppsett }}.cfg MC.tla
 
-  tla:
-    name: Modellsjekk og sporsjekk
+  spor:
+    name: Sporsjekk, innsending, oppbevaring og Rust mot TLA+
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -86,47 +113,11 @@ jobs:
           curl --proto =https --tlsv1.2 -fsSL -o tla/tla2tools.jar \
             "https://github.com/tlaplus/tlaplus/releases/download/${TLA_VERSJON}/tla2tools.jar"
           echo "${TLA_SHA256}  tla/tla2tools.jar" | sha256sum -c -
-      - name: Modellsjekk av lån fra selskap (MCSelskapslaan.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSelskapslaan.cfg MC.tla
-      - name: Modellsjekk av utbytte til eierne (MCUtbytte.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCUtbytte.cfg MC.tla
-      - name: Modellsjekk av børsnoterte aksjer hos megler (MCMarked.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCMarked.cfg MC.tla
-      - name: Modellsjekk av utbytte selskapet har til gode (MCFordring.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCFordring.cfg MC.tla
-      - name: Modellsjekk av lån selskapet har gitt (MCUtlaan.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCUtlaan.cfg MC.tla
-      - name: Modellsjekk av salgssum selskapet har til gode (MCSalgssum.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSalgssum.cfg MC.tla
-      - name: Modellsjekk av nedskrivning av aksjer i andre selskaper (MCNedskrivning.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCNedskrivning.cfg MC.tla
-      - name: Modellsjekk av kapitalforhøyelse med nye aksjer (MCKapital.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCKapital.cfg MC.tla
-      - name: Modellsjekk av innbetalt overkurs som betales tilbake (MCOverkurs.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCOverkurs.cfg MC.tla
-      - name: Modellsjekk av lån i banken (MCBanklaan.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCBanklaan.cfg MC.tla
-      - name: Modellsjekk av utsatt skattefordel (MCSkattefordel.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSkattefordel.cfg MC.tla
-      - name: Modellsjekk av kostnader uten fradrag (MCUtenFradrag.cfg)
-        working-directory: tla
-        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCUtenFradrag.cfg MC.tla
       - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar
         run: scripts/lager_tla.sh
-      - name: Innsendingen (tla/Innsending.tla, og ti vakter fjernet med vilje)
+      - name: Innsendingen (tla/Innsending.tla, og 13 vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar
         run: scripts/innsending_tla.sh

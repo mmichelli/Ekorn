@@ -331,12 +331,13 @@ fn skatt_under_100_kr_som_ikke_kreves_inn_gaar_ut_mot_skattekostnaden() {
 #[test]
 fn skatt_som_ikke_er_betalt_og_er_100_kr_eller_mer_stopper_aaret() {
     let selskap = SELSKAP.replace("bankinnskudd: 45000", "bankinnskudd: 45150").replace("betalbar_skatt: 0 ", "betalbar_skatt: 150 ");
-    let (vv, g) = kjor(grunnlag(2025, &selskap, BANK, None), &EKSEMPEL[..3]);
+    let (vv, g) = kjor(grunnlag(2025, &selskap, BANK, None), &[EKSEMPEL[0], ("fjor", "tall", &[("andre_driftskostnader", "100"), ("skattekostnad", "150")]), EKSEMPEL[2]]);
     let s = vv.neste.clone().unwrap();
     assert_eq!(s.id, "skatteoppgjoer");
-    // Under 100 kr er ikke et svar her: Skatteetaten krever inn 150 kr.
+    // At de 150 kr ikke kreves inn, er ikke et svar her. Ble skatten fastsatt til under 100 kr,
+    // har spørsmålet et eget svar for det.
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(valg, ["betalt", "annet"]);
+    assert_eq!(valg, ["betalt", "lavere", "annet"]);
     let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "betalt", &[])]);
     assert!(vv.utenfor.is_none() && vv.neste.unwrap().feil.is_some(), "betalt rettes i fila fra banken");
     let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "annet", &[])]);
@@ -508,7 +509,9 @@ fn tilfeldig_bank(t: &mut Terning, aar: i32) -> String {
 /// kontrollen uten avvik og kan brukes som åpning for neste år.
 #[test]
 fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
-    let mut t = Terning(42);
+    // EKORN_FROE=<tall> prøver et annet frø enn det faste. Kjøres testen alene, trenger den
+    // EKORN_SPRAK=nb: den leser åpningssaldoen ut av den norske feilmeldingen.
+    let mut t = Terning(std::env::var("EKORN_FROE").ok().and_then(|f| f.parse().ok()).unwrap_or(42));
     let (mut ferdige, mut stoppet, mut spoersmaal, mut toaar) = (0, 0, 0, 0);
     for runde in 0..2000 {
         let mut fjor: Option<String> = None;
@@ -529,9 +532,9 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
                     assert!(tall(&md).iter().any(|(k, v)| *k == "bankinnskudd" && *v >= 0), "runde {runde}, {aar}: negativt bankinnskudd\n{md}");
                     // Alle banklinjene er med i transaksjonsloggen, med samme sum.
                     let sum_bank: i64 = g.bank.iter().map(|l| l.belop).sum();
-                    let sum_logg: i64 = sjekk.spor.iter().filter_map(|p| Some((p, p.hendelse.belop()?))).map(|(p, b)| b * if matches!(p.hendelse.navn(), "innskudd_eier" | "utbytte_mottatt" | "fordring_innbetalt" | "renteinntekt" | "salg" | "salg_delvis_betalt" | "salgssum_innbetalt") { 1 } else { -1 }).sum();
-                    // Skatt som ikke kreves inn, utbytte til gode, et salg der ingenting er betalt, aksjer som skrives ned eller føres tilbake, og årsavslutningen er ikke banklinjer.
-                    assert!(sjekk.spor.iter().all(|p| p.hendelse.belop().is_some() || matches!(p.hendelse.navn(), "aarsslutt" | "skatt_ikke_krevd" | "utbytte_vedtatt_ubetalt" | "utbytte_til_gode" | "salg_paa_kreditt" | "nedskrivning_eierpost" | "reversering_eierpost")));
+                    let sum_logg: i64 = sjekk.spor.iter().filter_map(|p| Some((p, p.hendelse.belop()?))).map(|(p, b)| b * if matches!(p.hendelse.navn(), "innskudd_eier" | "utbytte_mottatt" | "fordring_innbetalt" | "renteinntekt" | "salg" | "salg_delvis_betalt" | "salgssum_innbetalt" | "kapitalforhoyelse" | "banklaan_opptatt" | "laan_fra_selskap" | "utlaan_nedbetalt" | "renter_utlaan") { 1 } else { -1 }).sum();
+                    // Skatt som ikke kreves inn eller ble fastsatt annerledes enn avsatt, utbytte til gode, et salg der ingenting er betalt, aksjer som skrives ned eller føres tilbake, rentene på et lån i banken, utsatt skattefordel og årsavslutningen er ikke banklinjer.
+                    assert!(sjekk.spor.iter().all(|p| p.hendelse.belop().is_some() || matches!(p.hendelse.navn(), "aarsslutt" | "skatt_ikke_krevd" | "skatt_fastsatt_lavere" | "skatt_fastsatt_mot_til_gode" | "utbytte_vedtatt_ubetalt" | "utbytte_til_gode" | "salg_paa_kreditt" | "nedskrivning_eierpost" | "reversering_eierpost" | "renter_banklaan" | "renter_paaloept" | "utsatt_skattefordel")), "runde {runde}, {aar}: {:?}", sjekk.spor.iter().filter(|p| p.hendelse.belop().is_none()).map(|p| p.hendelse.navn()).collect::<Vec<_>>());
                     assert_eq!(sum_bank, sum_logg, "runde {runde}, {aar}: bankeksporten og transaksjonsloggen har ulik sum");
                     ferdige += 1;
                     if aar == 2026 {
@@ -594,7 +597,9 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
     eprintln!("tilfeldige år: {ferdige} ferdige ({toaar} i år to), {stoppet} stoppet utenfor modellen, {spoersmaal} spørsmål");
     // Runde 6 la til spørsmål (andre kontoer, vilkår for lånet) som kan stoppe året, så færre kommer til år to.
     // Spørsmålet om andre kontoer har siden fått et valg til som stopper (konto hos megler uten fila derfra).
-    assert!(ferdige >= 300 && toaar >= 30 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
+    // Antallet som kommer til år to, flytter seg når rekkefølgen på spørsmålene endres: sju frø
+    // ga fra 26 til 43. Gulvet skal bare vise at år to blir prøvd.
+    assert!(ferdige >= 300 && toaar >= 20 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
 }
 
 

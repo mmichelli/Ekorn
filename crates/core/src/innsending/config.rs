@@ -55,6 +55,8 @@ pub struct Resultatregnskap {
     pub gevinst_ved_realisasjon_av_aksjer: f64,
     /// Tidligere nedskrivning av børsnoterte aksjer som er tatt tilbake: annen finansinntekt.
     pub reversering_av_nedskrivning: f64,
+    /// Renter på lån fra et selskap i samme konsern (regnskapsloven § 6-1 nr. 17).
+    pub rentekostnad_til_foretak_i_samme_konsern: f64,
     pub rentekostnader: f64,
     pub andre_finanskostnader: f64,
     pub tap_ved_realisasjon_av_aksjer: f64,
@@ -64,6 +66,9 @@ pub struct Resultatregnskap {
     /// Den delen av skattekostnaden som er endring i utsatt skattefordel: nedgang er kostnad
     /// (positiv), økning trekker skattekostnaden ned (negativ). Resten er betalbar skatt.
     pub endring_utsatt_skattefordel: f64,
+    /// Den delen av skattekostnaden som er fjorårets skatt: for lite avsatt er kostnad
+    /// (positiv), og for mye avsatt trekker skattekostnaden ned, også når skatten ikke kreves inn.
+    pub for_lite_avsatt_skatt: f64,
 }
 
 impl Resultatregnskap {
@@ -83,12 +88,14 @@ impl Resultatregnskap {
             andre_finansinntekter: k(self.andre_finansinntekter),
             gevinst_ved_realisasjon_av_aksjer: k(self.gevinst_ved_realisasjon_av_aksjer),
             reversering_av_nedskrivning: k(self.reversering_av_nedskrivning),
+            rentekostnad_til_foretak_i_samme_konsern: k(self.rentekostnad_til_foretak_i_samme_konsern),
             rentekostnader: k(self.rentekostnader),
             andre_finanskostnader: k(self.andre_finanskostnader),
             tap_ved_realisasjon_av_aksjer: k(self.tap_ved_realisasjon_av_aksjer),
             nedskrivning_av_finansielle_eiendeler: k(self.nedskrivning_av_finansielle_eiendeler),
             skattekostnad: k(self.skattekostnad),
             endring_utsatt_skattefordel: k(self.endring_utsatt_skattefordel),
+            for_lite_avsatt_skatt: k(self.for_lite_avsatt_skatt),
         }
     }
 
@@ -107,12 +114,14 @@ impl Resultatregnskap {
     pub fn sum_finansinntekter(&self) -> f64 {
         self.sum_utbytte() + self.sum_renteinntekter() + self.gevinst_ved_realisasjon_av_aksjer + self.reversering_av_nedskrivning
     }
-    /// Renter fra banken og renter på lån selskapet har gitt. Alt er skattepliktig fullt ut.
+    /// Renter fra banken og renter på lån selskapet har gitt, og renter på tilbakebetalt skatt.
+    /// Alt er skattepliktig fullt ut, unntatt rentene på tilbakebetalt skatt
+    /// (`renteinntekt_paa_skatt`, skatteloven § 5-60).
     pub fn sum_renteinntekter(&self) -> f64 {
         self.renteinntekt_fra_foretak_i_samme_konsern + self.andre_finansinntekter
     }
     pub fn sum_finanskostnader(&self) -> f64 {
-        self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer + self.nedskrivning_av_finansielle_eiendeler
+        self.rentekostnad_til_foretak_i_samme_konsern + self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer + self.nedskrivning_av_finansielle_eiendeler
     }
     pub fn resultat_foer_skatt(&self) -> f64 {
         self.driftsresultat() + self.sum_finansinntekter() - self.sum_finanskostnader()
@@ -434,6 +443,12 @@ pub struct SkattemeldingKonfig {
     /// Den delen av andre driftskostnader som ikke gir fradrag i skattepliktig inntekt:
     /// tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bøter og gaver.
     pub kostnader_uten_fradrag: f64,
+    /// Den delen av rentekostnadene som er renter på skatt, og ikke gir fradrag i skattepliktig
+    /// inntekt (skatteloven § 6-40 femte ledd): rentetillegg på restskatt og renter ved endring.
+    pub rentekostnad_paa_skatt: f64,
+    /// Den delen av andre finansinntekter som er renter på skatt Skatteetaten har betalt
+    /// tilbake etter skatteoppgjøret, og ikke er skattepliktig inntekt (skatteloven § 5-60).
+    pub renteinntekt_paa_skatt: f64,
     pub boersnotert: bool,
     /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209). 0 når selskapet ikke
     /// eier aksjer, `None` når den ikke er oppgitt.
@@ -448,15 +463,62 @@ pub struct SkattemeldingKonfig {
     /// Lånet fra aksjonær per 31.12, enten det er lang- eller kortsiktig, når selskapet hadde
     /// et slikt lån i løpet av året. 0 når det er betalt tilbake, `None` uten lån.
     pub laan_fra_aksjonaer: Option<f64>,
+    /// Lånet fra et selskap i samme konsern per 31.12, enten det er lang- eller kortsiktig.
+    /// `None` når selskapet ikke skylder et konsernselskap penger.
+    pub gjeld_til_foretak_i_samme_konsern: Option<f64>,
+    /// Alle aksjonærene er personer: ingen av dem står med org_nummer. Gjeld til personlige
+    /// eiere har egne koder i næringsspesifikasjonen.
+    pub eiere_er_personer: bool,
+    /// Det øverste morselskapet ved utgangen av året før, og ved utgangen av året. `None` når
+    /// selskapet ikke har noe morselskap.
+    pub morselskap_forrige_aar: Option<Foretak>,
+    pub morselskap: Option<Foretak>,
+    /// Opplysningene om rentene i konsernet (skatteloven § 6-41). `None` når selskapet ikke
+    /// var i konsern ved inngangen til året.
+    pub rentebegrensning: Option<Rentebegrensning>,
     /// Overstyrer den beregnede netto formuesverdien bak aksjene.
     pub samlet_verdi_bak_aksjene: Option<f64>,
     /// Valgfri, komplett kodefordeling for næringsspesifikasjonen.
     pub naeringsspesifikasjonsposter: Vec<NaeringsPost>,
 }
 
+/// Et norsk foretak skattemeldingen viser til. Organisasjonsnummeret er uten mellomrom, og
+/// tomt når det ikke er kjent.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Foretak {
+    pub navn: String,
+    pub org_nummer: String,
+}
+
+/// Hvem som gir oversikten over netto rentekostnader i den norske delen av konsernet.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Renteoversikt {
+    /// Et annet selskap i konsernet gir den, og skattemeldingen viser til det.
+    Annet(Foretak),
+    /// Selskapet gir den selv: de andre selskapene, med netto rentekostnader i kroner. Netto
+    /// renteinntekter er negative. Selskapets eget tall følger av resultatet.
+    Selv(Vec<(Foretak, f64)>),
+}
+
+/// Renter til og fra ett selskap i samme konsern.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Konsernrente {
+    pub foretak: Foretak,
+    pub rentekostnad: f64,
+    pub renteinntekt: f64,
+}
+
+/// Det skattemeldingen skal ha om rentene når selskapet er i konsern, og netto rentekostnader
+/// i den norske delen av konsernet er 25 millioner kroner eller lavere.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rentebegrensning {
+    pub oversikt: Renteoversikt,
+    pub konsernrenter: Vec<Konsernrente>,
+}
+
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, rentekostnad_paa_skatt: 0.0, renteinntekt_paa_skatt: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, gjeld_til_foretak_i_samme_konsern: None, eiere_er_personer: true, morselskap_forrige_aar: None, morselskap: None, rentebegrensning: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -622,12 +684,14 @@ fn les_resultat(r: &Yaml, felt: &str) -> Result<Resultatregnskap, KonfigFeil> {
         andre_finansinntekter: t("finansposter", "andre_finansinntekter")?,
         gevinst_ved_realisasjon_av_aksjer: t("finansposter", "gevinst_ved_realisasjon_av_aksjer")?,
         reversering_av_nedskrivning: t("finansposter", "reversering_av_nedskrivning")?,
+        rentekostnad_til_foretak_i_samme_konsern: t("finansposter", "rentekostnad_til_foretak_i_samme_konsern")?,
         rentekostnader: t("finansposter", "rentekostnader")?,
         andre_finanskostnader: t("finansposter", "andre_finanskostnader")?,
         tap_ved_realisasjon_av_aksjer: t("finansposter", "tap_ved_realisasjon_av_aksjer")?,
         nedskrivning_av_finansielle_eiendeler: t("finansposter", "nedskrivning_av_finansielle_eiendeler")?,
         skattekostnad: tall(hent(r, "skattekostnad"), &format!("{felt}.skattekostnad"))?,
         endring_utsatt_skattefordel: tall(hent(r, "endring_utsatt_skattefordel"), &format!("{felt}.endring_utsatt_skattefordel"))?,
+        for_lite_avsatt_skatt: tall(hent(r, "for_lite_avsatt_skatt"), &format!("{felt}.for_lite_avsatt_skatt"))?,
     })
 }
 
@@ -952,6 +1016,52 @@ fn skatteseksjon(rot: &Yaml) -> Result<&Yaml, KonfigFeil> {
     if matches!(sm, Yaml::Null | Yaml::BadValue | Yaml::Hash(_)) { Ok(sm) } else { feil(ikke_seksjon("skattemelding"), "skattemelding") }
 }
 
+/// Navnet og organisasjonsnummeret under en nøkkel. `None` når nøkkelen mangler.
+fn les_foretak(y: &Yaml, felt: &str) -> Result<Option<Foretak>, KonfigFeil> {
+    if er_tom(y) {
+        return Ok(None);
+    }
+    let navn = tekst(hent(y, "navn")).trim().to_string();
+    if navn.is_empty() {
+        return feil(tr!("{felt} mangler navnet på selskapet.", felt), felt);
+    }
+    Ok(Some(Foretak { navn, org_nummer: tekst(hent(y, "org_nummer")).split_whitespace().collect() }))
+}
+
+fn les_rentebegrensning(sm: &Yaml) -> Result<Option<Rentebegrensning>, KonfigFeil> {
+    const FELT: &str = "skattemelding.rentebegrensning";
+    let rb = hent(sm, "rentebegrensning");
+    if er_tom(rb) {
+        return Ok(None);
+    }
+    let liste = |nokkel: &str| hent(rb, nokkel).as_vec().map(Vec::as_slice).unwrap_or_default();
+    let med_nummer = |y: &Yaml| match les_foretak(y, FELT)? {
+        Some(f) if crate::kjerne::orgnr_ok(&f.org_nummer) => Ok(f),
+        _ => feil(tr!("{felt} må ha navnet og et gyldig organisasjonsnummer for hvert selskap.", felt = FELT), FELT),
+    };
+    let oversikt = match tekst(hent(rb, "oversikt")).as_str() {
+        "annet" => Renteoversikt::Annet(med_nummer(rb)?),
+        "selv" => {
+            let mut selskaper = Vec::new();
+            for s in liste("selskaper") {
+                selskaper.push((med_nummer(s)?, tall(hent(s, "netto_rentekostnad"), "skattemelding.rentebegrensning.selskaper.netto_rentekostnad")?));
+            }
+            Renteoversikt::Selv(selskaper)
+        }
+        annet => return feil(tr!("{felt}.oversikt må være «annet» eller «selv» (fikk «{verdi}»).", felt = FELT, verdi = annet.to_string()), FELT),
+    };
+    let mut konsernrenter = Vec::new();
+    for k in liste("konsernrenter") {
+        let Some(foretak) = les_foretak(k, "skattemelding.rentebegrensning.konsernrenter")? else { continue };
+        konsernrenter.push(Konsernrente {
+            foretak,
+            rentekostnad: tall(hent(k, "rentekostnad"), "skattemelding.rentebegrensning.konsernrenter.rentekostnad")?,
+            renteinntekt: tall(hent(k, "renteinntekt"), "skattemelding.rentebegrensning.konsernrenter.renteinntekt")?,
+        });
+    }
+    Ok(Some(Rentebegrensning { oversikt, konsernrenter }))
+}
+
 fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
     let sm = skatteseksjon(rot)?;
     Ok(SkattemeldingKonfig {
@@ -960,6 +1070,8 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         eierandel_for_fritaksmetoden: eierandel(hent(sm, "eierandel_for_fritaksmetoden"))?,
         utbytte_med_sjablon_fra_datterselskap: valgfritt_tall(hent(sm, "utbytte_med_sjablon_fra_datterselskap"), "skattemelding.utbytte_med_sjablon_fra_datterselskap")?,
         kostnader_uten_fradrag: valgfritt_tall(hent(sm, "kostnader_uten_fradrag"), "skattemelding.kostnader_uten_fradrag")?.unwrap_or(0.0),
+        rentekostnad_paa_skatt: valgfritt_tall(hent(sm, "rentekostnad_paa_skatt"), "skattemelding.rentekostnad_paa_skatt")?.unwrap_or(0.0),
+        renteinntekt_paa_skatt: valgfritt_tall(hent(sm, "renteinntekt_paa_skatt"), "skattemelding.renteinntekt_paa_skatt")?.unwrap_or(0.0),
         boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
         formuesverdi_aksjer: match hent(sm, "formuesverdi_aksjer") {
             y if y.as_str() == Some(VENTER_PAA_TALL) => return Err(KonfigFeil { melding: tr!("Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>"), felt: "skattemelding.formuesverdi_aksjer".into() }),
@@ -969,6 +1081,11 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         foreslaatt_utbytte: tall(hent(sm, "foreslaatt_utbytte"), "skattemelding.foreslaatt_utbytte")?,
         utbytte_ikke_forfalt: tall(hent(sm, "utbytte_ikke_forfalt"), "skattemelding.utbytte_ikke_forfalt")?,
         laan_fra_aksjonaer: valgfritt_tall(hent(sm, "laan_fra_aksjonaer"), "skattemelding.laan_fra_aksjonaer")?,
+        gjeld_til_foretak_i_samme_konsern: valgfritt_tall(hent(sm, "gjeld_til_foretak_i_samme_konsern"), "skattemelding.gjeld_til_foretak_i_samme_konsern")?,
+        eiere_er_personer: hent(rot, "aksjonaerer").as_vec().is_none_or(|eiere| eiere.iter().all(|a| tekst(hent(a, "org_nummer")).trim().is_empty())),
+        morselskap_forrige_aar: les_foretak(hent(sm, "morselskap_forrige_aar"), "skattemelding.morselskap_forrige_aar")?,
+        morselskap: les_foretak(hent(sm, "morselskap"), "skattemelding.morselskap")?,
+        rentebegrensning: les_rentebegrensning(sm)?,
         samlet_verdi_bak_aksjene: valgfritt_tall(hent(sm, "samlet_verdi_bak_aksjene"), "skattemelding.samlet_verdi_bak_aksjene")?,
         naeringsspesifikasjonsposter: les_naeringsposter(rot)?,
     })
@@ -1012,6 +1129,14 @@ pub fn les_skattemelding(rot: &Yaml) -> Result<(Aarsregnskap, SkattemeldingKonfi
         if (0.0..=hele).contains(&del) { Ok(()) } else { feil(tr!("{felt} er {del}, men må være mellom 0 og {linje} ({hele}): beløpet er en del av den linja.", felt, del, linje, hele), felt) }
     };
     del_av(konfig.kostnader_uten_fradrag, r.resultat.andre_driftskostnader, "skattemelding.kostnader_uten_fradrag", "driftskostnader.andre_driftskostnader")?;
+    // Uten renter på skatt er det ingenting å holde opp mot rentekostnadene.
+    if konfig.rentekostnad_paa_skatt != 0.0 {
+        del_av(konfig.rentekostnad_paa_skatt, r.resultat.rentekostnader, "skattemelding.rentekostnad_paa_skatt", "finansposter.rentekostnader")?;
+    }
+    // Det samme gjelder renter på tilbakebetalt skatt og andre finansinntekter.
+    if konfig.renteinntekt_paa_skatt != 0.0 {
+        del_av(konfig.renteinntekt_paa_skatt, r.resultat.andre_finansinntekter, "skattemelding.renteinntekt_paa_skatt", "finansposter.andre_finansinntekter")?;
+    }
     if let Some(med_sjablon) = konfig.utbytte_med_sjablon_fra_datterselskap {
         del_av(med_sjablon, r.resultat.utbytte_fra_datterselskap, "skattemelding.utbytte_med_sjablon_fra_datterselskap", "finansinntekter.utbytte_fra_datterselskap")?;
     }

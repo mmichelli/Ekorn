@@ -50,6 +50,11 @@ fn foer(bank: &str, svar: Svarene) -> v::Veiviser {
     loop {
         let vv = v::kjor(&g).unwrap();
         let Some(s) = vv.neste.as_ref().filter(|s| s.feil.is_none()) else { return vv };
+        // Et annet selskap i konsernet gir oversikten over rentene: testene her gjelder noe annet.
+        if s.id == "rentebegrensning" {
+            g.svar.legg_til(Svar::ny(s, "annet", &[("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]));
+            continue;
+        }
         let Some(i) = svar.iter().enumerate().position(|(i, (id, _, _))| !brukt[i] && (s.id == *id || s.tittel.contains(id) || s.tekst.contains(id))) else { return vv };
         brukt[i] = true;
         g.svar.legg_til(Svar::ny(s, svar[i].1, svar[i].2));
@@ -202,4 +207,28 @@ fn tallgrunnlaget_kan_ikke_ha_mer_uten_fradrag_enn_det_er_kostnader() {
         assert_eq!(feil.felt, "skattemelding.kostnader_uten_fradrag", "{}", feil.melding);
     }
     assert!(config::les_skattemelding(&config::les_raa(&yaml.replace("kostnader_uten_fradrag: 2008", "kostnader_uten_fradrag: 2908")).unwrap()).is_ok());
+}
+
+/// En gave eller en bot ført som en vanlig kostnad får fradrag uten at noen ser det. Sier
+/// teksten det, sier Ekorn fra, og et svar som vanlig kostnad blir merket.
+#[test]
+fn en_gave_eller_en_bot_foert_som_vanlig_kostnad_merkes() {
+    for tekst in ["Gave Blomsterbutikken", "Parkering bot Oslo kommune", "Forelegg"] {
+        let bank = format!("dato,beskrivelse,belop\n2026-05-02,{tekst},-2000\n");
+        let vv = foer(&bank, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[])]);
+        let s = vv.neste.as_ref().unwrap_or_else(|| panic!("{tekst}: linja ble ikke spurt om"));
+        assert!(s.tekst.contains(tekst), "{tekst}: {}", s.tekst);
+        let hjelp = s.hjelp.join(" ");
+        assert!(hjelp.contains("gave eller en bot") && hjelp.contains("ikke fradrag"), "{tekst}: {hjelp}");
+        let vv = foer(&bank, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), (tekst, "kostnad", &[])]);
+        let flagg = vv.ferdige.iter().find(|f| f.linje.is_some()).and_then(|f| f.flagg.clone()).unwrap_or_default();
+        assert!(flagg.contains("en gave eller en bot"), "{tekst}: {flagg}");
+        // Ført uten fradrag er det ingenting å merke.
+        let vv = foer(&bank, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), (tekst, "kostnad_uten_fradrag", &[])]);
+        assert!(vv.ferdige.iter().find(|f| f.linje.is_some()).expect("linja").flagg.is_none(), "{tekst}");
+    }
+    // «gave» inne i et annet ord er ikke en gave: gebyret føres som før, uten spørsmål.
+    let vv = foer("dato,beskrivelse,belop\n2026-05-02,Gebyr årsoppgave,-200\n", &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[])]);
+    let f = vv.ferdige.iter().find(|f| f.linje.is_some()).expect("gebyret er ført uten spørsmål");
+    assert!(f.automatisk && f.flagg.is_none(), "{:?}", f.flagg);
 }

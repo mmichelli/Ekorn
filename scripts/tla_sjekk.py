@@ -54,6 +54,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     1390: ("Andre langsiktige fordringer", "balanseverdiForAnleggsmiddel", "1390"),
     1570: ("Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
     1575: ("Salgssum til gode", "balanseverdiForOmloepsmiddel", "1570"),
+    1579: ("Skatt til gode", "balanseverdiForOmloepsmiddel", "1570"),
     1580: ("Betalt på lån i banken, ikke fordelt på avdrag og renter",
            "balanseverdiForOmloepsmiddel", "1570"),
     1810: ("Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
@@ -74,11 +75,14 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     8000: ("Utbytte fra datterselskap og tilknyttet selskap", "finansinntekt", "8090"),
     8030: ("Renteinntekt fra foretak i samme konsern", "finansinntekt", "8030"),
     8050: ("Renteinntekter", "finansinntekt", "8050"),
+    8055: ("Renter på tilbakebetalt skatt, skattefrie", "finansinntekt", "8050"),
     8071: ("Utbytte fra andre aksjer", "finansinntekt", "8090"),
     8078: ("Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
     8079: ("Reversering av nedskrivning av finansielle eiendeler", "finansinntekt", "8079"),
     8115: ("Nedskrivning av finansielle eiendeler", "finanskostnad", "8115"),
+    8130: ("Rentekostnad til foretak i samme konsern", "finanskostnad", "8130"),
     8150: ("Rentekostnader", "finanskostnad", "8150"),
+    8155: ("Rentekostnader på skatt uten fradrag", "finanskostnad", "8150"),
     8178: ("Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     8300: ("Skattekostnad", "skattekostnad", "8300"),
     8320: ("Endring i utsatt skattefordel", "skattekostnad", "8321"),
@@ -93,11 +97,11 @@ AARSSLUTT_TEKST = [
     "Overføring av årsresultat til annen egenkapital",
 ]
 
-# Hvorfor modellen kan nekte en hendelse (vaktene i tla/Ekorn.tla).
 # Hendelsene som er en linje i bankeksporten. Resten føres i årsoppgjøret.
 BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
                  "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad",
-                 "kostnad_uten_fradrag", "kjop",
+                 "kostnad_uten_fradrag", "rente_av_skatt", "skatt_for_mye", "skatt_tilbake",
+                 "rente_skatt_tilbake", "skatt_fastsatt_hoyere", "skatt_fastsatt_tilbake", "kjop",
                  "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
                  "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
@@ -120,6 +124,7 @@ MEGLERHENDELSER = {"kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_m
 KOSTPRIS_UT = ("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjene "
                "som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved "
                "salg» under «Nedskrivning av aksjer»).")
+# Hvorfor modellen kan nekte en hendelse (vaktene i tla/Ekorn.tla).
 HVORFOR = {
     "kapitalforhoyelse": "En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen "
                          "kan ikke være overkurs.",
@@ -129,15 +134,17 @@ HVORFOR = {
                               "ikke betales tilbake før året er avsluttet.",
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
-    "utbytte_vedtatt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
+    "utbytte_vedtatt": "Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente "
                        "balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
-    "utbytte_vedtatt_ubetalt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
+    "utbytte_vedtatt_ubetalt": "Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente "
                                "balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
-    "utbytte_mottatt": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
-                       "20 % eller mer både over og på/under 90 %. Det skal flagges.",
-    "utbytte_til_gode": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
-                        "20 % eller mer både over og på/under 90 %. Det skal flagges.",
+    "utbytte_mottatt": "Eierandelen er ugyldig: den skal være over 0 og høyst 100 %.",
+    "utbytte_til_gode": "Eierandelen er ugyldig: den skal være over 0 og høyst 100 %.",
     "fordring_innbetalt": "Innbetalingen er større enn utbyttet selskapet har til gode.",
+    "fordring_motregnet": "Motregningen er større enn utbyttet selskapet har til gode, eller "
+                          "større enn lånet fra selskap.",
+    "salgssum_motregnet": "Motregningen er større enn salgssummen selskapet har til gode, "
+                          "eller større enn lånet fra selskap.",
     "utlaan_nedbetalt": "Nedbetalingen er større enn det selskapet har lånt ut på den linjen "
                         "i balansen.",
     "salg": KOSTPRIS_UT,
@@ -150,9 +157,24 @@ HVORFOR = {
                             "(regnskapsloven § 5-3).",
     "salgssum_innbetalt": "Innbetalingen er større enn salgssummen selskapet har til gode.",
     "skatt_betalt": "Betalingen er større enn betalbar skatt i balansen.",
-    "skatt_ikke_krevd": "Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke "
-                        "inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som "
-                        "står igjen. Avklar med regnskapsfører.",
+    "skatt_for_mye": "Selskapet har betalbar skatt i balansen, og den gjøres opp først.",
+    "skatt_tilbake": "Tilbakebetalingen er større enn skatten selskapet har til gode.",
+    "skatt_fastsatt_hoyere": "Skatt for fjoråret føres bare som fastsatt høyere når det var "
+                             "avsatt skatt ved inngangen til året, den er gjort opp, og "
+                             "selskapet ikke har skatt til gode.",
+    "skatt_fastsatt_tilbake": "Penger tilbake på fjorårets skatt føres bare når selskapet har "
+                              "betalt mer enn den fastsatte skatten, den fastsatte skatten er over "
+                              "0, og selskapet ikke har skatt til gode. Kontroller at betalingene "
+                              "av skatten er ført, og står før tilbakebetalingen.",
+    "skatt_fastsatt_mot_til_gode": "Skatt for fjoråret føres bare som fastsatt høyere uten en "
+                                   "betaling når det var avsatt skatt ved inngangen til året, og "
+                                   "det som manglet, ikke er mer enn skatten selskapet har til gode.",
+    "skatt_fastsatt_lavere": "Skatt for fjoråret føres bare som fastsatt lavere når den "
+                             "fastsatte skatten fortsatt er over 0, det som går ut ikke er mer "
+                             "enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.",
+    "skatt_ikke_krevd": "Skatt for fjoråret går bare ut fordi den ikke kreves inn når det som er "
+                        "igjen å betale, er under 100 kr (skattebetalingsforskriften § 10-4-1), "
+                        "og da går hele resten ut. Avklar med regnskapsfører.",
     "leverandor_betalt": "Betalingen er større enn leverandørgjelden i balansen.",
     "nedbetaling_selskapslaan": "Nedbetalingen er større enn utestående lån fra selskap.",
     "banklaan_betalt": "Selskapet har ikke noe lån i banken å betale på.",
@@ -175,7 +197,8 @@ HVORFOR = {
     "nedskrivning_marked": "Aksjene kan ikke skrives ned til under null.",
     "reversering_marked": "Det kan ikke føres tilbake mer enn det som er skrevet ned.",
     "aarsslutt": "Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt "
-                 "i året) gir negativ fri egenkapital (aksjeloven § 8-1), eller netto "
+                 "i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører "
+                 "ikke Ekorn), eller netto "
                  "rentekostnader er over 5 millioner kroner, der rentefradraget kan "
                  "avskjæres (skatteloven § 6-41), eller det som er betalt på lånet i banken, "
                  "er ikke fordelt på avdrag og renter («Lån i banken»), eller utsatt "
@@ -255,6 +278,31 @@ def tall(rader: list[list[str]], kol: int, *prefiks: str) -> int | None:
     return til_ore(r[kol])
 
 
+# Radene i balansen for et lån som står under kortsiktig gjeld (som regnskap.rs).
+KORTSIKTIGE_LAAN = {"laan_fra_aksjonaer": "lån fra aksjonær (kortsiktig)",
+                    "andre_langsiktige_laan": "lån fra selskap (kortsiktig)"}
+
+
+def balansetall(rader: list[list[str]], kol: int, felt: str, prefiks: str) -> int | None:
+    """Tallet for et felt i balansen. Et lån står på én rad under langsiktig gjeld eller en
+    annen under kortsiktig, og på begge det året det skifter plass: da er feltet summen."""
+    kort = KORTSIKTIGE_LAAN.get(felt)
+    if kort is None:
+        return tall(rader, kol, prefiks)
+    lang = next((til_ore(r[kol]) for r in rader
+                 if r and len(r) > kol and norm(r[0]).startswith(prefiks)
+                 and not norm(r[0]).startswith(kort)), None)
+    paa_kort = tall(rader, kol, kort)
+    if lang is None and paa_kort is None:
+        return None
+    return (lang or 0) + (paa_kort or 0)
+
+
+def er_kortsiktig(rader: list[list[str]], felt: str) -> bool:
+    """Om lånet står under kortsiktig gjeld i år."""
+    return bool(tall(rader, 1, KORTSIKTIGE_LAAN[felt]))
+
+
 RESULTATLINJER = {
     "andre_driftskostnader": "andre driftskostnader",
     "utbytte_fra_datterselskap": "utbytte fra datterselskap",
@@ -263,6 +311,7 @@ RESULTATLINJER = {
     "andre_finansinntekter": "andre finansinntekter",
     "renteinntekt_fra_foretak_i_samme_konsern": "renteinntekt fra foretak i samme konsern",
     "rentekostnader": "rentekostnader",
+    "rentekostnad_til_foretak_i_samme_konsern": "rentekostnad til foretak i samme konsern",
     "tap_ved_realisasjon_av_aksjer": "tap ved realisasjon",
     "reversering_av_nedskrivning": "reversering av nedskrivning",
     "nedskrivning_av_finansielle_eiendeler": "nedskrivning av finansielle eiendeler",
@@ -331,7 +380,10 @@ def les_regnskap(sti: Path) -> dict:
         "boers": finn_seksjon(tab, "børsnoterte aksjer"),
         "nedskrivninger": finn_seksjon(tab, "nedskrivning av aksjer"),
         "logg": finn_seksjon(tab, "transaksjonslogg"),
-        "laan_kortsiktig": "| Lån fra aksjonær (kortsiktig) |" in tekst,
+        "laan_kortsiktig": er_kortsiktig(balanse, "laan_fra_aksjonaer"),
+        "selskapslaan_kortsiktig": er_kortsiktig(balanse, "andre_langsiktige_laan"),
+        # Overskriften sier om långiveren er i samme konsern som selskapet.
+        "selskapslaan_konsern": any(norm(n).startswith("lån fra selskap i samme konsern") for n in tab),
     }
 
 
@@ -508,7 +560,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
     tall, ellers aapningsbalanse og eierposter i selskap.yaml."""
     merknader: list[str] = []
     b = r["balanse"]
-    fjor = {k: tall(b, 2, p) for k, p in BALANSELINJER.items()}
+    fjor = {k: balansetall(b, 2, k, p) for k, p in BALANSELINJER.items()}
     if fjor["bankinnskudd"] is not None and fjor["aksjekapital"] is not None:
         for navn in ("langsiktige fordringer", "skyldige offentlige avgifter",
                      "annen kortsiktig gjeld"):
@@ -684,7 +736,7 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
             return {"type": "utlaan_nedbetalt" if inn else "laan_gitt", "belop": b,
                     "kategori": kat}
     if "renter på lån fra selskap" in k:
-        return krev(False, "renter_selskapslaan")
+        return {**krev(False, "renter_selskapslaan"), "konsern": "samme konsern" in k}
     # Lånet i banken: penger inn er et nytt lån, og penger ut er en betaling på lånet, med
     # avdrag, renter og gebyrer i samme beløp. Fordelingen står under «Lån i banken».
     if "lån i banken" in k:
@@ -728,6 +780,18 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return krev(False, "leverandor_betalt")
     if "betalbar skatt" in k:
         return krev(False, "skatt_betalt")
+    # Fjorårets skatt fastsatt annerledes enn avsatt: det som manglet og er betalt, og det
+    # som var betalt for mye og er kommet tilbake.
+    if "fastsatt høyere" in k:
+        return krev(False, "skatt_fastsatt_hoyere")
+    if "fastsatt lavere" in k:
+        return krev(True, "skatt_fastsatt_tilbake")
+    if "renter på tilbakebetalt skatt" in k:
+        return krev(True, "rente_skatt_tilbake")
+    if "skatt til gode" in k:
+        return {"type": "skatt_tilbake" if inn else "skatt_for_mye", "belop": b}
+    if "renter på skatt" in k:
+        return krev(False, "rente_av_skatt")
     if "eierpost" in k or "aksjer" in k:
         slag = "datter" if "datter" in k else "tilknyttet" if "tilknyttet" in k else "andre"
         if not inn:
@@ -813,7 +877,47 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                               "beskrivelse": beskrivelse,
                               "bilag": f"Oppgaven fra megleren over beholdningen 31.12.{aar}"})
 
-    # Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig».
+    # Fjorårets skatt fastsatt annerledes enn avsatt er ikke alltid en banklinje. Raden under
+    # «Skattemessig» har hele endringen. Det av den som ikke står i transaksjonsloggen, går ut
+    # av betalbar skatt når skatten ble fastsatt lavere, og ut av skatt til gode når den ble
+    # fastsatt høyere.
+    endring = skatt_fastsatt(r)
+    if endring is not None:
+        i_loggen = sum(h["belop"] if h["type"] == "skatt_fastsatt_hoyere" else -h["belop"]
+                       for h in hendelser
+                       if h["type"] in ("skatt_fastsatt_hoyere", "skatt_fastsatt_tilbake"))
+        if endring - i_loggen > 0:
+            # Veiviseren fører det samme dag som betalingen eller tilbakebetalingen det hører
+            # til, rett foran den: resten av året møter da samme balanse. Det er den første
+            # betalingen som er ført som fastsatt høyere, eller den første tilbakebetalingen
+            # som er mindre enn det selskapet har til gode. Ellers 31.12.
+            foran, til_gode = None, 0
+            for i, h in enumerate(hendelser):
+                if h["type"] == "skatt_fastsatt_hoyere" or (h["type"] == "skatt_tilbake" and h["belop"] < til_gode):
+                    foran = i
+                    break
+                if h["type"] == "skatt_for_mye":
+                    til_gode += h["belop"]
+                elif h["type"] == "skatt_tilbake":
+                    til_gode -= h["belop"]
+            plass = len(hendelser) if foran is None else foran
+            dato = f"{aar}-12-31" if foran is None else hendelser[foran]["dato"]
+            hendelser.insert(plass, {"type": "skatt_fastsatt_mot_til_gode", "belop": endring - i_loggen,
+                              "dato": dato,
+                              "beskrivelse": f"Skatt for {aar - 1} mer enn avsatt, mot skatt til gode",
+                              "bilag": f"Skatteoppgjøret for {aar - 1}"})
+        if i_loggen - endring > 0:
+            # Kom det også penger tilbake, går resten ut samme dag, rett etter innbetalingen:
+            # betalinger senere i året møter da en balanse uten betalbar skatt. Ellers 31.12.
+            tilbake = [i for i, h in enumerate(hendelser) if h["type"] == "skatt_fastsatt_tilbake"]
+            plass = tilbake[-1] + 1 if tilbake else len(hendelser)
+            dato = hendelser[tilbake[-1]]["dato"] if tilbake else f"{aar}-12-31"
+            hendelser.insert(plass, {"type": "skatt_fastsatt_lavere", "belop": i_loggen - endring,
+                              "dato": dato,
+                              "beskrivelse": f"Skatt for {aar - 1} fastsatt lavere enn avsatt",
+                              "bilag": f"Skatteoppgjøret for {aar - 1}"})
+    # Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig»,
+    # og går ut til slutt: grensen på 100 kr gjelder det som da er igjen å betale.
     ikke_krevd = skatt_ikke_krevd(r)
     if ikke_krevd:
         hendelser.append({"type": "skatt_ikke_krevd", "belop": ikke_krevd,
@@ -824,6 +928,7 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
     renter = tall(r["selskapslaan"], 1, "renter lagt til lånet")
     if renter:
         hendelser.append({"type": "renter_lagt_til_laan", "belop": renter,
+                          "konsern": bool(r.get("selskapslaan_konsern")),
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Renter for {aar} lagt til lånet fra selskap",
                           "bilag": f"Renteoppgaven fra långiveren for {aar}"})
@@ -895,6 +1000,15 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
         hendelser.append({"type": "salg_paa_kreditt", "belop": salgssum, "kost": kost,
                           "kategori": slag, "dato": f"{aar}-12-31", "beskrivelse": rd[0],
                           "bilag": "Avtalen om salget av aksjene"})
+    # Det som er gjort opp mot lånet fra selskap ved motregning, er ikke en banklinje. Det står
+    # under «Lån fra selskap», og kommer etter det som er blitt til gode i året.
+    for rad_, typ, hva in ((MOTREGNET_RADER[0], "fordring_motregnet", "Utbytte"),
+                           (MOTREGNET_RADER[1], "salgssum_motregnet", "Salgssum")):
+        motregnet = abs(tall(r["selskapslaan"], 1, rad_) or 0)
+        if motregnet:
+            hendelser.append({"type": typ, "belop": motregnet, "dato": f"{aar}-12-31",
+                              "beskrivelse": f"{hva} til gode gjort opp mot lånet fra selskap",
+                              "bilag": "Avtalen om motregningen"})
     # Aksjer som er skrevet ned, eller der nedskrivningen er ført tilbake, er ikke en banklinje.
     # Det står under «Nedskrivning av aksjer», én rad per selskap.
     for rd in nedskrivningsrader(r):
@@ -945,6 +1059,15 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
 TIL_GODE_RAD = "vedtatt og ikke betalt 31.12"
 # Raden under «Fordringer» for aksjer solgt i året uten at noe av salgssummen er betalt.
 SOLGT_RAD = "solgt og ikke betalt 31.12"
+# Radene under «Lån fra selskap» for det som er gjort opp mot utbytte og mot salgssum
+# selskapet hadde til gode hos långiveren (motregning).
+MOTREGNET_RADER = ("motregnet mot utbytte til gode", "motregnet mot salgssum til gode")
+
+
+def skatt_fastsatt(r: dict) -> int | None:
+    """Raden under «Skattemessig» for fjorårets skatt som er fastsatt til et annet beløp enn
+    det som var avsatt. Positiv når den ble fastsatt høyere."""
+    return tall(r["skatt"], 1, "for lite (+) / for mye (−) avsatt skatt")
 
 
 def skatt_ikke_krevd(r: dict) -> int | None:
@@ -971,15 +1094,18 @@ def rapportert(r: dict) -> dict[str, int]:
     for felt, p in RESULTATLINJER.items():
         ut[felt] = tall(r["resultat"], 1, p)
     for felt, p in BALANSELINJER.items():
-        ut[felt] = tall(r["balanse"], 1, p)
+        ut[felt] = balansetall(r["balanse"], 1, felt, p)
     s, u = r["skatt"], r["utbytte"]
     ut["skattepliktig_utbytte"] = tall(s, 1, "skattepliktig del av utbyttet")
     ut["skattepliktig_inntekt_foer_fradrag"] = tall(s, 1, "skattepliktig inntekt før fradrag")
     ut["anvendt_fremfoert_underskudd"] = tall(s, 1, "anvendt fremført underskudd")
     ut["underskudd_til_fremfoering_neste_aar"] = tall(s, 1, "underskudd til fremføring neste år")
     ut["skatt_ikke_krevd"] = skatt_ikke_krevd(r)
+    ut["skatt_fastsatt_endring"] = skatt_fastsatt(r)
     ut["kildeskatt"] = kildeskatt(r)
     ut["kostnader_uten_fradrag"] = tall(s, 1, "driftskostnader uten fradrag")
+    ut["renter_paa_skatt"] = tall(s, 1, "renter på skatt uten fradrag")
+    ut["renter_paa_tilbakebetalt_skatt"] = tall(s, 1, "renter på tilbakebetalt skatt, skattefrie")
     ut["endring_utsatt_skatt"] = endring_utsatt(r)
     mot = tall(u, 1, "utbetalt i året mot den avsetningen")
     vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
@@ -1074,9 +1200,15 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
     ikke_krevd = skatt_ikke_krevd(r) or 0
     kilde = kildeskatt(r) or 0
     utsatt = endring_utsatt(r) or 0
+    fastsatt = skatt_fastsatt(r) or 0
     if (beregnet_skatt is not None and skattekostnad is not None
-            and beregnet_skatt + kilde + utsatt - ikke_krevd != skattekostnad):
-        if utsatt:
+            and beregnet_skatt + kilde + utsatt - ikke_krevd + fastsatt != skattekostnad):
+        if fastsatt:
+            avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) med tilleggene og fradragene "
+                         f"under «Skattemessig», der skatten for fjoråret er fastsatt annerledes "
+                         f"enn avsatt ({kr(fastsatt)}), skal være «Skattekostnad» "
+                         f"({kr(skattekostnad)}).")
+        elif utsatt:
             avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) pluss kildeskatt ({kr(kilde)}) "
                          f"og endringen i utsatt skattefordel ({kr(utsatt)}), minus skatt som "
                          f"ikke kreves inn ({kr(ikke_krevd)}), skal være «Skattekostnad» "
@@ -1105,7 +1237,7 @@ def tla_verdi(v) -> str:
 
 
 MODELLFELT = ("type", "belop", "tilGode", "andel", "kost", "nedskrevet", "overkurs", "kategori",
-              "ubetalt", "avsetning")
+              "ubetalt", "avsetning", "konsern")
 
 
 def tla_record(d: dict, felt=None) -> str:
@@ -1113,7 +1245,16 @@ def tla_record(d: dict, felt=None) -> str:
     return "[" + ", ".join(f"{k} |-> {tla_verdi(d[k])}" for k in nokler) + "]"
 
 
+def egenskaper_i_modellen() -> tuple[list[str], list[str]]:
+    """Alt tla/Ekorn.tla sier skal gjelde: i hver tilstand, og for hvert steg."""
+    tekst = (TLA_MAPPE / "Ekorn.tla").read_text(encoding="utf-8")
+    navn = re.findall(r"^([A-Z]\w*) ==\s*(\S+)", tekst[tekst.index("(* Egenskaper."):], re.MULTILINE)
+    return ([n for n, start in navn if not start.startswith("[][")],
+            [n for n, start in navn if start.startswith("[][")])
+
+
 def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
+    invarianter, egenskaper = egenskaper_i_modellen()
     for f in ("Ekorn.tla", "Spor.tla"):
         shutil.copy(TLA_MAPPE / f, mappe / f)
     hendelser = ",\n    ".join(tla_record(h, MODELLFELT) for h in spor)
@@ -1132,13 +1273,8 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "    Aapning <- d_Aapning\n"
         "    Hendelser <- d_Hendelser\n"
         "    Spor <- d_Spor\n"
-        "INVARIANTS\n"
-        "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
-        "    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n"
-        "    VedtattHarDekning\n    UtdelingHarDekning\n"
-        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    KildeskattUnderUtbytte\n"
-        "    AvsluttetAarErDisponert\n    BanklaanFordeltVedAarsslutt\n"
-        "    SkattefordelDekketAvUnderskudd\n    SporResultat\n",
+        + "".join(f"{hode}\n" + "".join(f"    {navn}\n" for navn in liste) for hode, liste in (
+            ("INVARIANTS", invarianter + ["SporResultat"]), ("PROPERTIES", egenskaper))),
         encoding="utf-8")
 
 
@@ -1190,7 +1326,7 @@ def tolk_tlc(utdata: str, spor: list[dict]) -> dict:
     """Returnerer {'ok': bool, 'feil': [...], og ved ok: beregnet, journal, ib, ub}."""
     steg = [int(x) for x in re.findall(r"^/\\ i = (\d+)", utdata, re.MULTILINE)]
     siste = steg[-1] if steg else 1
-    m = re.search(r"Invariant (\w+) is violated", utdata)
+    m = re.search(r"(?:Invariant|Action property) (\w+) is violated", utdata)
     if m:
         hvor = ("i åpningsbalansen" if siste <= 1 else
                 f"etter hendelse {siste - 1}: {beskriv(spor[siste - 2])}")
@@ -1202,9 +1338,23 @@ def tolk_tlc(utdata: str, spor: list[dict]) -> dict:
         return {"ok": False, "feil": [f"{forklaring} Oppstod {hvor}."]}
     if "Deadlock reached" in utdata:
         h = spor[siste - 1]
+        hvorfor = HVORFOR.get(h["type"], "Hendelsen er ikke tillatt i denne tilstanden.")
+        # Tilstanden hendelsen ble nektet i, er den siste TLC skrev ut.
+        til_gode = re.findall(r"skattTilGode \|-> (\d+)", utdata)
+        bank = re.findall(r"\bbank \|-> (-?\d+)", utdata)
+        if h["type"] == "aarsslutt" and bank and int(bank[-1]) < 0:
+            hvorfor = (f"Bankinnskuddet er i minus 31.12 ({kr(int(bank[-1]))}). En konto i minus er "
+                       "gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det "
+                       "Ekorn kan føre.")
+        elif h["type"] == "aarsslutt" and til_gode and int(til_gode[-1]) > 0:
+            hvorfor = ("Året kan ikke avsluttes: selskapet har skatt til gode 31.12, og Ekorn "
+                       "fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet "
+                       "tilbake i året («Skatt til gode» i transaksjonsloggen). Kommer de ikke "
+                       "tilbake, fordi beløpet er under 100 kr eller skatten ble fastsatt høyere, "
+                       "står de på raden «For lite (+) / for mye (−) avsatt skatt» under "
+                       "«Skattemessig». Avklar med regnskapsfører.")
         return {"ok": False, "feil": [
-            f"Modellen tillater ikke hendelse {siste}: {beskriv(h)}. "
-            + HVORFOR.get(h["type"], "Hendelsen er ikke tillatt i denne tilstanden.")]}
+            f"Modellen tillater ikke hendelse {siste}: {beskriv(h)}. " + hvorfor]}
     m = re.search(r'<<\s*"EKORN-RESULTAT"', utdata)
     if not m or "No error has been found" not in utdata:
         raise Feil("TLC ga et uventet svar:\n" + utdata[-3000:])
@@ -1432,6 +1582,12 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
             kategori, kode = {(False, True): ("langsiktigGjeld", "2250"), (False, False): ("langsiktigGjeld", "2290"),
                               (True, True): ("kortsiktigGjeld", "2910"), (True, False): ("kortsiktigGjeld", "2990")}[
                 (bool(r.get("laan_kortsiktig")), personlige)]
+        if k == 2290:
+            # Lån fra et annet selskap: kortsiktig når det skal betales tilbake innen ett år,
+            # og gjeld til selskap i samme konsern når långiveren er i konsernet (som saft.rs).
+            kategori, kode = {(False, False): ("langsiktigGjeld", "2290"), (False, True): ("langsiktigGjeld", "2260"),
+                              (True, False): ("kortsiktigGjeld", "2990"), (True, True): ("kortsiktigGjeld", "2920")}[
+                (bool(r.get("selskapslaan_kortsiktig")), bool(r.get("selskapslaan_konsern")))]
         ut += ["<Account>", el("AccountID", k), el("AccountDescription", navn),
                el("GroupingCategory", kategori), el("GroupingCode", kode),
                el("AccountType", "GL"),
@@ -1587,8 +1743,11 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "anvendt_fremfoert_underskudd": "Anvendt fremført underskudd",
            "underskudd_til_fremfoering_neste_aar": "Underskudd til fremføring neste år",
            "skatt_ikke_krevd": "Avsatt skatt for fjoråret som ikke kreves inn",
+           "skatt_fastsatt_endring": "Skatt for fjoråret fastsatt annerledes enn avsatt",
            "kildeskatt": "Kildeskatt på utbytte fra utlandet",
            "kostnader_uten_fradrag": "Driftskostnader uten fradrag",
+           "renter_paa_skatt": "Renter på skatt uten fradrag",
+           "renter_paa_tilbakebetalt_skatt": "Renter på tilbakebetalt skatt, skattefrie",
            "endring_utsatt_skatt": "Endring i utsatt skattefordel",
            "utbytte_vedtatt_i_aaret": "Utbytte vedtatt i året (sum)",
            "utbytte_vedtatt_ubetalt": "Utbytte vedtatt i året, ikke betalt per 31.12",

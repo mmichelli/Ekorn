@@ -25,8 +25,11 @@ pub fn neste_knapp(rot: &Path, a: &Aar) -> &'static str {
         Some(3) if !kjerne::registeroppgave_foer_protokoll(rot, a.aar, crate::i_dag()) => "protokoll",
         // Aksjonærregisteroppgaven har frist før generalforsamlingen, og venter ikke på protokollen.
         Some(3) if har_filer(rot, a.aar) => "send",
-        Some(3 | 4) if rot.join(a.aar.to_string()).join("config.yaml").exists() => "filer",
-        Some(3 | 4) => "tallgrunnlag",
+        // Er tallgrunnlaget utdatert, må det lages på nytt før filene.
+        Some(3 | 4) if !rot.join(a.aar.to_string()).join("config.yaml").exists() || kjerne::config_avvik(rot, a.aar).is_some() => "tallgrunnlag",
+        // Filene er laget og stemmer: da er det bilagene som mangler.
+        Some(4) if har_filer(rot, a.aar) && kjerne::innsending_avvik(rot, a.aar).is_none() => "bilag",
+        Some(3 | 4) => "filer",
         _ if kjerne::formuesverdi_mangler(rot, a.aar) && kjerne::sendt_status(rot, a.aar, kjerne::Sendes::Aksjonaerregister) == crate::sending::tilstand::Sendestatus::Sendt => "tallgrunnlag",
         // Filene er laget: send dem, så lås året når det er sendt på ordentlig.
         _ if har_filer(rot, a.aar) && !sendt_paa_ordentlig(rot, a.aar) => "send",
@@ -158,7 +161,7 @@ pub fn rader(rot: &Path, a: &Aar, u: &Utseende, i_dag: NaiveDate) -> Vec<Rad> {
         rader.push(("send", tr!("Send inn"), if har_filer { vec!["send"] } else { vec![] }, Some(sendt_paa_ordentlig(rot, aar)), (!under.is_empty()).then(|| under.join("\n"))));
         rader.push(("laas", tr!("Lås året"), if a.foert { vec!["laas"] } else { vec![] }, Some(false), None));
     }
-    // Åpne merknader fra regnskapsføreren er neste steg på hans rad.
+    // Åpne merknader fra regnskapsføreren er neste steg på den raden.
     let naa = |id: &str, knapper: &[&str]| knapper.contains(&neste_knapp) || neste_knapp == "merknader" && id == "regnskapsforer";
     // Det som kommer etter neste steg, kan ikke gjøres ennå: de radene har ingen knapp.
     let neste_rad = rader.iter().position(|(id, _, knapper, ..)| !a.laast && naa(id, knapper));
@@ -185,12 +188,15 @@ pub fn rader(rot: &Path, a: &Aar, u: &Utseende, i_dag: NaiveDate) -> Vec<Rad> {
                 .filter(|k| !(er_neste && knapper.contains(&neste_knapp) && **k != neste_knapp || senere && **k != "gjennomgang" && **k != "send" && !(**k == "laas" && neste_knapp == "send" && gjort(3))))
                 .map(|k| Knapp { id: k, navn: knappenavn(k, a, u), hjelp: t(u, &format!("kort.{k}.hjelp")), framhevet: *k == neste_knapp })
                 .collect();
+            let neste = a.neste.as_deref().filter(|_| er_neste).map(uten_kommandoer);
+            // Det neste steg alt sier, står ikke en gang til under.
+            let under = under.filter(|u| !neste.as_ref().is_some_and(|n| n.contains(u.as_str())));
             Rad {
                 id,
                 tittel,
                 tegn,
                 tegn_hjelp,
-                neste: if er_neste { a.neste.as_deref().map(uten_kommandoer) } else { None },
+                neste,
                 under_dempet: er_neste || ferdig == Some(true),
                 under,
                 merknader: (er_neste && neste_knapp == "merknader").then(|| tr!("Vis merknadene")),
@@ -198,6 +204,23 @@ pub fn rader(rot: &Path, a: &Aar, u: &Utseende, i_dag: NaiveDate) -> Vec<Rad> {
             }
         })
         .collect()
+}
+
+/// Raden svaret på et steg hører til: den med knappen eieren trykket på. `hva` er navnet på
+/// steget i loggen. `None` når raden ikke er på kortet: da står svaret under lista.
+pub fn meldingsrad(hva: &str, rader: &[Rad]) -> Option<&'static str> {
+    let ider: &[&str] = match hva {
+        "sjekk" => &["foer"],
+        "gjennomgang" | "regnskapsforer" => &["regnskapsforer"],
+        "protokoll" => &["generalforsamling"],
+        "config" | "innsending" => &["klar"],
+        "send" => &["send"],
+        // Et låst år har ikke lenger raden med låseknappen.
+        "laas" => &["laas", "laast"],
+        "sikre" | "ny-nokkel" => &["kopi"],
+        _ => &[],
+    };
+    rader.iter().map(|r| r.id).find(|id| ider.contains(id))
 }
 
 /// Året med et neste steg, nyeste først: det tasten for neste steg gjelder.

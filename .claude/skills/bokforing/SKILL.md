@@ -29,8 +29,9 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
 | Penger inn fra et annet selskap, bekreftet som lån | Andre langsiktige lån (øker gjeld). Se «Lån fra selskap» under |
 | Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld). Rører verken resultat eller egenkapital |
-| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
-| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
+| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader. Er långiveren i samme konsern som selskapet: rentekostnad til foretak i samme konsern (konto 8130). Se «Lån fra selskap» under |
+| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, eller rentekostnad til foretak i samme konsern når långiveren er i konsernet, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
+| Utbytte eller salgssum til gode hos långiveren, gjort opp mot lånet (motregning, ikke en banktransaksjon) | Reduserer fordringen og andre langsiktige lån like mye. Verken inntekt eller kostnad. Se «Lån fra selskap» under |
 | Penger ut til et annet selskap, bekreftet som lån | Fordring (anleggsmiddel), ikke en kostnad. Se «Lån til selskap» under |
 | Penger inn fra låntakeren, bekreftet som nedbetaling, opp til utestående lån til låntakeren | Reduserer fordringen. Ikke en inntekt |
 | Renter på lån selskapet har gitt, betalt inn på kontoen | Finansinntekt, fullt skattepliktig. Se «Lån til selskap» under |
@@ -38,14 +39,16 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Penger inn fra banken, bekreftet som utbetalingen av et nedbetalingslån | Gjeld til kredittinstitusjoner (øker gjeld). Se «Lån i banken» under |
 | Penger ut til banken, bekreftet som betaling på lånet i banken | Avdrag, renter og gebyrer i ett beløp. Fordeles ved årets slutt. Se «Lån i banken» under |
 | Renter og gebyrer banken har belastet lånet i året, og renter som er påløpt 31.12 (ikke banktransaksjoner) | Rentekostnader. Resten av det som er betalt, er avdrag. Se «Lån i banken» under |
-| Renter betalt til eier (f.eks. på aksjonærlån) eller til Skatteetaten (rentetillegg, forsinkelsesrenter) | **Flagg og spør.** Renter til eier forutsetter en låneavtale, og renter til Skatteetaten kan blandes med skattebetalingen og har egne fradragsregler. Renter på lånet i banken er en del av betalingen på lånet |
-| Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
+| Renter Skatteetaten har lagt på skatten: rentetillegg på restskatt som ikke er betalt innen 31. mai året etter inntektsåret, eller renter fordi skatten er økt ved en endring. Brukeren bekrefter det mot skatteoppgjøret | Renter på skatt uten fradrag: rentekostnad i regnskapet, men ikke med i fradraget i skattepliktig inntekt (skatteloven § 6-40 femte ledd bokstav b og c, slå opp med `ekorn lov sktl 6-40`). Er betalingen til Skatteetaten større enn betalbar skatt i balansen, **spør** om resten er renter etter skatteoppgjøret: da føres betalingen som to linjer, skatten mot betalbar skatt og resten som renter på skatt. Krevde Skatteetaten en annen skatt enn den i balansen, se «Skatt fastsatt til et annet beløp» under. Skatteoppgjøret er påkrevd bilag |
+| Forsinkelsesrenter til Skatteetaten fordi skatten ble betalt etter forfall. Brukeren bekrefter det mot kravet fra Skatteetaten | Rentekostnader, med fradrag som andre renter av gjeld: forsinkelsesrenter er ikke blant unntakene i skatteloven § 6-40 femte ledd (slå opp med `ekorn lov sktl 6-40`). Er de betalt sammen med skatten, **spør** hvor mye de er: betalingen føres som skatten mot betalbar skatt, forsinkelsesrentene som rentekostnader, og det som er igjen som renter på skatt uten fradrag. Kravet fra Skatteetaten er påkrevd bilag |
+| Renter betalt til eier (f.eks. på aksjonærlån) | **Flagg og spør.** Renter til eier forutsetter en låneavtale. Renter på lånet i banken er en del av betalingen på lånet |
+| Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Er betalingen større enn leverandørgjelden, **spør** om det er samme regning: da føres den som to linjer, leverandørgjelden mot gjelden og resten som andre driftskostnader i år. Se «Ubetalte regninger» under |
 | Penger ut til eier for noe eieren har betalt for selskapet, med kvittering | Andre driftskostnader (utlegg). Flagg linja for regnskapsføreren. Lønn og honorar til eier er utenfor modellen |
 | Penger inn for arbeid, leie eller et styreverv, også fra et selskap på lista | Utenfor modellen: ikke utbytte, og fullt skattepliktig. Flagg og stopp |
 | Konsernbidrag, eller innbetalt kapital betalt tilbake fra en eierpost | Utenfor modellen: ikke utbytte (skatteloven § 10-3 andre ledd og § 10-11 andre ledd). Flagg og stopp |
 | Lønn eller honorar til en person, for eksempel styrehonorar | Utenfor modellen. Flagg og stopp |
 | Alle andre utbetalinger | Andre driftskostnader |
-| Utbetaling eieren bekrefter ikke gir fradrag i skatten (tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bot, gave) | Andre driftskostnader uten fradrag: kostnad i regnskapet, men ikke med i fradraget i skattepliktig inntekt. Spør eieren, ikke avgjør det selv. Renter på skatt er utenfor modellen |
+| Utbetaling eieren bekrefter ikke gir fradrag i skatten (tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bot, gave) | Andre driftskostnader uten fradrag: kostnad i regnskapet, men ikke med i fradraget i skattepliktig inntekt. Spør eieren, ikke avgjør det selv. Renter på skatt har sin egen rad |
 | Kjøp av eierpost | Aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer (finansielt anleggsmiddel) til kostpris. Se «Datterselskap, tilknyttet selskap eller andre aksjer» under |
 | En eierpost som har krysset grensen for datterselskap (kontroll, normalt over 50 % av stemmene) eller tilknyttet selskap (20 %), ved kjøp eller salg | Flagg og stopp. Aksjene skal til en annen linje i balansen, og den flyttingen er utenfor modellen. Etter et delsalg av et datterselskap eller tilknyttet selskap: spør om selskapet fortsatt er det 31.12 |
 | Kjøp av andeler i et fond, eller penger flyttet til en konto hos en megler (for eksempel Nordnet) | Flagg og stopp, til fila med bevegelsene hos megleren eller forvalteren er lagt ved (raden under). Pengene hos megleren er en konto til. For andre fond enn norske aksjefond gjelder fritaksmetoden bare aksjeandelen (skatteloven § 10-20), og de er utenfor modellen |
@@ -58,6 +61,10 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Aksjer som er skrevet ned, og der grunnen til nedskrivningen er borte (ikke en banktransaksjon) | Reversering av nedskrivning av finansielle eiendeler (finansinntekt), høyst opp til kostprisen. Ikke skattepliktig inntekt |
 | Salg av aksjer som er skrevet ned | Nedskrivningen på aksjene som selges, går ut ved salget, som reversering av nedskrivning: samme del av nedskrivningen som av kostprisen, og alt når resten selges. Gevinst eller tap regnes mot kostprisen, så summen er den samme som mot det aksjene sto til. Ingen av delene virker på skatten. Kan det ikke avgjøres om aksjene som selges, er de som er skrevet ned: flagg og stopp |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
+| Forskuddsskatt til Skatteetaten som er større enn betalbar skatt i balansen. Brukeren bekrefter at det er forskuddsskatt | Betalbar skatt gjøres opp, og resten er skatt til gode (kortsiktig fordring), ikke en kostnad. Forskuddsskatten settes lik skatten ved forrige skattefastsetting, og betales 15. februar og 15. april året etter inntektsåret (skattebetalingsloven §§ 6-5 og 10-20). Føres som to linjer i loggen |
+| Penger tilbake fra Skatteetaten når selskapet har skatt til gode | **Spør** hvor mye skatteoppgjøret viser som renter. Det som kommer tilbake uten rentene, reduserer skatt til gode og skal være hele beløpet selskapet har til gode: er det noe annet, har Skatteetaten fastsatt en annen skatt enn regnskapet har (se «Skatt fastsatt til et annet beløp» under). Rentene er andre finansinntekter, og ikke skattepliktig inntekt (skatteloven § 5-60, slå opp med `ekorn lov sktl 5-60`). Skatteoppgjøret er påkrevd bilag |
+| Skatt til gode 31.12 | **Spør** hva skatteoppgjøret viste. Kommer ingenting tilbake, fordi beløpet er under 100 kr eller skatten ble fastsatt høyere enn avsatt, går det mot skattekostnaden (se «Skatt fastsatt til et annet beløp» under). Ellers **flagg og stopp**: skatt til gode som ikke er kommet tilbake i året, er utenfor modellen |
+| Skatten for fjoråret fastsatt til et annet beløp enn det som var avsatt | **Spør** hva skatteoppgjøret viser. Forskjellen føres mot årets skattekostnad, uten å endre skattepliktig inntekt. Se «Skatt fastsatt til et annet beløp» under |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
 | Utsatt skattefordel av underskudd til fremføring, som sto i balansen 01.01 (ikke en banktransaksjon) | Eieren velger ved årets slutt om den skal følge underskuddet, stå uendret eller føres ut. Endringen er skattekostnad. Se «Utsatt skattefordel» under |
 | Utsatt skatt (gjeld), og utsatt skattefordel av andre forskjeller enn underskudd til fremføring | **Flagg og stopp.** Utenfor den låste modellen |
@@ -68,13 +75,29 @@ Utbytte og ubetalte regninger per 31.12 er de to postene som **ikke** stammer fr
 
 ### Skatt som ikke kreves inn
 
-Står det betalbar skatt i balansen 01.01, og den ikke er betalt fra kontoen i løpet av året, **spør** hva skatteoppgjøret for fjoråret sa. «Skatte- og avgiftskrav samt tilgodebeløp, inkludert eventuelle gebyrer og renter etter skattebetalingsloven § 11-2, § 11-4 og § 11-5, som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1 første ledd), og slike beløp «kan henholdsvis utgiftsføres eller inntektsføres i regnskapet» (§ 10-4-3).
+Står det betalbar skatt i balansen 01.01, og den ikke er betalt fra kontoen i løpet av året, **spør** hva skatteoppgjøret for fjoråret sa. «Skatte- og avgiftskrav samt tilgodebeløp, inkludert eventuelle gebyrer og renter etter skattebetalingsloven § 11-2, § 11-4 og § 11-5, som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1 første ledd). Selskapet skylder da ikke lenger beløpet, og gjelden går ut mot skattekostnaden.
 
 - **Betalt:** betalingen skal stå i bankeksporten som betalbar skatt. Finnes den ikke der (betalt fra en annen konto), er det utenfor modellen: flagg og spør.
-- **Ingenting å betale, beløpet var under 100 kr** (bare når betalbar skatt 01.01 var under 100 kr): før beløpet som står igjen, ut av betalbar skatt (debet 2500) mot skattekostnad (kredit 8300), datert 31.12. Det er ikke en banktransaksjon, og skal ikke i transaksjonsloggen: skriv det under «Skattemessig» (se malen). Årets skattekostnad blir beregnet skatt minus beløpet, og kan bli negativ. Skattepliktig inntekt endres ikke: skattekostnaden er en permanent forskjell. Skatteoppgjøret er påkrevd bilag.
-- **Noe annet** (Skatteetaten krevde et annet beløp, eller skatten ble betalt fra eierens konto): utenfor modellen. Flagg og spør, og be brukeren avklare med regnskapsfører.
+- **Ingenting å betale, beløpet var under 100 kr** (bare når det som er igjen å betale etter forskuddsskatten, er under 100 kr; hele skatten kan være høyere): før beløpet som står igjen, ut av betalbar skatt (debet 2500) mot skattekostnad (kredit 8300), datert 31.12. Det er ikke en banktransaksjon, og skal ikke i transaksjonsloggen: skriv det under «Skattemessig» (se malen). Årets skattekostnad blir beregnet skatt minus beløpet, og kan bli negativ. Skattepliktig inntekt endres ikke: skattekostnaden er en permanent forskjell. Skatteoppgjøret er påkrevd bilag.
+- **Skatten ble fastsatt lavere enn avsatt (men over 0), og under 100 kr er igjen å betale:** to føringer 31.12, begge debet 2500 og kredit 8300. Avsatt minus fastsatt skatt står på raden «For lite (+) / for mye (−) avsatt skatt», og det som er igjen å betale, på raden for skatt som ikke kreves inn. Har selskapet betalt inntil 100 kr for mye, kommer det ikke tilbake: da står hele resten i balansen på den første raden.
+- **Skatten ble fastsatt lavere enn avsatt, og det som ble fastsatt, er betalt:** se «Skatt fastsatt til et annet beløp» under.
+- **Noe annet** (Skatteetaten krevde et annet beløp som ikke passer reglene under, eller skatten ble betalt fra eierens konto): utenfor modellen. Flagg og spør, og be brukeren avklare med regnskapsfører.
 
 Blir årets beregnede skatt mellom 1 og 99 kr, skriv en merknad om at Skatteetaten ikke krever inn krav under 100 kr, og at neste års veiviser spør om det.
+
+### Skatt fastsatt til et annet beløp
+
+Skatten i årsregnskapet er et anslag, og skatteoppgjøret året etter kan vise et annet beløp. Forskjellen er for lite eller for mye avsatt skatt, og føres mot skattekostnaden i året skatteoppgjøret kommer: «Ved endring av regnskapsestimat skal virkningen resultatføres i den perioden estimatet endres, med mindre resultatføringen kan utsettes i samsvar med god regnskapsskikk» (regnskapsloven § 4-2 andre ledd, slå opp med `ekorn lov rskl 4-2`). Skyldes forskjellen en feil i fjorårets regnskap og ikke et anslag, kan et lite foretak føre den over resultatet på samme måte (regnskapsloven § 4-3 tredje ledd). I skattemeldingen står den på kode 8323 (for lite avsatt) eller 8324 (for mye avsatt). Skattepliktig inntekt og underskuddet til fremføring endres ikke. **Spør** alltid hva skatteoppgjøret viser som skatt og som renter, og før bare når tallene stemmer med banken på kronen.
+
+- **Fastsatt høyere, og betalt:** betalingen er større enn betalbar skatt i balansen. Det som står igjen i balansen, er `Betalbar skatt`. Fastsatt skatt minus avsatt skatt er `Skatt fastsatt høyere enn avsatt` (debet 8300, kredit 1920). Resten er renter Skatteetaten har lagt på, `Renter på skatt uten fradrag`, og forsinkelsesrenter hvis skatten også ble betalt etter forfall, `Rentekostnader`: kravet fra Skatteetaten viser dem, og er da også bilag. Alt skal til sammen være betalingen.
+- **Fastsatt høyere mens selskapet har skatt til gode:** mindre kommer tilbake. Fastsatt skatt minus avsatt skatt går fra skatt til gode til skattekostnaden (debet 8300, kredit 1579) uten en linje i loggen, og er høyst det selskapet har til gode. Det som kommer tilbake uten rentene, er `Skatt til gode`, og rentene er `Renter på tilbakebetalt skatt`. Er økningen større enn det selskapet har til gode, går hele beløpet til gode mot skattekostnaden, og selskapet betaler resten (`Skatt fastsatt høyere` i loggen).
+- **Ingenting kommer tilbake av skatt til gode:** enten er beløpet under 100 kr, eller så ble skatten fastsatt høyere enn avsatt, og er mindre enn 100 kr fra det selskapet har betalt (skattebetalingsforskriften § 10-4-1). Hele beløpet går fra skatt til gode til skattekostnaden (debet 8300, kredit 1579), datert 31.12, uten en linje i loggen.
+- **Fastsatt lavere, og penger tilbake:** det som kommer tilbake uten rentene, skal være det selskapet har betalt minus den fastsatte skatten. Har selskapet skatt til gode, gjøres den opp først (`Skatt til gode`). Resten er `Skatt fastsatt lavere enn avsatt` (debet 1920, kredit 8300), og rentene er `Renter på tilbakebetalt skatt`. Står det fortsatt betalbar skatt i balansen, skal den ikke betales, og går ut mot skattekostnaden (debet 2500, kredit 8300) uten en linje i loggen.
+- **Fastsatt lavere, og det som ble fastsatt, er betalt:** det som står igjen i balansen ved årets slutt, går ut mot skattekostnaden (debet 2500, kredit 8300), datert 31.12. Det er ikke en banktransaksjon, og skal ikke i transaksjonsloggen. Det selskapet har betalt, skal være den fastsatte skatten.
+
+Skriv hele endringen på raden «For lite (+) / for mye (−) avsatt skatt for <år-1> (skatteoppgjøret)» under «Skattemessig», positiv når skatten ble fastsatt høyere. Årets skattekostnad er beregnet skatt pluss raden, og kan bli negativ. Kontrollen leser raden: det av endringen som ikke står i transaksjonsloggen, er det som går ut av betalbar skatt (`skatt_fastsatt_lavere`) når skatten ble fastsatt lavere, og ut av skatt til gode (`skatt_fastsatt_mot_til_gode`) når den ble fastsatt høyere. Skatteoppgjøret er påkrevd bilag.
+
+**Flagg og stopp** når det ikke var avsatt skatt 01.01, når skatten ble fastsatt til 0, når en betaling som er lavere enn skatten i balansen har renter i seg, og når endringen gjelder et år lenger tilbake enn fjoråret. Da kan skattepliktig inntekt eller underskuddet til fremføring være et annet enn regnskapet har.
 
 ### Utsatt skattefordel
 
@@ -100,7 +123,7 @@ Har selskapet både utestående avsatt utbytte og utestående lån fra aksjonær
 
 ### Utbetaling uten avsetning
 
-Går det penger til eier uten at det står en avsetning fra i fjor å dekke dem med, skal du **stoppe og spørre**, ikke føre det som utbytte. Det er fire mulige svar, og bare brukeren vet hvilket som gjelder:
+Går det penger til eier uten at det står en avsetning fra i fjor å dekke dem med, skal du **stoppe og spørre**, ikke føre det som utbytte. Det er fem mulige svar, og bare brukeren vet hvilket som gjelder:
 
 1. **Nedbetaling av lån fra aksjonær**, opp til utestående lån (inngående lån + årets innskudd − det som allerede er nedbetalt). Reduserer `laan_fra_aksjonaer` og rører ikke egenkapitalen. Er utbetalingen større enn utestående lån, er resten ikke en nedbetaling: spør om resten på nytt.
 2. **Utbytte vedtatt i løpet av året** på grunnlag av sist godkjente årsregnskap (aksjeloven § 8-2 andre ledd). Da føres beløpet som `utbytte_utbetalt` og reduserer egenkapitalen i utbetalingsåret. Krev at brukeren bekrefter at det finnes et vedtak datert senest på betalingsdagen. **Ekorn lager ikke det bilaget:** protokollen for dette året skrives våren etter og kan ikke tilbakedatere et vedtak. Mangler bilaget, si det rett ut i stedet for å produsere et. **Krev dekning i sist godkjente balanse:** utdelingsgrunnlaget er balansen i sist godkjente årsregnskap, ikke årets (aksjeloven § 8-1). Opptjent egenkapital (`annen_egenkapital`, uten overkursen) i fjorårets balanse per 31.12, minus andre utdelinger som allerede er vedtatt i år på grunnlag av samme balanse, må dekke beløpet. Årets resultat teller ikke med. Dekker den ikke, **stopp**: utdelingen kan være ulovlig (aksjeloven § 3-7), med mindre den bygger på en godkjent mellombalanse (§ 8-2 a). Be brukeren avklare med regnskapsfører.
@@ -183,8 +206,14 @@ Et holdingselskap kan ha lånt penger av et annet selskap, for eksempel til å k
 - **Spør brukeren** om hver banklinje til eller fra långiveren: nytt lån, nedbetaling eller renter. Beskrivelsen alene avgjør det ikke. Låneavtalen er påkrevd bilag.
 - **Renter som legges til lånet** i stedet for å betales, står ikke i bankeksporten. Spør etter oppgaven fra långiveren over renter og saldo 31.12, før rentene som rentekostnader med lånet som motpost, og kontroller at saldoen 31.12 stemmer med oppgaven. Oppgaven er påkrevd bilag.
 - Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader (rentekostnader minus renteinntekter) over 5 millioner kroner i året, kan fradraget avskjæres (skatteloven § 6-41, slå opp med `ekorn lov sktl 6-41`). Flagg og stopp.
-- **Flagg og stopp** når lånet er gjort opp helt eller delvis uten at pengene gikk over kontoen, for eksempel når selskapet selger en eierpost til långiveren og salget gjøres opp mot lånet (motregning). Verken salget eller nedbetalingen står da i bankeksporten.
-- **Flagg og spør** når lånet skal betales tilbake innen ett år eller kan kreves tilbake når som helst (kortsiktig gjeld), når det er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
+- **Motregning.** Har långiveren vedtatt et utbytte til selskapet, eller kjøpt aksjer av selskapet, og er kravet gjort opp mot lånet i stedet for å bli betalt, står verken inntekten eller nedbetalingen i bankeksporten. Før først utbyttet eller salget som noe selskapet har til gode («Fordringer»), og før deretter motregningen: fordringen og lånet går ned like mye, og ingenting er ny inntekt. Aldri mer enn det som står til gode, og aldri mer enn lånet med årets renter. Spør brukeren om beløpet, og om det er långiveren selv som skylder pengene. Avtalen eller erklæringen om motregning er påkrevd bilag, og saldoen i oppgaven fra långiveren skal være etter motregningen.
+- **Flagg og stopp** når lånet er gjort opp helt eller delvis på en annen måte uten at pengene gikk over kontoen: ettergivelse, omgjøring til aksjer, eller motregning mot noe annet enn utbytte eller salgssum selskapet har til gode.
+- **Spør brukeren til slutt i året** når lånet skal betales tilbake. Skal hele lånet betales tilbake innen ett år etter 31.12, eller kan långiveren kreve det tilbake når som helst, er det kortsiktig gjeld: raden i balansen heter da `Lån fra selskap (kortsiktig)` og står under kortsiktig gjeld, etter avsatt utbytte, i stedet for `Andre langsiktige lån`. Et lån med avdrag står som langsiktig i sin helhet (regnskapsloven § 5-13 tredje ledd, slå opp med `ekorn lov rskl 5-13`). Kontoen er 2290 uansett: det er bare plassen i balansen og i innsendingen (annen kortsiktig gjeld) som endres.
+- **Fjorårets tall står der fjorårets regnskap hadde lånet** (regnskapsloven § 6-6). Det året lånet skifter plass, har balansen begge radene: årets tall på den ene og fjorårets på den andre, med 0 i den andre kolonnen. Det samme gjelder `Lån fra aksjonær` og `Lån fra aksjonær (kortsiktig)`.
+- **Långiver i samme konsern.** Er långiveren et datterselskap (en eierpost med samme navn og over 50 % eierandel), eller står den med `samme_konsern: true` under `laangivere` i `selskap.yaml` (et søsterselskap eller et morselskap), er rentene **rentekostnad til foretak i samme konsern** (konto 8130, regnskapsloven § 6-1, slå opp med `ekorn lov rskl 6-1`). Raden i resultatet heter `Rentekostnad til foretak i samme konsern` og står foran `Rentekostnader`, seksjonen heter `## Lån fra selskap i samme konsern`, og banklinjene med renter får betegnelsen `Renter på lån fra selskap i samme konsern`. `ekorn sjekk` leser forholdet fra overskriften og betegnelsen. Lånet står på konto 2290 som ellers, med koden for gjeld til selskap i samme konsern i SAF-T-fila og næringsspesifikasjonen (2260, eller 2920 når det er kortsiktig). Noten om lånet skal si hvor mye av gjelden som gjelder foretak i samme konsern og tilknyttet selskap (§ 7-36 femte ledd). Fradraget i skatten er det samme som for andre renter.
+- **Selskap i konsern.** Et selskap som ved utgangen av året før var med i et konsernregnskap, eller kunne ha vært det, er selskap i konsern (skatteloven § 6-41 femte ledd, slå opp med `ekorn lov sktl 6-41`). Et datterselskap selskapet eide ved inngangen til året er nok, og det er også en aksjonær som er et selskap med over halvparten av aksjene. Da skal skattemeldingen ha opplysninger om rentene i den norske delen av konsernet, også når rentene er små. Spør brukeren hvem i konsernet som gir oversikten over netto rentekostnader: et annet selskap (navn og organisasjonsnummer), eller selskapet selv (da trengs netto rentekostnader for hvert av de andre norske selskapene i konsernet). Skriv svaret under `## Rentebegrensning` i `regnskap.md`. Er netto rentekostnader i den norske delen av konsernet over 25 millioner kroner til sammen (fjerde ledd), flagg og stopp: da må skattemeldingen ha hele beregningen, og den lager ikke Ekorn. Svar aldri på brukerens vegne, og gjett ikke de andre selskapenes tall.
+- **Flagg og spør** når bare noen av långiverne er i konsernet, eller når aksjene i et datterselskap som er långiver, er solgt i året. Lånene fra flere selskaper føres samlet, og forholdet 31.12 avgjør: før da alt som andre rentekostnader, og si fra om at fordelingen må avklares med regnskapsføreren.
+- **Flagg og spør** når lånet er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
 
 ### Lån til selskap
 
@@ -275,9 +304,9 @@ Aksjene er realisert når eiendomsretten går over til kjøperen: «Realisasjon 
    - **Fremførbart underskudd 01.01** = «Underskudd til fremføring neste år» under «Skattemessig» i `<år-1>/regnskap.md`. Finnes ikke fjorårets fil (år 1, eller år ført utenfor Ekorn), **spør brukeren** om fremførbart underskudd fra fjorårets skattemelding i stedet for å anta 0. Fastsett tallet hvert år, også når årets inntekt er negativ: det er dette tallet `ekorn config` setter i skattemeldingen.
    - **Hvert tall som går inn i beregningen, rundes først til hele kroner hver for seg** (en halv krone rundes til nærmeste partall, som i skattemeldingen): utbyttet, renteinntektene, driftskostnadene og rentekostnadene. Øre i fremførbart underskudd 01.01 faller bort. Regnes skatten av øre, blir den noen ganger 1 krone en annen enn i skattemeldingen. Beløpene i resultatet og balansen beholder ørene.
    - `skattepliktig_utbytte` regnes slik (fritaksmetoden, sktl. § 2-38 sjette ledd): hvert utbytte følger eierandelen i selskapet det kom fra. Utbytte fra en eierpost på mer enn 90 % er fullt fritatt. Av alt annet utbytte, fra eierposter på 20 til 90 % og fra andre aksjer, er 3 % skattepliktig: legg sammen de to delene, hver i hele kroner, ta 3 % og rund opp til nærmeste krone. Et år kan ha begge slag. Utbyttet er fullt fritatt bare når eierandelen er mer enn 90 %: unntaket fra sjablonen gjelder konsern etter sktl. § 10-4, som krever *mer enn* 90 % av aksjene og stemmene, så nøyaktig 90 % gir 3 %. Utbytte fra andre aksjer får alltid 3 %. Eierandelen står under `eierposter` i `selskap.yaml`. Skriv eierandelen på hvert utbytte i transaksjonsloggen, slik at kontrollen kan regne det samme. Dette er en skattegrense og har ingenting med om eierposten er datterselskap å gjøre: en eierandel på 60 % er datterselskap i balansen, men utbyttet derfra er likevel 3 %-beskattet.
-   - `skattepliktig_inntekt` = `skattepliktig_utbytte + andre_finansinntekter − andre_driftskostnader − rentekostnader`. Er noen av driftskostnadene ført uten fradrag, legges de til igjen: fradraget er `andre_driftskostnader` i hele kroner minus kostnadene uten fradrag i hele kroner, slik skattemeldingen regner (linja i resultatet, og så tillegget). Renteinntektene tas med fullt ut: fritaksmetoden gjelder bare utbytte. Gevinst og tap ved realisasjon av aksjer holdes utenfor: under fritaksmetoden er gevinsten skattefri og tapet ikke fradragsberettiget (sktl. § 2-38), og 3 %-sjablonen gjelder bare utbytte, ikke gevinst. Dette gjelder aksjer i norske aksjeselskaper. Er det solgte selskapet utenlandsk, **flagg og spør**: fritaksmetoden har egne vilkår for selskaper utenfor EØS og i lavskatteland (sktl. § 2-38), og Ekorn avgjør ikke det.
+   - `skattepliktig_inntekt` = `skattepliktig_utbytte + andre_finansinntekter − andre_driftskostnader − rentekostnader`. Er noen av driftskostnadene ført uten fradrag, legges de til igjen: fradraget er `andre_driftskostnader` i hele kroner minus kostnadene uten fradrag i hele kroner, slik skattemeldingen regner (linja i resultatet, og så tillegget). Renter på skatt står i `rentekostnader` og legges til igjen på samme måte: fradraget er `rentekostnader` i hele kroner minus rentene på skatt i hele kroner. Renteinntektene tas med fullt ut: fritaksmetoden gjelder bare utbytte. Gevinst og tap ved realisasjon av aksjer holdes utenfor: under fritaksmetoden er gevinsten skattefri og tapet ikke fradragsberettiget (sktl. § 2-38), og 3 %-sjablonen gjelder bare utbytte, ikke gevinst. Dette gjelder aksjer i norske aksjeselskaper. Er det solgte selskapet utenlandsk, **flagg og spør**: fritaksmetoden har egne vilkår for selskaper utenfor EØS og i lavskatteland (sktl. § 2-38), og Ekorn avgjør ikke det.
    - Er `skattepliktig_inntekt` positiv, trekk fra fremførbart underskudd 01.01, høyst like mye som inntekten. Det som trekkes fra er «anvendt fremført underskudd».
-   - `skattekostnad` = 22 % av det som står igjen, rundet **ned** til nærmeste hele krone: «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone» (skattebetalingsforskriften § 10-4-4). 288 kr gir 63,36 kr, som føres som 63 kr. 3 %-sjablonen over er inntekt, ikke selve kravet, og rundes fortsatt opp. Er `skattepliktig_inntekt` 0 eller negativ etter fradrag, er skattekostnaden 0. Er fjorårets skatt ført ut fordi den ikke kreves inn (se «Skatt som ikke kreves inn»), trekkes beløpet fra: `skattekostnad` = beregnet skatt − skatt som ikke kreves inn, og kan bli negativ.
+   - `skattekostnad` = 22 % av det som står igjen, rundet **ned** til nærmeste hele krone: «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone» (skattebetalingsforskriften § 10-4-4). 288 kr gir 63,36 kr, som føres som 63 kr. 3 %-sjablonen over er inntekt, ikke selve kravet, og rundes fortsatt opp. Er `skattepliktig_inntekt` 0 eller negativ etter fradrag, er skattekostnaden 0. Er fjorårets skatt ført ut fordi den ikke kreves inn (se «Skatt som ikke kreves inn»), trekkes beløpet fra: `skattekostnad` = beregnet skatt − skatt som ikke kreves inn, og kan bli negativ. Er fjorårets skatt fastsatt til et annet beløp enn avsatt (se «Skatt fastsatt til et annet beløp»), legges forskjellen til: positiv når den ble fastsatt høyere, negativ når den ble fastsatt lavere.
    - **Underskudd til fremføring neste år**: er `skattepliktig_inntekt` negativ, fremførbart underskudd 01.01 pluss hele det negative beløpet. Er den positiv, fremførbart underskudd 01.01 minus anvendt fremført underskudd. Dette er saldoen 31.12. Den blir neste års 01.01-tall og skal **ikke** i `config.yaml` i år: skatteberegningen legger selv til årets underskudd, så saldoen 31.12 i feltet teller årets underskudd to ganger.
 4. **Årsresultat** = `utbytte_fra_datterselskap + utbytte_fra_andre_aksjer + andre_finansinntekter + gevinst_ved_realisasjon_av_aksjer − tap_ved_realisasjon_av_aksjer − andre_driftskostnader − rentekostnader − skattekostnad`
 5. **Utbytte for året.** Dette er en beslutning, ikke en transaksjon, så den kommer ikke fra bankeksporten. Spør brukeren om styret foreslår utbytte for dette regnskapsåret. Blir svaret ja:
@@ -294,7 +323,7 @@ Aksjene er realisert når eiendomsretten går over til kjøperen: «Realisasjon 
    - `avsatt_utbytte` = inngående avsatt utbytte − utbetalt i år mot den avsetningen + `avsatt_utbytte_i_aar`
    - `laan_fra_aksjonaer` = inngående lån + årets innskudd fra eier − årets nedbetaling. Kan ikke bli negativ: da er noe feilklassifisert
    - `leverandoergjeld` = inngående leverandørgjeld − betalt i år + årets ubetalte regninger per 31.12. Kan ikke bli negativ: da er en betaling feilklassifisert
-   - `betalbar_skatt` = inngående betalbar skatt − skatt betalt i år − skatt som ikke kreves inn + årets beregnede skatt. Skatten fastsettes og betales året etter, så årets skattekostnad står normalt ubetalt i balansen per 31.12. Dette er motposten til skattekostnaden: uten den går ikke balansen opp.
+   - `betalbar_skatt` = inngående betalbar skatt − skatt betalt i år − skatt som ikke kreves inn − det som går ut fordi skatten ble fastsatt lavere + årets beregnede skatt. Skatten fastsettes og betales året etter, så årets skattekostnad står normalt ubetalt i balansen per 31.12. Dette er motposten til skattekostnaden: uten den går ikke balansen opp.
 7. **Kontroller at balansen går opp:** sum eiendeler = sum egenkapital og gjeld. Hvis ikke, finn årsaken (oftest en feilklassifisert transaksjon eller feil åpningssaldo) før du går videre.
 8. **Utbytte uten dekning:** hvis `annen_egenkapital < 0` per 31.12 etter at en avsetning er trukket fra, **stopp**: utbytte kan bare deles ut av fri egenkapital (aksjeloven § 8-1), og Ekorn fører ikke utdeling av overkurs. Er det bare vedtatt utbytte i året, som hadde dekning da det ble vedtatt, stopp hvis `overkursfond + annen_egenkapital < 0`. Dette gjelder avsetningen like fullt som en utbetaling, siden begge er utdelinger etter § 8-1. Kontrollen her gjelder årets balanse. Et utbytte vedtatt i året skal i tillegg ha dekning i sist godkjente balanse (valg 2 i «Utbetaling uten avsetning»), og at årets resultat dekker det, er ikke nok.
 
@@ -318,6 +347,7 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Gevinst ved realisasjon av aksjer | <x> | ... |
 | Renteinntekt fra foretak i samme konsern | <x> | ... |
 | Andre finansinntekter (renteinntekter) | <x> | ... |
+| Rentekostnad til foretak i samme konsern | <x> | ... |
 | Rentekostnader | <x> | ... |
 | Tap ved realisasjon av aksjer | <x> | ... |
 | Andre finanskostnader | 0 | ... |
@@ -364,16 +394,18 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Renteinntekter (fullt skattepliktig) | <x> |
 | Driftskostnader og rentekostnader (fradrag) | <x> |
 | Driftskostnader uten fradrag (tvangsmulkt, gebyr, gave), holdt utenfor | <x> |
+| Renter på skatt uten fradrag (rentetillegg), holdt utenfor | <x> |
 | Gevinst (+) / tap (−) ved realisasjon av aksjer, holdt utenfor (fritaksmetoden) | <x> |
 | Skattepliktig inntekt før fradrag | <x> |
 | Anvendt fremført underskudd | <x> |
 | Skattepliktig inntekt | <x> |
 | Beregnet skatt (22 %) | <x> |
 | Avsatt skatt for <år-1> som ikke kreves inn (skattebetalingsforskriften § 10-4-1) | −<x> |
+| For lite (+) / for mye (−) avsatt skatt for <år-1> (skatteoppgjøret) | <x> |
 | Endring i utsatt skattefordel (nedgang +, økning −), uten virkning for skattepliktig inntekt | <x> |
 | **Underskudd til fremføring neste år** | <x> |
 
-Raden «Avsatt skatt for <år-1> som ikke kreves inn» står bare med når fjorårets skatt er ført ut (se «Skatt som ikke kreves inn»). `skattekostnad` i resultatregnskapet er da «Beregnet skatt (22 %)» minus beløpet. Kontrollen leser raden som en hendelse i modellen (`skatt_ikke_krevd`).
+Raden «Avsatt skatt for <år-1> som ikke kreves inn» står bare med når fjorårets skatt er ført ut (se «Skatt som ikke kreves inn»). `skattekostnad` i resultatregnskapet er da «Beregnet skatt (22 %)» minus beløpet. Kontrollen leser raden som en hendelse i modellen (`skatt_ikke_krevd`). Raden «For lite (+) / for mye (−) avsatt skatt for <år-1>» står bare med når fjorårets skatt er fastsatt til et annet beløp enn avsatt (se «Skatt fastsatt til et annet beløp»), og legges til «Beregnet skatt (22 %)» på samme måte.
 
 «Fremførbart underskudd 01.01» er input til `underskudd_til_fremfoering` i `config.yaml` (`ekorn config`). «Underskudd til fremføring neste år» er saldoen 31.12 og blir neste års 01.01-tall. Uten seksjonen må tallet hentes manuelt fra fjorårets skattemelding hvert år.
 
@@ -426,7 +458,7 @@ Står et utbytte fra et tidligere år ubetalt 31.12, spør når det skulle betal
 Denne seksjonen er input til neste års bokføring og til `leverandoergjeld` i `config.yaml` (`ekorn config`). Skriv «Ingen» i den første tabellen hvis brukeren bekreftet at det ikke er ubetalte regninger.
 
 ## Lån fra selskap
-Bare når selskapet har lån fra et annet selskap.
+Bare når selskapet har lån fra et annet selskap. Er långiveren i samme konsern som selskapet, heter seksjonen `## Lån fra selskap i samme konsern`.
 
 Långiver: <selskap> (org.nr. <org.nr.>).
 
@@ -435,9 +467,11 @@ Långiver: <selskap> (org.nr. <org.nr.>).
 | Lån fra selskap 01.01 | <x> |
 | Innbetalt (+) / nedbetalt (−) i året | <x> |
 | Renter lagt til lånet | <x> |
+| Motregnet mot utbytte til gode | -<x> |
+| Motregnet mot salgssum til gode | -<x> |
 | **Lån fra selskap 31.12** | <x> |
 
-«Renter lagt til lånet» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Lån fra selskap 31.12 er `andre_langsiktige_laan` i balansen.
+«Renter lagt til lånet» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Det samme gjelder de to radene om motregning, som bare er med når noe er gjort opp mot lånet: de føres etter det som er blitt til gode i året, og beløpet står også under «Fordringer», på raden «Gjort opp mot lånet fra selskap (motregning)» eller «Salgssum gjort opp mot lånet fra selskap (motregning)». «Innbetalt (+) / nedbetalt (−) i året» er bare det som gikk over kontoen. Lån fra selskap 31.12 er `andre_langsiktige_laan` i balansen.
 
 ## Lån i banken
 Bare når selskapet har, eller har hatt i året, lån i en bank.
@@ -472,6 +506,23 @@ Lån selskapet har gitt andre selskaper. Låntaker: <selskap> (org.nr. <org.nr.>
 
 Radene gjentas for `tilknyttet selskap` og `annet selskap` når selskapet har slike lån. «Renter lagt til lånet til …» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Saldoen 31.12 er lik linjen i balansen. De tre linjene for lån og linjen «Renteinntekt fra foretak i samme konsern» står bare i resultatregnskapet og balansen når selskapet har eller hadde slike lån, og da står ikke raden «Langsiktige fordringer».
 
+## Rentebegrensning
+Bare når selskapet var i konsern ved inngangen til året (se «Selskap i konsern» over). Gir et annet selskap i konsernet oversikten over rentene:
+
+| Oversikten gis av | Org.nr. |
+|---|---|
+| <selskap> | <org.nr.> |
+
+Gir selskapet oversikten selv, står hvert norske selskap i konsernet med netto rentekostnader (rentekostnader minus renteinntekter, negativt når renteinntektene er størst). Selskapet selv står først, med tallet fra resultatet i hele kroner:
+
+| Selskap | Org.nr. | Netto rentekostnader <år> |
+|---|---|--:|
+| <selskapet selv> | <org.nr.> | <x> |
+| <annet selskap> | <org.nr.> | <x> |
+| **Sum** | | <x> |
+
+`ekorn sjekk` holder oversikten mot regnskapet: tallet for selskapet selv skal være rentene i resultatet, og summen kan ikke være over 25 millioner kroner. `ekorn config` leser seksjonen og skriver `rentebegrensning` i `config.yaml`. Gjennomgangen sier fra når selskapet var i konsern og seksjonen mangler.
+
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |
 |---|---|--:|---|
@@ -484,7 +535,7 @@ Radene gjentas for `tilknyttet selskap` og `annet selskap` når selskapet har sl
 
 ### Betegnelser i transaksjonsloggen
 
-Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start cella med nøyaktig én av betegnelsene under. Fri tekst kan følge etter.
+Kolonnen «Klassifisert som» leses maskinelt av `ekorn sjekk` og `scripts/tla_sjekk.py`. Start cella med nøyaktig én av betegnelsene under. Fri tekst kan følge etter.
 
 | Betegnelse | Brukes for |
 |---|---|
@@ -493,6 +544,7 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Lån fra selskap (innbetaling)` | Penger inn fra et annet selskap, bekreftet som lån |
 | `Lån fra selskap (nedbetaling)` | Penger ut til långiveren, bekreftet som nedbetaling |
 | `Renter på lån fra selskap` | Renter på lånet, betalt fra kontoen |
+| `Renter på lån fra selskap i samme konsern` | Renter på lånet, betalt fra kontoen, når långiveren er i samme konsern som selskapet |
 | `Lån i banken (nytt lån)` | Penger inn fra banken, bekreftet som utbetalingen av et nedbetalingslån |
 | `Lån i banken (betaling)` | Penger ut til banken, bekreftet som betaling på lånet: avdrag, renter og gebyrer i ett beløp |
 | `Lån til datterselskap (utbetaling)` | Penger ut til en låntaker, bekreftet som lån. `tilknyttet selskap` eller `annet selskap` i stedet for `datterselskap` etter forholdet til låntakeren |
@@ -501,11 +553,12 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Avsatt utbytte (utbetaling)` | Penger ut til eier mot utestående avsatt utbytte |
 | `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året, uten forutgående avsetning |
 | `Tilbakebetaling av innbetalt overkurs` | Innbetalt overkurs betalt tilbake til aksjonærene etter vedtak i året (`kapitalendringer` i `selskap.yaml`) |
+| `Kapitalforhøyelse (aksjekapital N, overkurs N)` | Aksjeinnskudd ved en kapitalforhøyelse som står i `kapitalendringer` i `selskap.yaml`. De to beløpene er til sammen innbetalingen |
 | `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer. NN er eierandelen |
 | `Utbytte fra andre aksjer (NN %)` | Mottatt utbytte, eierandel under 20 % |
 | `Utbytte selskapet hadde til gode` | Betaling av et utbytte som ble vedtatt og inntektsført et tidligere år |
 | `Andre finansinntekter` | Renteinntekt fra banken |
-| `Rentekostnader` | Renter belastet av banken på kontoen |
+| `Rentekostnader` | Renter belastet av banken på kontoen, og forsinkelsesrenter til Skatteetaten |
 | `Andre driftskostnader` | Alle andre utbetalinger |
 | `Andre driftskostnader uten fradrag` | Utbetaling eieren har bekreftet ikke gir fradrag i skatten: tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bot eller gave |
 | `Kjøp av eierpost (datterselskap)`, `(tilknyttet selskap)` eller `(andre aksjer)` | Kjøp av eierpost |
@@ -513,7 +566,24 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Salg av eierpost (andre aksjer, kostpris N, til gode M)` | Salg der en del av salgssummen er betalt. N er kostprisen som går ut, M det kjøperen skyldte etter betalingen. Samme tre slag eierpost som over |
 | `Salgssum selskapet hadde til gode` | Betaling av salgssum for aksjer som ble solgt, og der salget ble ført, et tidligere år eller tidligere i året |
 | `Betalbar skatt` | Betaling av skatt til Skatteetaten |
+| `Skatt til gode` | Forskuddsskatt betalt utover betalbar skatt i balansen (penger ut), og det samme beløpet når det kommer tilbake (penger inn) |
+| `Renter på tilbakebetalt skatt` | Renter Skatteetaten har lagt til skatten som kom tilbake etter skatteoppgjøret |
+| `Skatt fastsatt høyere enn avsatt` | Den delen av en betaling til Skatteetaten som er skatt for fjoråret utover det som var avsatt (penger ut) |
+| `Skatt fastsatt lavere enn avsatt` | Skatt for fjoråret som kommer tilbake fordi den ble fastsatt lavere enn avsatt, utover det selskapet hadde til gode (penger inn) |
+| `Renter på skatt uten fradrag` | Renter Skatteetaten har lagt på skatten: rentetillegg på restskatt, eller renter fordi skatten er økt ved en endring |
 | `Leverandørgjeld` | Betaling av en regning som sto som leverandørgjeld 01.01 |
+| `Overføring til konto hos megler`, `Overføring fra konto hos megler` | Penger flyttet mellom banken og kontoen hos megleren |
+
+Linjene fra megleren (`<år>/megler.csv`) står i den samme loggen, med disse betegnelsene:
+
+| Betegnelse | Brukes for |
+|---|---|
+| `Kjøp av børsnoterte aksjer` | Kjøp, med kurtasjen |
+| `Salg av børsnoterte aksjer (kostpris N, nedskrevet M)` | Salg. N er kostprisen som går ut, og M det som var skrevet ned på de solgte aksjene |
+| `Utbytte fra børsnoterte aksjer` | Mottatt utbytte før kildeskatt |
+| `Kildeskatt på utbytte fra utlandet` | Skatt trukket av utbyttet i utlandet |
+| `Renter på konto hos megler` | Renteinntekt fra megleren |
+| `Gebyr hos megler` | Gebyr fra megleren |
 
 En utbetaling som deles mellom to rader i modellen, føres som to linjer i loggen med hvert sitt beløp. Beløp skrives med fortegn som i bankeksporten.
 
@@ -524,10 +594,10 @@ Har brukeren et bilag for en transaksjon (faktura, kvittering, vedtak), legg til
 Når `regnskap.md` er skrevet, kjør:
 
 ```
-python3 scripts/tla_sjekk.py <år>
+ekorn sjekk <år>
 ```
 
-Skriptet kjører transaksjonsloggen gjennom `tla/Ekorn.tla`, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml`, validert mot Skatteetatens XSD, og som `<år>/spesifikasjoner.md` (bokførings- og kontospesifikasjon, transaksjoner med eier).
+Kommandoen kjører transaksjonsloggen gjennom bokføringsmodellen, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml` og `<år>/spesifikasjoner.md` (bokførings- og kontospesifikasjon, transaksjoner med eier). `python3 scripts/tla_sjekk.py <år>` kjører loggen gjennom den formelle modellen i `tla/Ekorn.tla` i tillegg, og validerer SAF-T-fila mot Skatteetatens XSD. Den trenger Java, og ser ikke på fila fra megleren, eierpostene bak nedskrivningene eller rentebegrensningen: den erstatter ikke `ekorn sjekk`.
 
 - **Exit 0:** si at kontrollen gikk gjennom.
 - **Exit 1:** les avvikene. Et avvik i et tall betyr at du har regnet feil eller klassifisert feil: finn årsaken og rett `regnskap.md`. Nekter modellen en transaksjon, er det en situasjon som skal flagges: spør brukeren. **Rett aldri et tall bare for å få sjekken til å gå gjennom.**

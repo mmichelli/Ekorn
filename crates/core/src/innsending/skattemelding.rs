@@ -9,7 +9,7 @@
 use base64::Engine;
 
 use super::aarsregnskap::{heltall, valider_periode};
-use super::config::{self, Aarsregnskap, SkattemeldingKonfig};
+use super::config::{self, Aarsregnskap, Foretak, Rentebegrensning, Renteoversikt, SkattemeldingKonfig};
 use super::kodelister::{self, Liste};
 use super::naering;
 use super::skatt::{beregn_skatt, Skatteberegning};
@@ -138,6 +138,73 @@ fn overstyrt_heltall(parent: &mut El, tag: &str, verdi: i64) {
     el.barn("erOverstyrt").tekst("boolsk", "true");
 }
 
+/// Et norsk foretak, slik skjemaet vil ha det: navn, organisasjonsnummer og land.
+fn foretak_xml(el: &mut El, f: &Foretak) {
+    el.barn("navn").tekst("organisasjonsnavn", f.navn.clone());
+    if !f.org_nummer.is_empty() {
+        el.barn("identifikator").tekst("identifikator", f.org_nummer.clone());
+    }
+    el.barn("landkode").tekst("landkode", "NO");
+}
+
+/// Opplysningene om rentene i konsernet (skatteloven § 6-41), når netto rentekostnader i den
+/// norske delen av konsernet er 25 millioner kroner eller lavere. Da kuttes ikke fradraget,
+/// og det selskapet har ført til fradrag, er lik netto rentekostnader.
+///
+/// Renter på skatt (`rente_av_skatt`) gir ikke fradrag (§ 6-40 femte ledd), og er ikke med i
+/// rentekostnadene her. Renter på tilbakebetalt skatt (`rente_skattefri`) regnes ikke som
+/// inntekt (§ 5-60), og er ikke med i renteinntektene.
+fn rentebegrensning_xml(el: &mut El, r: &Aarsregnskap, rb: &Rentebegrensning, rente_av_skatt: f64, rente_skattefri: f64) {
+    fn boolsk(el: &mut El, tag: &str, verdi: bool) {
+        el.barn(tag).tekst("boolsk", if verdi { "true" } else { "false" });
+    }
+    fn beloep(el: &mut El, tag: &str, verdi: i64) {
+        el.barn(tag).tekst("beloepSomHeltall", verdi.to_string());
+    }
+    // Samme tall som næringsspesifikasjonen har på rentekodene, uten rentene på skatt: de gir
+    // ikke fradrag eller er ikke inntekt, og er ikke med i netto rentekostnader.
+    let res = &r.resultat;
+    let kostnad = heltall(res.rentekostnad_til_foretak_i_samme_konsern) + heltall(res.rentekostnader) - heltall(rente_av_skatt);
+    let inntekt = heltall(res.renteinntekt_fra_foretak_i_samme_konsern) + heltall(res.andre_finansinntekter) - heltall(rente_skattefri);
+
+    boolsk(el, "harRentekostnadLavereEnnTerskelbeloepPerNorskDelAvKonsern", true);
+    boolsk(el, "erKonsernIhtRegelverkForRentebegrensning", true);
+    if let Renteoversikt::Selv(andre) = &rb.oversikt {
+        let egen = (Foretak { navn: r.selskap.navn.clone(), org_nummer: r.selskap.org_nummer.split_whitespace().collect() }, (kostnad - inntekt) as f64);
+        for (i, (f, netto)) in std::iter::once(&egen).chain(andre).enumerate() {
+            let rad = el.barn("annetSelskapIKonsern");
+            rad.tekst("id", (i + 1).to_string());
+            rad.barn("selskapetsNavn").tekst("organisasjonsnavn", f.navn.clone());
+            rad.barn("selskapetsOrganisasjonsnummer").tekst("organisasjonsnummer", f.org_nummer.clone());
+            beloep(rad, "nettoRentekostnad", heltall(*netto));
+            beloep(rad, "nettoFradragsfoertRentekostnad", heltall(*netto));
+        }
+    }
+    let grunnlag = el.barn("grunnlagForBeregningAvSelskapetsNettoRentekostnad");
+    beloep(grunnlag, "totalRentekostnad", kostnad);
+    beloep(grunnlag, "totalRenteinntekt", inntekt);
+    if !rb.konsernrenter.is_empty() {
+        let naerstaaende = el.barn("grunnlagForBeregningAvSelskapetsNettoRentekostnadTilNaerstaaendeMv");
+        for (i, k) in rb.konsernrenter.iter().enumerate() {
+            let rad = naerstaaende.barn("transaksjonTilEllerFraNaerstaaendeMv");
+            rad.tekst("id", (i + 1).to_string());
+            foretak_xml(rad.barn("naerstaaendePart"), &k.foretak);
+            for (tag, verdi) in [("rentekostnadBetaltTilSelskapMvISammeKonsern", heltall(k.rentekostnad)), ("renteinntektMottattFraSelskapMvISammeKonsern", heltall(k.renteinntekt))] {
+                if verdi != 0 {
+                    beloep(rad, tag, verdi);
+                }
+            }
+        }
+    }
+    match &rb.oversikt {
+        Renteoversikt::Annet(annet) => {
+            boolsk(el, "annetForetakRapportererPaaVegneAvKonsern", true);
+            foretak_xml(el.barn("annetForetakSomRapportererPaaVegneAvKonsern"), annet);
+        }
+        Renteoversikt::Selv(_) => boolsk(el, "annetForetakRapportererPaaVegneAvKonsern", false),
+    }
+}
+
 fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: &Skatteberegning, formue: Option<(i64, i64)>, partsnummer: u64, skjoenn: bool, skjema: Skjema) -> String {
     // Årets underskudd er skattemessig, ikke regnskapsmessig: et holdingselskap med fritatt
     // utbytte kan ha regnskapsmessig overskudd og skattemessig underskudd samtidig.
@@ -174,6 +241,14 @@ fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: 
     opl.tekst("erBoersnotert", if konfig.boersnotert { "true" } else { "false" });
     // Utbytte vedtatt i året er en ytelse, og et lån fra aksjonær også når det er betalt tilbake.
     opl.tekst("harYtelseMellomAksjonaerEllerNaerstaaendeOgSelskapEllerSelskapetsDatterselskap", if naering::har_ytelse(r, konfig) { "true" } else { "false" });
+    if konfig.morselskap_forrige_aar.is_some() || konfig.morselskap.is_some() {
+        let eierskap = opl.barn("eierskap");
+        for (tag, mor) in [("ultimatMorforetakVedUtgangAvForrigeInntektsaar", &konfig.morselskap_forrige_aar), ("ultimatMorforetakVedUtgangAvInntektsaaret", &konfig.morselskap)] {
+            if let Some(mor) = mor {
+                foretak_xml(eierskap.barn(tag), mor);
+            }
+        }
+    }
 
     // En innsending mot en skjønnsfastsatt skattemelding er en klage, og må ha flagget.
     if skjoenn {
@@ -182,6 +257,11 @@ fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: 
 
     if let Some((foer_rabatt, gjeld)) = formue {
         heltall_med_beloep(rot.barn("verdsettingAvAksje"), "samletVerdiBakAksjeneISelskapet", (foer_rabatt - gjeld).max(0));
+    }
+    if let Some(rb) = &konfig.rentebegrensning {
+        // Delen heter «rentebegrensning» i skjemaet for 2025, og «rentebegrensningFastland» fra 2026.
+        let del = if skjema == Skjema::Aar2025 { "rentebegrensning" } else { "rentebegrensningFastland" };
+        rentebegrensning_xml(rot.barn("begrensningAvRentefradragIKonsernOgMellomNaerstaaende").barn(del), r, rb, konfig.rentekostnad_paa_skatt, konfig.renteinntekt_paa_skatt);
     }
     rot.skriv()
 }

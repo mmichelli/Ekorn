@@ -40,8 +40,13 @@ struct Oversikt: View {
 struct Aarskort: View {
     @EnvironmentObject var core: Core
     @Environment(\.look) var look
+    @Environment(\.accessibilityReduceMotion) var rolig
     let k: J
     var aar: Int { k["aar"].i ?? 0 }
+    /// Svaret på det siste steget: på raden med knappen, eller under lista når raden er borte.
+    private var svar: String {
+        ([k["melding"]] + k["rader"].a.map { $0["melding"] }).compactMap { $0["tekst"].ikkeTom }.first ?? ""
+    }
 
     var body: some View {
         Kort(framhevet: k["tast"].b) {
@@ -53,12 +58,20 @@ struct Aarskort: View {
             VStack(alignment: .leading, spacing: look.px(4)) {
                 ForEach(k["rader"].liste) { Rad(r: $0.j, aar: aar, tast: k["tast"].b) }
             }
-            Melding(k["melding"])
+            if k["melding"].finnes { Melding(k["melding"]).id("svar-\(aar)") }
             if k["sikring"].finnes { sikring(k["sikring"]) }
             if k["regnskapsforer"].finnes { regnskapsforer(k["regnskapsforer"]) }
         }
         // Merket er bare grønt på et låst år.
         .modifier(Laasering(laast: k["merke"]["klasse"].t == "success", noekkel: "\(aar)/laas"))
+        .onAppear { visSvaret() }
+        .onChange(of: svar) { visSvaret() }
+    }
+
+    /// Siden ruller til et nytt svar, så eieren ser det uansett hvor på siden de står.
+    private func visSvaret() {
+        guard core.ble("\(aar)/svar", svar, svar), !svar.isEmpty else { return }
+        DispatchQueue.main.async { withAnimation(rolig ? nil : .easeOut(duration: 0.25)) { core.rull?("svar-\(aar)") } }
     }
 
     @ViewBuilder
@@ -136,6 +149,7 @@ struct Rad: View {
                     }
                     .padding(.top, 2)
                 }
+                if r["melding"].finnes { Melding(r["melding"]).id("svar-\(aar)") }
             }
         }
         .padding(.vertical, look.px(naa ? 10 : 6))

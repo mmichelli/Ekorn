@@ -64,9 +64,24 @@ pub fn husk_i(innst: &Path, mappe: &Path) {
 }
 
 /// Mappa vinduet starter i: `EKORN_MAPPE` når den er satt, ellers mappa det startes i
-/// når den er en regnskapsmappe, ellers den sist brukte, ellers mappa det startes i.
-pub fn startmappe(miljo: Option<PathBuf>, her: Option<PathBuf>) -> Option<PathBuf> {
-    startmappe_i(&crate::utseende::mappe(), miljo, her)
+/// når den er en regnskapsmappe, ellers den sist brukte, ellers mappa det startes i. Er det
+/// hjemmemappa, får det første selskapet sin egen mappe: se [`foerste_mappe`].
+pub fn startmappe(miljo: Option<PathBuf>, her: Option<PathBuf>, dokumenter: Option<&Path>) -> Option<PathBuf> {
+    let satt = miljo.as_ref().is_some_and(|m| !m.as_os_str().is_empty());
+    let mappe = startmappe_i(&crate::utseende::mappe(), miljo, her)?;
+    match std::env::var_os("HOME").and_then(|h| kanonisk(Path::new(&h))) {
+        Some(hjem) if !satt => Some(foerste_mappe(&mappe, &hjem, dokumenter)),
+        _ => Some(mappe),
+    }
+}
+
+/// Mappa for det første selskapet når appen startes fra menyen. Da er mappa hjemmemappa
+/// (eller rota), og regnskapet legges i `Ekorn` under dokumentene i stedet for løst der.
+pub fn foerste_mappe(her: &Path, hjem: &Path, dokumenter: Option<&Path>) -> PathBuf {
+    if er_selskap(her) || her != hjem && her.parent().is_some() {
+        return her.to_path_buf();
+    }
+    dokumenter.filter(|d| d.is_dir()).unwrap_or(hjem).join("Ekorn")
 }
 
 pub fn startmappe_i(innst: &Path, miljo: Option<PathBuf>, her: Option<PathBuf>) -> Option<PathBuf> {

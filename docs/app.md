@@ -103,7 +103,7 @@ Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.m
 
 **Loggen.** Hver kommando som kontrollerer eller skriver noe, hvert svar i veiviseren og hver knapp i appen fører én linje i `logg/ekorn.jsonl`: tidspunkt, Ekorn-versjon, kommando, år, utfall (ok, avvik eller kunne ikke kjøres), meldingene som ble vist, og filene som ble skrevet med størrelse og SHA-256. Linjer legges bare til. Loggen inneholder aldri fødselsnummer, og kan ligge i git sammen med regnskapet.
 
-**Hvem som kan lese kopiene.** `ekorn lager mottakere` viser nøklene kopiene krypteres til, og `ekorn lager mottakere godkjenn` signerer lista etter at du har sett den. En nøkkel du ikke har godkjent, får ingen kopier ([lagring.md](lagring.md#hvem-som-kan-lese-kopiene)). I GTK-vinduet står lista under Lagring med knappen «Godkjenn lista». Mac- og Windows-appen viser feilen, og du godkjenner i terminalen.
+**Hvem som kan lese kopiene.** `ekorn lager mottakere` viser nøklene kopiene krypteres til, og `ekorn lager mottakere godkjenn` signerer lista etter at du har sett den. En nøkkel du ikke har godkjent, får ingen kopier ([lagring.md](lagring.md#hvem-som-kan-lese-kopiene)). I vinduet står lista under Lagring, med knappen «Godkjenn lista»: der skriver du «godkjenn» når du har sett nøklene.
 
 **Filer bare du kan lese.** `config.yaml`, `selskap.yaml`, aksjonærregisterfilene, pakken til regnskapsføreren og nøklene skrives med rettighetene 0600 (mapper 0700). Ekorn bruker ikke en nøkkel andre kan lese, og sier hvilken `chmod` som retter det. På Windows settes ingen egen tilgangsliste: filene arver mappas. `ekorn doktor` sier fra når `.gitignore` i mappa mangler linjer fra malen Ekorn lager nå.
 

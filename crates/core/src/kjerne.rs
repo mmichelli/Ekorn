@@ -88,10 +88,12 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         Some(grunn)
     } else if let Some(m) = crate::regnskapsforer::neste(rot, aar) {
         Some(m)
-    } else if mangler_bilag > 0 {
-        Some(tr!("{mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).", mangler = bilag_mangler(mangler_bilag), aar))
     } else {
+        let har_filer = || laas::filer_i_aar(&mappe).unwrap_or_default().iter().any(|f| f.starts_with("innsending/"));
         Some(match steg.iter().position(|s| !s.ferdig) {
+            // Bare bilagene mangler. Filene kan lages uten dem, så det kommer først.
+            Some(4) if mangler_bilag > 0 && har_filer() => tr!("{mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).", mangler = bilag_mangler(mangler_bilag), aar),
+            Some(4) if mangler_bilag > 0 => tr!("Lag filene til myndighetene (ekorn innsending {aar}).", aar),
             // Midt i veiviseren: si hvor langt den er kommet, eller at den er stoppet.
             Some(1) => match veiviser_naa(rot, aar) {
                 Ok(vv) if vv.trenger_megler => venter_paa_megler(aar),
@@ -114,14 +116,8 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
                 tr!("{hva} Aksjonærregisteroppgaven har frist 31. januar, og trenger verken protokollen eller formuesverdien av aksjene. Protokollen lager du når generalforsamlingen er holdt.", hva)
             }
             Some(i) => steg_hint(i, aar),
-            None => {
-                let filer = laas::filer_i_aar(&mappe).unwrap_or_default();
-                if !filer.iter().any(|f| f.starts_with("innsending/")) {
-                    tr!("Lag filene til myndighetene (ekorn innsending {aar}).", aar)
-                } else {
-                    neste_innsending(rot, aar)
-                }
-            }
+            None if !har_filer() => tr!("Lag filene til myndighetene (ekorn innsending {aar}).", aar),
+            None => neste_innsending(rot, aar),
         })
     };
     steg.push(Steg { navn: statisk(crate::n_!("Låst")), ferdig: laast });
@@ -522,8 +518,11 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         // ikke en del av årets norske skatt (skatteloven § 16-20 første ledd).
         let regnskapet = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| spor::les_regnskap(&md).ok());
         let ikke_krevd = regnskapet.as_ref().and_then(spor::skatt_ikke_krevd).unwrap_or(0);
+        // Fjorårets skatt fastsatt annerledes enn avsatt står også i skattekostnaden uten å
+        // være en del av årets skatt.
+        let fastsatt = regnskapet.as_ref().and_then(spor::skatt_fastsatt).unwrap_or(0);
         let kildeskatt = regnskapet.as_ref().and_then(spor::kildeskatt).unwrap_or(0);
-        let foert_aarets = foert - utsatt + (ikke_krevd - kildeskatt) as f64 / 100.0;
+        let foert_aarets = foert - utsatt + (ikke_krevd - kildeskatt - fastsatt) as f64 / 100.0;
         let (beregnet, foert, foert_aarets) = (kr(beregnet), kr(foert), kr(foert_aarets));
         if kildeskatt != 0 && ikke_krevd == 0 {
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt og {kildeskatt} i kildeskatt trukket i utlandet.", beregnet, foert, kildeskatt = crate::regnskap::kr(kildeskatt)));
@@ -533,6 +532,11 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.", beregnet, foert, ikke_krevd = crate::regnskap::kr(ikke_krevd)));
         } else {
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}.", beregnet, foert));
+        }
+        if fastsatt > 0 {
+            merknader.push(tr!("Av skattekostnaden er {fastsatt} skatt for fjoråret utover det som var avsatt. Den er ikke en del av årets skatt.", fastsatt = crate::regnskap::kr(fastsatt)));
+        } else if fastsatt < 0 {
+            merknader.push(tr!("Skattekostnaden er trukket ned med {fastsatt}, fordi skatten for fjoråret ble mindre enn avsatt. Det er ikke en del av årets skatt.", fastsatt = crate::regnskap::kr(-fastsatt)));
         }
         if utsatt > 0.0 {
             merknader.push(tr!("Av skattekostnaden er {utsatt} nedgang i utsatt skattefordel, som ikke skal betales.", utsatt = kr(utsatt)));
@@ -589,7 +593,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     if uten_formuesverdi {
         linjer.push(tr!("Skattemeldingen er ikke laget: formuesverdien av aksjene mangler. Oppgi den når du har den (ekorn config {aar}), og lag filene på nytt.", aar));
     } else if partsnummer.is_none() && avvik.is_empty() {
-        linjer.push(tr!("Skattemeldingen er kontrollert, og du trenger ikke gjøre mer her. Når du sender den (ekorn send {aar} skattemelding), henter Ekorn partsnummeret, Skatteetatens nummer for selskapet, selv. Vil du ha filene på disk før du sender, og har nummeret: ekorn innsending {aar} --partsnummer <nummer>", aar));
+        linjer.push(tr!("Skattemeldingen er kontrollert, og du trenger ikke gjøre mer her. Når du sender den (ekorn send {aar} skattemelding), henter Ekorn partsnummeret, Skatteetatens nummer for selskapet, selv.", aar));
     }
     if !avvik.is_empty() {
         linjer.push(tr!("Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.", aar));
@@ -841,8 +845,9 @@ fn aapning_med_selskap(rot: &Path, aar: i32) -> Option<((i64, i64), spor::Selska
 /// til. Oversikten, `ekorn` og veiviseren sier det samme, og året føres ikke før den går opp.
 pub fn aapning_uferdig(rot: &Path, aar: i32) -> Option<String> {
     let ((eiendeler, ek_gjeld), selskap) = aapning_med_selskap(rot, aar)?;
-    let hva = tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml. Tallene står i balansen i årsregnskapet for {fjor}.", e = crate::regnskap::kr(eiendeler), g = crate::regnskap::kr(ek_gjeld), aar, fjor = aar - 1);
-    Some([Some(hva), selskap.ukjente_felt()].into_iter().flatten().collect::<Vec<_>>().join(" "))
+    let hva = tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml.", e = crate::regnskap::kr(eiendeler), g = crate::regnskap::kr(ek_gjeld), aar);
+    let hint = crate::veiviser::aapning_hint(&selskap, &selskap.aapning_for(aar), ek_gjeld - eiendeler, aar - 1);
+    Some([Some(hva), Some(selskap.ukjente_felt().unwrap_or(hint))].into_iter().flatten().collect::<Vec<_>>().join(" "))
 }
 
 /// Sier fra når året er før selskapet ble stiftet.
@@ -852,7 +857,12 @@ pub fn foer_stiftelse(rot: &Path, aar: i32) -> Option<String> {
     (aar < stiftet).then(|| stiftet_senere(stiftet, aar))
 }
 
-/// Advarsel når `selskap.yaml` fortsatt er eksempelet som følger med.
+/// Om `selskap.yaml` fortsatt er eksempelet som følger med, og ikke eierens eget selskap.
+pub fn er_eksempelet(selskap: &spor::Selskap) -> bool {
+    selskap.navn == "Eksempel Holding AS" || selskap.org_nummer == EKSEMPEL_ORGNR
+}
+
+/// Advarsel når `selskap.yaml` har eksempeldata fra malen.
 pub fn eksempeldata(selskap: &spor::Selskap) -> Option<String> {
     // Bare det som faktisk står igjen fra malen nevnes: er navnet byttet, nevnes det ikke.
     let mut eksempel = Vec::new();
@@ -875,6 +885,15 @@ pub fn eksempeldata(selskap: &spor::Selskap) -> Option<String> {
     }
     if selskap.eiere.iter().any(|(navn, _)| navn == "Kari Nordmann") {
         rester.push("aksjonaerer (Kari Nordmann)".to_string());
+    }
+    if selskap.kontakt_epost == "kari@example.no" {
+        rester.push("kontakt_epost (kari@example.no)".to_string());
+    }
+    if !selskap.eiere_med_testnummer.is_empty() {
+        rester.push(tr!("fodselsnummer (et testnummer, for {navn})", navn = selskap.eiere_med_testnummer.join(", ")));
+    }
+    if selskap.eierposter.iter().any(|p| p.selskap == "Fjordheim Teknologi AS" && p.org_nummer == "987654321") {
+        rester.push("eierposter (Fjordheim Teknologi AS)".to_string());
     }
     (!rester.is_empty()).then(|| tr!("Merk: selskap.yaml har fortsatt eksempeldata i {felt}. De kommer med i protokollen og i filene til myndighetene. Bytt dem ut med selskapets egne hvis de ikke stemmer.", felt = rester.join(", ")))
 }
@@ -1199,7 +1218,7 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
     if innsending.is_empty() {
         ut.push(tr!("Filene til myndighetene er ikke laget for {aar} (ekorn innsending {aar}).", aar));
     } else if !innsending.iter().any(|f| f.contains("skattemelding")) {
-        ut.push(tr!("Filene til skattemeldingen er ikke laget for {aar} (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, er det i orden.", aar));
+        ut.push(tr!("Filene til skattemeldingen er ikke laget for {aar}: Ekorn lager dem når du sender den (ekorn send {aar} skattemelding). Er skattemeldingen levert på annen måte, er det i orden.", aar));
     }
     ut.extend(ikke_levert(rot, aar)?);
     ut.extend(trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
@@ -2005,6 +2024,10 @@ pub fn skriv_protokoll(rot: &Path, aar: i32, moetedato: &str) -> Result<Kontroll
     let skrevet = if erstatter { tr!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}. Den erstatter protokollen Ekorn laget tidligere.", aar, moetedato) } else { tr!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}.", aar, moetedato) };
     let mut linjer = vec![skrevet, tr!("Les gjennom, rett det som ikke stemmer med møtet, og signer den.")];
     linjer.extend(crate::dokumenter::les_dato(moetedato).and_then(|d| sen_generalforsamling(aar, d)));
+    let skrevet_dato = std::fs::metadata(rot.join(aar.to_string()).join("regnskap.md")).and_then(|m| m.modified()).ok().map(|t| chrono::DateTime::<chrono::Local>::from(t).date_naive());
+    if let (Some(moete), Some(skrevet)) = (crate::dokumenter::les_dato(moetedato), skrevet_dato) {
+        linjer.extend((moete < skrevet).then(|| tr!("Merk: regnskapet ble skrevet {skrevet}, etter møtedatoen {moete}. Generalforsamlingen godkjenner et ferdig regnskap. Er regnskapet et annet enn det møtet godkjente, må det godkjennes på nytt, med datoen for det nye møtet.", skrevet = skrevet.format("%d.%m.%Y"), moete = moete.format("%d.%m.%Y"))));
+    }
     Ok(Kontroll { linjer, avvik: Vec::new(), filer: vec![sti] })
 }
 
@@ -2088,6 +2111,13 @@ fn skriv_config_med(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
         None => return Err(tr!("Formuesverdien av aksjene selskapet eier per 31.12.{aar} mangler, og config.yaml er ikke skrevet. Den gjelder {poster}: verdien per aksje står i aksjeoppgaven (RF-1088), som Skatteetaten sender aksjonærene, eller du kan spørre selskapet du eier aksjer i. Finnes tallet ikke ennå, vent med config: bilag, gjennomgang og protokoll kan gjøres først. Oppgi det så med ekorn config {aar} --formuesverdi <kroner>.", aar, poster = poster.join(", "))),
     };
     let r = spor::les_regnskap(&md)?;
+    // Noten om aksjer og skattemeldingen bygger på eierpostene og på balansen: de må vise det samme.
+    let s = spor::Selskap::les(&selskap)?;
+    let salg = spor::bygg_spor(&r, Some(&s)).map(|p| spor::salg_i(&p)).unwrap_or_default();
+    let (liste, balanse) = (s.eierposter_31_12(r.aar, &salg).iter().map(|(_, rest)| rest).sum::<i64>(), kostpris_aksjer(&r));
+    if liste != balanse {
+        return Err(tr!("config.yaml er ikke skrevet. Aksjene under eierposter i selskap.yaml kostet {liste} til sammen, men regnskapet har {balanse} i aksjer per 31.12.{aar}. Er et kjøp av aksjer besvart med noe annet i veiviseren, ta svaret tilbake og velg kjøp av aksjer. Mangler et kjøp eller et salg under eierposter, legg det inn.", liste = crate::regnskap::kr(liste), balanse = crate::regnskap::kr(balanse), aar));
+    }
     // En dato eieren oppga før, gjelder til eieren oppgir en annen: vinduet spør ikke om den.
     let gammel = config_for(rot, aar);
     let mut utbytter = aarets_utbytter(rot, aar, &r, vedtaksdato, gammel.as_ref().and_then(|y| husket_dato(y, &r)).as_ref())?;
@@ -2148,6 +2178,12 @@ pub enum Svarutfall {
     Lagret(crate::veiviser::Veiviser),
     /// Svaret kunne ikke brukes, og ingenting er lagret. Grunnen, til brukeren.
     Avvist(String),
+}
+
+/// Grunnen til at et svar er avvist, med at ingenting er lagret. Sier grunnen det alt, sies det ikke igjen.
+pub fn ingenting_lagret(grunn: &str) -> String {
+    let lagret = tr!("Ingenting er lagret.");
+    if grunn.contains(&lagret) { grunn.to_string() } else { format!("{grunn} {lagret}") }
 }
 
 /// Veiviseren slik den står nå, lest fra disk.
@@ -2242,7 +2278,7 @@ fn svar_fra(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg: &str, f
             for f in &v.felt {
                 let verdi = felt.iter().find(|(k, _)| *k == f.id).map(|(_, v)| *v).unwrap_or("");
                 if let Err(feil) = crate::veiviser::kontroller_felt(f, verdi) {
-                    return Ok(Svarutfall::Avvist(format!("{feil} {}", tr!("Ingenting er lagret."))));
+                    return Ok(Svarutfall::Avvist(ingenting_lagret(&feil)));
                 }
             }
         }
@@ -2461,7 +2497,10 @@ fn produksjon_klar(rot: &Path, aar: i32, hva: Sendes) -> Result<(), String> {
     let selskap = trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok());
     match &selskap {
         None => mangler.push(tr!("selskap.yaml finnes ikke eller kan ikke leses (ekorn start).")),
-        Some(s) if s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR => mangler.extend(eksempeldata(s)),
+        Some(s) if er_eksempelet(s) => mangler.extend(eksempeldata(s)),
+        Some(s) if !s.eiere_med_testnummer.is_empty() => {
+            mangler.push(tr!("Fødselsnummeret til {navn} i selskap.yaml er et testnummer, og hører ikke til en virkelig person. Bytt det ut, og lag tallgrunnlaget og filene på nytt.", navn = s.eiere_med_testnummer.join(", ")));
+        }
         Some(_) => {}
     }
     match trygt::les(rot, mappe.join("regnskap.md")) {
@@ -2511,12 +2550,11 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
         return Err(tr!("{dokument} for {aar} er alt sendt på ordentlig. En prøve mot testmiljøet ville byttet ut kvitteringen. Ingenting er sendt.", dokument = hva.vist(), aar));
     }
     let status = if prod { sendt_status(rot, aar, hva) } else { sendestatus(rot, aar, hva) };
+    if status == Sendestatus::Usikker {
+        return Err(tr!("{dokument} for {aar} kan ha kommet fram ved forrige forsøk. Ekorn sender ikke på nytt før du har sett etter. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet. Bare det siste forsøket teller, ikke en eldre innsending.", dokument = hva.vist(), aar, hva = hva.navn()));
+    }
     if hva == Sendes::Aarsregnskap && status != Sendestatus::IkkeSendt {
-        return Err(if status == Sendestatus::Usikker {
-            tr!("Det er usikkert om årsregnskapet for {aar} kom fram til signering i Altinn. Ekorn sender det ikke på nytt før du har sett etter, så du ikke får to til signering. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} aarsregnskap --funnet eller --ikke-funnet", aar)
-        } else {
-            tr!("Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.", aar)
-        });
+        return Err(tr!("Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.", aar));
     }
     let klar = send_klar(rot, aar, hva)?;
     let (avtrykk, org) = (klar.avtrykk(hva, miljo), klar.org_nummer);
@@ -2546,8 +2584,8 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
         }
     }
     linjer.extend(foert_for_haand(rot, aar));
-    if status == Sendestatus::Usikker {
-        linjer.push(tr!("Merk: det er usikkert om forrige innsending kom fram. Se i Altinn-innboksen før du sender på nytt."));
+    if hva == Sendes::Skattemelding && status != Sendestatus::IkkeSendt {
+        linjer.push(tr!("Merk: skattemeldingen du har lastet opp fra før, kan fortsatt vente i Altinn. Slett den der hvis du ikke har trykket «Send inn», så det er den nye du leverer."));
     }
     let (advarsel, spoersmaal, bekreftelse) = if prod {
         (Some(tr!("DETTE ER DEN EKTE INNSENDINGEN TIL MYNDIGHETENE ({mottaker}). Den kan ikke tas tilbake.", mottaker = hva.mottaker())), tr!("Skriv selskapets organisasjonsnummer ({org}) for å sende på ordentlig, eller noe annet for å avbryte:", org), org.clone())
@@ -2649,11 +2687,11 @@ fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, sett: &s
     let mut filer = Vec::new();
     let mut avvik = Vec::new();
     match utfall {
-        Err(_) if crate::sending::svar_mistet_paa_siste_kall(&k.journal) => {
+        Err(_) if crate::sending::uklart_siste_kall(&k.journal) => {
             // Siste kall kan ha kommet fram. Ekorn sier aldri «ikke levert» da.
             let steg = k.journal.last().map(|j| j.steg.clone()).unwrap_or_default();
-            avvik.push(tr!("Svaret på siste steg ({steg}) kom ikke fram, så Ekorn vet ikke om {mottaker} fikk det. Det kan ha kommet fram. Se i Altinn-innboksen ({innboks}) før du gjør noe mer, og si så fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet", steg, mottaker = hva.mottaker(), innboks = miljo.altinn_innboks(), aar, hva = hva.navn()));
-            if let Err(e) = tilstand::skriv_usikker(&mappe, hva.navn(), aar, miljo.navn(), &grunnlag, &tr!("Svaret på siste steg kom ikke fram.")) {
+            avvik.push(tr!("Fikk ikke et klart svar på siste steg ({steg}), så Ekorn vet ikke om {mottaker} fikk det. Det kan ha kommet fram. Se i Altinn-innboksen ({innboks}) før du gjør noe mer, og si så fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet", steg, mottaker = hva.mottaker(), innboks = miljo.altinn_innboks(), aar, hva = hva.navn()));
+            if let Err(e) = tilstand::skriv_usikker(&mappe, hva.navn(), aar, miljo.navn(), &grunnlag, &tr!("Fikk ikke et klart svar på siste steg.")) {
                 avvik.push(e);
             }
         }
@@ -2723,7 +2761,7 @@ pub fn avklar_usikker(rot: &Path, aar: i32, hva: Sendes, funnet: bool) -> Result
             return Err(grunn);
         }
         let mappe = rot.join(aar.to_string()).join("innsending");
-        tilstand::ledig(&mappe, aar)?;
+        tilstand::merk_avbrutt(&mappe, aar)?;
         let fil = tilstand::usikker_fil(&mappe, hva.navn());
         let Some(usikker) = tilstand::les_json(&fil) else {
             return Err(tr!("{hva} for {aar} er ikke merket som usikker. Ingenting er endret.", hva = hva.navn(), aar));

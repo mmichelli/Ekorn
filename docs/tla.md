@@ -1,17 +1,17 @@
 # Formell kontroll (TLA+) og SAF-T
 
-Claude fører regnskapet, men tallene skal ikke hvile på at Claude regnet riktig. Ekorn har derfor en formell modell av den [låste bokføringsmodellen](modellen.md) i [TLA+](https://lamport.azurewebsites.net/tla/tla.html), og et skript som kjører hvert ført regnskapsår gjennom den.
-
-Det gir tre kontroller:
+Tallene i regnskapet skal ikke hvile på at veiviseren, eller den som førte for hånd, regnet riktig. Ekorn har derfor en formell modell av den [låste bokføringsmodellen](modellen.md) i [TLA+](https://lamport.azurewebsites.net/tla/tla.html). Appen har den samme modellen i Rust, og bruker den til å kontrollere hvert år.
 
 | Kontroll | Hva den svarer på | Hvor |
 |---|---|---|
-| Modellsjekk | Er reglene selv konsistente, for alle tenkelige forløp? | `tla/MC.tla` |
-| Sporsjekk | Følger *ditt* `regnskap.md` reglene, og stemmer tallene? | `scripts/tla_sjekk.py` |
-| SAF-T | Er hovedboken gyldig i Skatteetatens standardformat? | `<år>/saf-t.xml` |
-| Spesifikasjoner | Kan hver postering følges fra bilag til konto og tilbake? | `<år>/spesifikasjoner.md` |
+| Kontroll av året | Følger *ditt* `regnskap.md` reglene, og stemmer hvert tall? | `ekorn sjekk <år>` |
+| Modellsjekk | Holder reglene det de lover, for alle tenkelige forløp? | `tla/MC.tla` og oppsettene `tla/MC*.cfg` |
+| Rust mot TLA+ | Er modellen i appen den samme som den formelle? | `scripts/rust_mot_tla.sh` |
+| Sporsjekk | Det samme som kontrollen av året, men gjennom den formelle modellen | `scripts/tla_sjekk.py` |
 
-## Kjør sjekken for et år
+Bare den første trengs for å føre et regnskap. De tre andre er for utvikling, og trenger Java. I tillegg er innsendingen og de krypterte kopiene [modellert for seg](#innsendingen-og-kopiene).
+
+## Sporsjekk av et år
 
 ```bash
 python3 scripts/tla_sjekk.py 2025
@@ -22,6 +22,8 @@ Skriptet regner ikke selv. Det leser `2025/regnskap.md`, gjør transaksjonslogge
 - **Exit 0:** transaksjonsloggen er et lovlig forløp, og alle tall stemmer.
 - **Exit 1:** avvik. Skriptet sier hvilken linje som er feil, eller hvilken transaksjon modellen ikke tillater og hvorfor (for eksempel en nedbetaling større enn lånet, eller utbytte uten dekning etter aksjeloven § 8-1).
 - **Exit 2:** sjekken kunne ikke kjøres (mangler Java, `tla2tools.jar` eller input).
+
+`ekorn sjekk` ser også på det som ikke er bokføring, og som skriptet ikke har: fila fra megleren, at nedskrivningene hører til eierposter i `selskap.yaml`, og oversikten over rentebegrensningen.
 
 ### Dette trenger du
 
@@ -36,7 +38,7 @@ Skriptet regner ikke selv. Det leser `2025/regnskap.md`, gjør transaksjonslogge
 
 ## SAF-T Financial
 
-[SAF-T Financial](https://www.skatteetaten.no/saf-t) er Skatteetatens standardformat for utveksling av regnskapsdata, og det regnskapssystemer eksporterer. Når sporsjekken går gjennom, skriver skriptet hovedboken modellen førte som `<år>/saf-t.xml` og validerer den mot Skatteetatens XSD (bundlet i `skjema/saf-t/`, hentet fra [Skatteetaten/saf-t](https://github.com/Skatteetaten/saf-t)).
+[SAF-T Financial](https://www.skatteetaten.no/saf-t) er Skatteetatens standardformat for utveksling av regnskapsdata, og det regnskapssystemer eksporterer. Når året er kontrollert, skrives hovedboken modellen førte som `<år>/saf-t.xml`. `scripts/tla_sjekk.py` validerer den også mot Skatteetatens XSD (bundlet i `skjema/saf-t/`, hentet fra [Skatteetaten/saf-t](https://github.com/Skatteetaten/saf-t)).
 
 - Versjon 1.30 brukes til og med regnskapsåret 2026, og 1.40 fra 2027, slik Skatteetaten krever. Overstyr med `--saft-versjon`.
 - Fila er gitignored: den inneholder alle transaksjonene dine.
@@ -88,58 +90,86 @@ Hver postering får en dokumentasjonshenvisning, også i SAF-T-fila (`SourceDocu
 
 ## Lovendringer fra 2027
 
-Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så endringene under vises først der når de har trådt i kraft. Tolkningen er Ekorns, ikke en regnskapsførers: få den bekreftet.
+Slått opp i Norsk Lovtidend 18.12.2026. `ekorn lov` viser gjeldende tekst, så endringene under vises først der når de har trådt i kraft. Tolkningen er Ekorns, ikke en regnskapsførers: få den bekreftet.
 
 | Fra | Endring | Kilde | Følge for Ekorn |
 |---|---|---|---|
 | 01.01.2027 | Unntaket fra SAF-T for bokføringspliktige under 5 mill. kr i omsetning faller bort. Alle som skal ha bokførte opplysninger elektronisk tilgjengelig etter bokføringsloven § 13b, skal kunne gjengi dem i standardisert form. Det nye unntaket for lav omsetning (høyst 50 000 kr) gjelder ikke regnskapspliktige etter regnskapsloven § 1-2, altså ikke et AS | Forskrift 29.09.2026 nr. 1933, bokføringsforskriften §§ 1-2, 7-7 og 7-8 | Selskapet må kunne levere SAF-T på forespørsel. `saf-t.xml` lages hvert år, i versjon 1.40 fra regnskapsåret 2027 |
 | 01.01.2027 | Salgs- og kjøpsdokumentasjon mellom bokføringspliktige skal utstedes og tas imot som elektronisk faktura (EHF/Peppol BIS 3.0), med overgangstid ut 2029. E-fakturaer oppbevares i originalformatet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 10 og 13 | Et passivt holdingselskap utsteder ikke fakturaer, men mottar noen (regnskapsfører, Brønnøysund). Avklar med regnskapsfører om selskapet må ha et mottak for e-faktura. Ekorn har ikke det |
-| 01.01.2030 | Bokføring skal skje i et elektronisk regnskapssystem, med mindre departementet har bestemt noe annet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 3 og 7 fjerde ledd | Åpent om Ekorn, altså git, markdown og en modell, oppfyller lovens definisjon av «elektronisk regnskapssystem». Det må avklares før regnskapsåret 2030
+| 01.01.2030 | Bokføring skal skje i et elektronisk regnskapssystem, med mindre departementet har bestemt noe annet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 3 og 7 fjerde ledd | Åpent om Ekorn, en app som fører lesbare filer etter en fast modell, oppfyller lovens definisjon av «elektronisk regnskapssystem». Det må avklares før regnskapsåret 2030 |
 
-## Hva modellen sier
+## Hva modellen lover
 
-`tla/Ekorn.tla` er lesbar også uten å kunne TLA+: hver hendelse i den låste modellen er én navngitt aksjon med vilkårene sine, og hver egenskap er én navngitt formel. Egenskapene som sjekkes:
+`tla/Ekorn.tla` er lesbar også uten å kunne TLA+: hver hendelse i den låste modellen er én navngitt aksjon med vilkårene sine, og hver egenskap er én navngitt formel med en forklaring over. De står samlet under «Egenskaper» nederst i fila. Dette er det de sier til sammen:
 
-- **Balansen går opp**, også midt i året, og hovedbokens prøvebalanse går i null.
-- **Hovedboken stemmer med balansen** konto for konto.
-- **Ingen negative poster:** lån fra aksjonær, lån fra selskap, leverandørgjeld, betalbar skatt, avsatt utbytte, eierposter og fremførbart underskudd.
-- **Utbytte har dekning** i opptjent egenkapital, uten overkursen (aksjeloven § 8-1, skatteloven § 10-11), både en avsetning og et utbytte vedtatt i løpet av året. Etter et år med utbytte eller tilbakebetalt overkurs står det aldri et udekket tap som er større enn overkursen.
-- **Oppgjør av avsatt utbytte rører ikke egenkapitalen**, og bevegelser i lån fra aksjonær rører verken resultat eller egenkapital. Lån fra selskap endres bare av innbetaling og nedbetaling, som ikke rører resultat eller egenkapital, og av renter lagt til lånet, som er en rentekostnad like stor som økningen.
-- **Betaling av skatt og leverandørgjeld er ikke en ny kostnad.**
-- **Innskutt kapital øker bare med det som er betalt inn:** aksjekapitalen faller aldri, en økning er lik pengene som kom inn og har alltid aksjekapital i seg, og den er verken inntekt, annen egenkapital eller gjeld. Det som kan vedtas av utbytte resten av året, går ned med økningen i aksjekapitalen (aksjeloven § 8-1 første ledd).
-- **Overkursen faller bare når den betales tilbake til aksjonærene:** like mye går ut av banken, og verken aksjekapitalen, opptjent egenkapital, resultatet eller gjelden endres. Det som betales tilbake, er høyst overkursen i sist godkjente balanse uten det et udekket tap binder (aksjeloven § 8-1), og ingenting betales tilbake i et år der aksjekapitalen er forhøyet.
-- **Skatt betales ikke** så lenge det står fremførbart underskudd igjen.
-- **Et avsluttet år er disponert fullt ut:** resultatkontoene går i null.
-- **Et utbytte vedtatt i året og ikke betalt er gjeld** 31.12, og er med i det som er vedtatt.
-- **Et utbytte selskapet har til gode er inntekt det året det ble vedtatt**, like stor som fordringen, og betalingen senere er ikke en ny inntekt. Fordringen står aldri i minus.
-- **En salgssum selskapet har til gode oppstår bare ved et salg**, der kostpris går ut av en eierpost og egenkapitalen endres med gevinsten eller tapet, og betalingen senere er ikke en ny gevinst. Fordringen står aldri i minus.
-- **Et lån selskapet har gitt, endres bare av utbetaling og nedbetaling,** som ikke rører resultat eller egenkapital, og av renter lagt til lånet, som er en inntekt like stor som økningen. Lånet står aldri i minus.
-- **Børsnoterte aksjer står aldri over kostpris og aldri under null**, og kontoen hos megleren står aldri i minus.
-- **Penger flyttet mellom banken og megleren, og kjøp av børsnoterte aksjer, er verken inntekt eller kostnad.**
-- **Nedskrivning og reversering endrer aldri skattepliktig inntekt**, og resultatet krone for krone.
-- **Aksjer i andre selskaper står aldri over kostpris og aldri under null.** En nedskrivning eller en tilbakeføring rører verken banken, kostprisen eller skattepliktig inntekt, og endrer egenkapitalen krone for krone. Et salg kan ikke etterlate mer nedskrivning enn kostpris på linjen. Et salg rører aldri nedskrivningen: gevinsten eller tapet måles mot kostprisen, og nedskrivningen på aksjene som selges, går ut som en tilbakeføring før salget.
+**Hovedboken**
 
-Modellsjekken prøver alle hendelsesforløp innenfor små grenser (to år, noen få hendelser per år, små beløp valgt for å treffe avrunding og tak):
+- Balansen går opp, også midt i året. Hovedbokens prøvebalanse går i null, og hver konto stemmer med balansen og resultatet.
+- Et avsluttet år er disponert fullt ut: resultatkontoene går i null.
+- Ingen post er negativ. Et år avsluttes aldri med minus i banken: det er gjeld til banken, og utenfor modellen.
+
+**Eierne**
+
+- Utbytte har dekning i opptjent egenkapital, uten overkursen (aksjeloven § 8-1, skatteloven § 10-11), både en avsetning og et utbytte vedtatt i løpet av året.
+- Oppgjør av avsatt utbytte rører ikke egenkapitalen. Et utbytte som er vedtatt og ikke betalt, er gjeld.
+- Bevegelser i lån fra aksjonær rører verken resultat eller egenkapital.
+- Innskutt kapital øker bare med det som er betalt inn, og er verken inntekt, annen egenkapital eller gjeld. Overkursen faller bare når den betales tilbake til aksjonærene, og aldri mer enn det et udekket tap lar være igjen.
+
+**Lån**
+
+- Lån fra selskap går ned bare når det betales fra kontoen, eller gjøres opp mot utbytte eller salgssum selskapet har til gode. Renter lagt til lånet er en rentekostnad like stor som økningen.
+- For lån i banken er rentekostnaden nøyaktig det som ble betalt og ikke gikk til å redusere lånet, pluss endringen i påløpte renter.
+- Et lån selskapet har gitt, er verken kostnad når det betales ut eller inntekt når det kommer tilbake. Renter lagt til lånet er inntekt.
+
+**Aksjer**
+
+- Et utbytte selskapet har til gode, er inntekt det året det ble vedtatt. En salgssum til gode oppstår bare ved et salg. Betalingen senere er ikke en ny inntekt.
+- Et salg måles mot kostprisen, også når aksjene er skrevet ned.
+- Aksjer står aldri over kostpris og aldri under null. En nedskrivning eller en tilbakeføring endrer egenkapitalen krone for krone, og aldri skattepliktig inntekt.
+- Penger flyttet mellom banken og megleren, og kjøp av børsnoterte aksjer, er verken inntekt eller kostnad.
+
+**Skatt**
+
+- Betaling av skatt og leverandørgjeld er ikke en ny kostnad. Skatten som gjenstår, er aldri mer enn skatten slik den er fastsatt.
+- Skatt betales ikke så lenge det står fremførbart underskudd igjen, og forutsetter positiv skattepliktig inntekt.
+- Kostnader uten fradrag og renter på skatt gir ikke fradrag. Renter på skatt som er betalt tilbake, er ikke skattepliktige.
+- Fjorårets skatt fastsatt til et annet beløp enn avsatt er skattekostnad, krone for krone. Skatt som ikke kreves inn, er under 100 kroner.
+- Skatt til gode er penger flyttet mellom banken og Skatteetaten. Selskapet skylder ikke skatt og har skatt til gode på samme tid.
+- Utsatt skattefordel er skattekostnad uten bevegelse i banken, og aldri mer enn 22 % av underskuddet til fremføring.
+
+## Modellsjekken
+
+Modellsjekken prøver alle hendelsesforløp innenfor små grenser: to år, noen få hendelser per år, og små beløp valgt for å treffe avrunding og tak. Med alle hendelsene i ett søk blir det for stort. Derfor er det flere oppsett, og hvert av dem sjekker alt modellen lover:
+
+| Oppsett | Hva det prøver |
+|---|---|
+| `MC` | De vanlige hendelsene: lån fra eier, utbytte inn og ut, kostnader, kjøp og salg av eierposter, skatt og leverandørgjeld |
+| `MCSelskapslaan` | Lån fra et annet selskap: innbetaling, nedbetaling, renter betalt og renter lagt til lånet |
+| `MCMotregning` | Utbytte og salgssum til gode gjort opp mot lånet fra et annet selskap, i deler og til taket på begge sider |
+| `MCBanklaan` | Lån i banken: nytt lån, betalinger, fordelingen på avdrag og renter, og påløpte renter 31.12 |
+| `MCUtlaan` | Lån selskapet har gitt, på linjene for datterselskap, tilknyttet selskap og andre |
+| `MCUtbytte` | Utbytte vedtatt i året og ikke betalt |
+| `MCFordring` | Utbytte selskapet har til gode, og innbetalingen |
+| `MCSalgssum` | Salg uten betaling og salg der en del er betalt, med gevinst og med tap |
+| `MCMarked` | Børsnoterte aksjer hos en megler: overføringer, kjøp, salg, utbytte, renter, gebyr, nedskrivning og reversering |
+| `MCNedskrivning` | Aksjer i andre selskaper som skrives ned og føres tilbake, sammen med salg |
+| `MCKapital` | Kapitalforhøyelse med nye aksjer, med og uten overkurs, sammen med utbytte vedtatt i året |
+| `MCOverkurs` | Overkurs som betales tilbake, før og etter en kapitalforhøyelse og etter et tap som binder en del av den |
+| `MCSkattefordel` | Utsatt skattefordel som settes opp, ned og til null |
+| `MCUtenFradrag` | Kostnader uten fradrag ved siden av kostnader med fradrag |
+| `MCRenteAvSkatt` | Renter på skatt ved siden av renter banken belaster |
+| `MCSkattTilGode` | Forskuddsskatt som er større enn skatten, og pengene tilbake med renter |
+| `MCSkattFastsatt` | Fjorårets skatt fastsatt høyere eller lavere enn avsatt, også under grensen på 100 kroner |
+
+De fire siste regner med en krone på 4, så beløpene er kvarte og halve kroner og avrundingen treffes begge veier. Oppsettene for det selskapet kan ha fra før, starter fra en åpningsbalanse der det alt står der.
 
 ```bash
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MC.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCSelskapslaan.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCUtbytte.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCMarked.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCFordring.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCUtlaan.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCSalgssum.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCNedskrivning.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCKapital.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCOverkurs.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCBanklaan.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCSkattefordel.cfg MC.tla
-cd tla && java -cp tla2tools.jar tlc2.TLC -config MCUtenFradrag.cfg MC.tla
 ```
 
-Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Den tredje tar med utbytte vedtatt i året og ikke betalt. Den fjerde tar med børsnoterte aksjer hos en megler: overføringer, kjøp, salg, utbytte, renter, gebyr, nedskrivning og reversering, fra en åpningsbalanse der aksjene alt er skrevet ned. Den femte tar med utbytte selskapet har til gode: vedtatt og ikke betalt, sammen med mottatt utbytte, og innbetalingen, fra en åpningsbalanse der det alt står et utbytte til gode. Den sjette tar med lån selskapet har gitt andre selskaper: utbetaling, nedbetaling, renter betalt og renter lagt til lånet, på linjene for datterselskap, tilknyttet selskap og andre, fra en åpningsbalanse der selskapet alt har lånt penger til et datterselskap. Den sjuende tar med salgssum selskapet har til gode: salg uten betaling og salg der en del er betalt, med gevinst og med tap, og innbetalingen, fra en åpningsbalanse der det alt står en salgssum til gode. Den åttende tar med aksjer i andre selskaper som skrives ned og føres tilbake, på alle tre linjene, sammen med salg, fra en åpningsbalanse der aksjer alt er skrevet ned. Den niende tar med en kapitalforhøyelse med nye aksjer, med og uten overkurs, sammen med utbytte vedtatt i året, fra en åpningsbalanse med overkurs og lån fra aksjonær. Den tiende tar med innbetalt overkurs som betales tilbake: hele overkursen og en del av den, før og etter en kapitalforhøyelse, ved siden av et utbytte, og etter et tap som binder en del av overkursen året etter. Den ellevte tar med lån i banken: et nytt lån, betalinger på lånet, fordelingen på avdrag og renter ved årets slutt og renter som er påløpt 31.12, fra en åpningsbalanse der selskapet alt har lån i banken og påløpte renter. Den tolvte tar med utsatt skattefordel: den settes opp, ned og til null ved årets slutt, i år med underskudd og i år der underskuddet brukes, fra en åpningsbalanse der selskapet har underskudd til fremføring og utsatt skattefordel av det. Den trettende tar med kostnader uten fradrag ved siden av kostnader med fradrag, med en krone på 4 så beløpene er kvarte og halve kroner og avrundingen av linja og tillegget treffes begge veier. Med alle hendelsene i ett søk blir det for stort.
+Til sammen er det rundt 12 millioner tilstander. `MC` tar over en time, de fleste andre noen minutter. På GitHub går de ved siden av hverandre når modellen endres (`.github/workflows/tla.yml`).
 
-Den går gjennom rundt 3,6 millioner tilstander og tar et kvarters tid, og kjøres i CI når modellen endres. **Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Ekorn.tla` endres i samme PR.**
+**Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Ekorn.tla` og `crates/core/src/modell.rs` endres i samme PR.** En ny egenskap skal stå i alle oppsettene, og et nytt oppsett skal kjøres på GitHub. `cargo test` sier fra når en liste mangler noe (`crates/core/tests/tla_lister.rs`), uten Java.
 
 ## Hjemmel for hver regel
 
@@ -147,64 +177,43 @@ Hver egenskap i modellen bygger på en bestemmelse du kan slå opp i gjeldende l
 
 | Regel i modellen | Hjemmel | Slå opp |
 |---|---|---|
-| Utbytte bare innenfor opptjent egenkapital, regnet fra sist godkjente balanse | Aksjeloven § 8-1 | `lov.py asl 8-1` |
-| Utbytte vedtas av generalforsamlingen etter styrets forslag | Aksjeloven § 8-2 | `lov.py asl 8-2` |
-| Innbetalt overkurs kan bare deles ut etter reglene om utbytte | Aksjeloven § 3-6 | `lov.py asl 3-6` |
-| Tilbakebetaling av innbetalt overkurs er ikke utbytte for aksjonæren, og reduserer aksjens inngangsverdi | Skatteloven § 10-11 andre ledd og § 10-35 | `lov.py sktl 10-35` |
-| Ordinær generalforsamling innen seks måneder | Aksjeloven § 5-5 | `lov.py asl 5-5` |
-| Renter på lånet i banken er en kostnad i året de er påløpt, også når de ikke er forfalt 31.12 | Regnskapsloven § 4-1 og skatteloven § 14-2 | `lov.py sktl 14-2` |
-| Gjeldsrenter gir fradrag | Skatteloven § 6-40 | `lov.py sktl 6-40` |
-| Utsatt skattefordel er en egen linje i balansen, og en endring i den føres over resultatet | Regnskapsloven § 6-2 og § 4-2 | `lov.py rskl 4-2` |
-| Underskudd fremføres mot senere års inntekt | Skatteloven § 14-6 | `lov.py sktl 14-6` |
-| Noten om gjelden: det som forfaller mer enn fem år fram, det som er sikret med pant, og verdien av det pantsatte | Regnskapsloven § 7-40 | `lov.py rskl 7-40` |
-| Datterselskap ved bestemmende innflytelse | Regnskapsloven § 1-3 | `lov.py rskl 1-3` |
-| Skattekostnad som egen linje før årsresultatet | Regnskapsloven § 6-1 | `lov.py rskl 6-1` |
-| Årsregnskapet sendes inn senest én måned etter fastsetting | Regnskapsloven § 8-2 | `lov.py rskl 8-2` |
-| Tre prosent av fritatt utbytte er skattepliktig, unntatt i konsern | Skatteloven § 2-38 | `lov.py sktl 2-38` |
-| Utbytte er inntekt når selskapet får en ubetinget rett til det, altså når det vedtas | Skatteloven § 14-2 og regnskapsloven § 4-1 | `lov.py sktl 14-2` |
-| Konsern krever mer enn 90 % | Skatteloven § 10-4 | `lov.py sktl 10-4` |
-| En fordring som skal betales tilbake innen ett år, er ikke et anleggsmiddel | Regnskapsloven § 5-1 | `lov.py rskl 5-1` |
-| Kreditt til en aksjonær eller aksjonærens nærstående krever dekning i fri egenkapital og betryggende sikkerhet | Aksjeloven § 8-7 og § 1-5 | `lov.py asl 8-7` |
-| Hovedbok med bokførings- og kontospesifikasjon | Bokføringsloven § 5 | `lov.py bokfl 5` |
-| Dokumentasjonsdato og dokumentasjonshenvisning på hver postering | Bokføringsforskriften § 3-1 | `lov.py bokff 3-1` |
-| Oppbevaring av regnskapsmateriale | Bokføringsloven § 13 | `lov.py bokfl 13` |
-| Gjengivelse i standardisert form (SAF-T) | Bokføringsforskriften § 7-8 | `lov.py bokff 7-8` |
+| Utbytte bare innenfor opptjent egenkapital, regnet fra sist godkjente balanse | Aksjeloven § 8-1 | `ekorn lov asl 8-1` |
+| Utbytte vedtas av generalforsamlingen etter styrets forslag | Aksjeloven § 8-2 | `ekorn lov asl 8-2` |
+| Innbetalt overkurs kan bare deles ut etter reglene om utbytte | Aksjeloven § 3-6 | `ekorn lov asl 3-6` |
+| Tilbakebetaling av innbetalt overkurs er ikke utbytte for aksjonæren, og reduserer aksjens inngangsverdi | Skatteloven § 10-11 andre ledd og § 10-35 | `ekorn lov sktl 10-35` |
+| Ordinær generalforsamling innen seks måneder | Aksjeloven § 5-5 | `ekorn lov asl 5-5` |
+| Renter på lånet i banken er en kostnad i året de er påløpt, også når de ikke er forfalt 31.12 | Regnskapsloven § 4-1 og skatteloven § 14-2 | `ekorn lov sktl 14-2` |
+| Gjeldsrenter gir fradrag | Skatteloven § 6-40 | `ekorn lov sktl 6-40` |
+| Renter på skatt som betales tilbake etter skatteoppgjøret, er ikke skattepliktig inntekt | Skatteloven § 5-60 | `ekorn lov sktl 5-60` |
+| Utsatt skattefordel er en egen linje i balansen, og en endring i den føres over resultatet | Regnskapsloven § 6-2 og § 4-2 | `ekorn lov rskl 4-2` |
+| Underskudd fremføres mot senere års inntekt | Skatteloven § 14-6 | `ekorn lov sktl 14-6` |
+| Noten om gjelden: det som forfaller mer enn fem år fram, det som er sikret med pant, og verdien av det pantsatte | Regnskapsloven § 7-40 | `ekorn lov rskl 7-40` |
+| Datterselskap ved bestemmende innflytelse | Regnskapsloven § 1-3 | `ekorn lov rskl 1-3` |
+| Skattekostnad som egen linje før årsresultatet | Regnskapsloven § 6-1 | `ekorn lov rskl 6-1` |
+| Årsregnskapet sendes inn senest én måned etter fastsetting | Regnskapsloven § 8-2 | `ekorn lov rskl 8-2` |
+| Tre prosent av fritatt utbytte er skattepliktig, unntatt i konsern | Skatteloven § 2-38 | `ekorn lov sktl 2-38` |
+| Utbytte er inntekt når selskapet får en ubetinget rett til det, altså når det vedtas | Skatteloven § 14-2 og regnskapsloven § 4-1 | `ekorn lov sktl 14-2` |
+| Konsern krever mer enn 90 % | Skatteloven § 10-4 | `ekorn lov sktl 10-4` |
+| En fordring som skal betales tilbake innen ett år, er ikke et anleggsmiddel | Regnskapsloven § 5-1 | `ekorn lov rskl 5-1` |
+| Kreditt til en aksjonær eller aksjonærens nærstående krever dekning i fri egenkapital og betryggende sikkerhet | Aksjeloven § 8-7 og § 1-5 | `ekorn lov asl 8-7` |
+| Hovedbok med bokførings- og kontospesifikasjon | Bokføringsloven § 5 | `ekorn lov bokfl 5` |
+| Dokumentasjonsdato og dokumentasjonshenvisning på hver postering | Bokføringsforskriften § 3-1 | `ekorn lov bokff 3-1` |
+| Oppbevaring av regnskapsmateriale | Bokføringsloven § 13 | `ekorn lov bokfl 13` |
+| Gjengivelse i standardisert form (SAF-T) | Bokføringsforskriften § 7-8 | `ekorn lov bokff 7-8` |
 
 ```bash
-python3 scripts/lov.py asl 8-1            # én paragraf
-python3 scripts/lov.py --sok "utbytte" asl # søk
-python3 scripts/lov.py --oppdater          # hent ny tekst før årsoppgjøret
+ekorn lov asl 8-1              # én paragraf
+ekorn lov --sok "utbytte" asl  # søk
 ```
 
-Skriptet henter [Lovdatas åpne datasett](https://api.lovdata.no) (gjeldende lover og sentrale forskrifter, ajourført) til `.lovdata/`, som er gitignored, og viser når teksten sist ble endret. Det dekker lov og forskrift, ikke forarbeider, rettspraksis, Skatteetatens uttalelser eller regnskapsstandardene.
+Teksten er hentet fra [Lovdatas åpne datasett](https://api.lovdata.no), og kommandoen viser når den sist ble endret. Den dekker lov og forskrift, ikke forarbeider, rettspraksis, Skatteetatens uttalelser eller regnskapsstandardene. Skattebetalingsloven og skattebetalingsforskriften er ikke med: grensen på 100 kroner og avrundingen av skatten (§§ 10-4-1 og 10-4-4) slås opp hos Lovdata.
 
 !!! note "Modellen er en tolkning"
     TLA+-modellen er Ekorns lesning av disse bestemmelsene for ett snevert tilfelle, et passivt holdingselskap. Den er ikke en formalisering av loven, og noe slikt finnes ikke. Bokføringsloven § 5 krever for eksempel også spesifikasjon av uttak til eiere, som Ekorn ikke lager som egen rapport.
 
 ## Betegnelser i transaksjonsloggen
 
-Sporsjekken leser kolonnen «Klassifisert som» i transaksjonsloggen. `bokforing` skriver derfor en av disse betegnelsene først i cella (fri tekst kan følge etter):
-
-| Betegnelse | Hendelse |
-|---|---|
-| `Lån fra aksjonær (innskudd)` / `(nedbetaling)` | Penger inn fra / ut til eier som lån |
-| `Avsatt utbytte (utbetaling)` | Utbetaling av tidligere avsatt utbytte |
-| `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året |
-| `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer |
-| `Utbytte fra andre aksjer (NN %)` | Mottatt utbytte, eierandel under 20 % |
-| `Utbytte selskapet hadde til gode` | Betaling av et utbytte som ble vedtatt og inntektsført et tidligere år |
-| `Lån til datterselskap (utbetaling)` / `(nedbetaling)` | Penger ut til / inn fra en låntaker. I stedet for `datterselskap` står `tilknyttet selskap` eller `annet selskap` |
-| `Renter på lån til datterselskap` | Renter låntakeren har betalt inn. Samme tre forhold som over |
-| `Andre finansinntekter` | Renteinntekt fra banken |
-| `Rentekostnader` | Renter belastet av banken |
-| `Andre driftskostnader` | Alle andre utbetalinger |
-| `Kjøp av eierpost (datterselskap)` / `(andre aksjer)` | Kjøp av aksjer |
-| `Salg av eierpost (datterselskap, kostpris N)` / `(andre aksjer, kostpris N)` | Salg av aksjer |
-| `Salg av eierpost (andre aksjer, kostpris N, til gode M)` | Salg der en del av salgssummen er betalt. M er det kjøperen skyldte etter betalingen |
-| `Salgssum selskapet hadde til gode` | Betaling av salgssum for aksjer som ble solgt, og der salget alt er ført |
-| `Lån i banken (nytt lån)` / `(betaling)` | Utbetalingen av et nedbetalingslån fra banken, og en betaling på lånet (avdrag, renter og gebyrer i ett beløp) |
-| `Betalbar skatt` | Betaling av skatt |
-| `Leverandørgjeld` | Betaling av fjorårets ubetalte regning |
+Både `ekorn sjekk` og sporsjekken leser kolonnen «Klassifisert som» i transaksjonsloggen. Hver celle starter med en av betegnelsene i tabellen i [`bokforing`-skillen](https://github.com/mmichelli/Ekorn/blob/main/.claude/skills/bokforing/SKILL.md#betegnelser-i-transaksjonsloggen), og fri tekst kan følge etter.
 
 ## Frister og påminnelser
 
@@ -227,3 +236,16 @@ Rust lager tilfeldige hendelsesforløp over flere år og skriver ned tilstanden 
 
 Til slutt legger skriptet inn to feil med vilje, én i en tilstand og én i en vakt, og krever at TLC fanger begge. En kontroll som ikke kan feile, sier ingenting.
 
+## Innsendingen og kopiene
+
+To andre deler av Ekorn må også holde når noe går galt underveis, og har hver sin modell:
+
+- **`tla/Innsending.tla`**: hva Ekorn vet om det som er sendt, når et svar blir borte eller er uklart, når filene endres etterpå, og når året låses. Den krever blant annet at en kvittering bare finnes for det som kom fram, at det som kom fram uten kvittering alltid er merket usikkert, og at eieren aldri får to årsregnskap til signering. `crates/core/tests/innsending_modell.rs` prøver det samme på koden, mot en falsk myndighet.
+- **`tla/Lager.tla`**: de krypterte kopiene hos flere lagringssteder ([planen for lageret](lager-plan.md)), når steder forsvinner, kommer til eller endrer det de har.
+
+```bash
+scripts/innsending_tla.sh
+scripts/lager_tla.sh
+```
+
+Begge skriptene fjerner også hver vakt i modellen etter tur, og krever at TLC finner feilen vakta skulle hindre.

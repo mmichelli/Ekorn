@@ -19,9 +19,9 @@ Nettstedet forklarer mer enn denne fila: **[ekorn.michelli.no](https://ekorn.mic
 
 ## Hvem det er for
 
-**Passer:** et aksjeselskap som eier aksjer i andre selskaper og ellers bare har en bankkonto: bankgebyrer, bankrenter, noen få regninger, kanskje mottatt utbytte, rentefritt lån fra eier og utbytte til eier. Selskapet kan også ha børsnoterte aksjer og andeler i norske aksjefond på en konto hos megler, et nedbetalingslån i banken, lån til eller fra et annet selskap, en kapitalforhøyelse i året og aksjer som er skrevet ned.
+**Passer:** et aksjeselskap som eier aksjer i andre selskaper og har én bankkonto. Ekorn fører gebyrer, renter og regninger, utbytte inn og ut, kjøp og salg av eierposter, børsnoterte aksjer og norske aksjefond hos en megler, lån fra eier, fra andre selskaper og i banken, lån til andre selskaper, og kapitalforhøyelser. [Modellen](docs/modellen.md) sier nøyaktig hva, og med hvilke grenser.
 
-**Passer ikke:** selskaper med ansatte, salg eller merverdiavgift, kassekreditt, mer enn én bankkonto ved siden av kontoen hos megler, lån fra selskapet til eier, lån fra eier med rente, aksjeposter utenfor børs i utenlandske selskaper, kapitalnedsettelse, fusjon eller fisjon, eller andre eiendeler enn dem som er nevnt over (eiendom, obligasjoner, andre fond enn norske aksjefond). Ekorn stopper og sier fra når den møter noe den ikke kan føre. Den gjetter ikke. [Sjekk om selskapet passer](https://ekorn.michelli.no/passer-det/).
+**Passer ikke:** selskaper med ansatte, salg eller merverdiavgift, revisor, mer enn én bankkonto, kassekreditt, lån fra selskapet til eier, lån fra eier med rente, aksjer utenfor EØS eller i utenlandske selskaper som ikke er børsnotert, eller andre eiendeler (eiendom, valuta). Ekorn stopper og sier fra når den møter noe den ikke kan føre. Den gjetter ikke. [Sjekk om selskapet passer](https://ekorn.michelli.no/passer-det/).
 
 ## Et år i sju steg
 

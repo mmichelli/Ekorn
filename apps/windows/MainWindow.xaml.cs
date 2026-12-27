@@ -374,6 +374,12 @@ public sealed partial class MainWindow : Window
         var foot = Ui.Stack(4);
         if (s.Maybe("mappe") is { } m) { var t = Ui.Small(m); t.TextTrimming = TextTrimming.CharacterEllipsis; t.TextWrapping = TextWrapping.Wrap; foot.Children.Add(t); }
         foot.Children.Add(Ui.Link(s.S("bytt_selskap"), () => Act("bytt_selskap"), s.S("bytt_selskap_hjelp")));
+        if (s?["rett_selskap"] is { } edit)
+        {
+            var file = edit.S("path");
+            // Without an app for .yaml the folder is shown instead.
+            foot.Children.Add(Ui.Link(edit.S("knapp"), async () => { if (!await OpenFile(file)) await Windows.System.Launcher.LaunchFolderPathAsync(System.IO.Path.GetDirectoryName(file)); }, edit.S("hjelp")));
+        }
 
         var g = new Grid();
         g.RowDefinitions.Add(new RowDefinition());

@@ -49,20 +49,31 @@ public sealed partial class MainWindow
         var badge = Ui.Badge(k["merke"].S("tekst"), k["merke"].S("klasse"));
         Grid.SetColumn(badge, 1); head.Children.Add(badge);
         card.Children.Add(head);
-        if (Ui.Note(k["melding"]) is { } m) card.Children.Add(m);
 
+        // The answer to the last step stands on the row with its button, or under the list when
+        // that row is gone. A new answer is scrolled into view.
         var rows = k.A("rader").ToList();
+        var said = rows.Select(r => r["melding"]).Append(k["melding"]).FirstOrDefault(m => m is not null).S("tekst");
+        var news = Became($"{year}/svar", said, said) && said.Length > 0;
         for (var i = 0; i < rows.Count; i++)
         {
-            card.Children.Add(StepRow(k, rows[i], i == rows.Count - 1));
+            card.Children.Add(StepRow(k, rows[i], i == rows.Count - 1, news));
         }
+        if (Answered(k["melding"], news) is { } m) card.Children.Add(m);
         var whole = Ui.Card(card, 22);
         // The badge is only green on a locked year.
         return Became($"{year}/laas", k["merke"].S("klasse"), "success") ? Motion.Ring(whole) : whole;
     }
 
+    private static InfoBar? Answered(JsonNode? m, bool news)
+    {
+        var bar = Ui.Note(m);
+        if (bar is not null && news) bar.Loaded += (_, _) => bar.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = !Motion.Still });
+        return bar;
+    }
+
     /// One step on the card: ✓ done, ● next, ○ waiting, with what it says and its buttons.
-    private UIElement StepRow(JsonNode kort, JsonNode r, bool last)
+    private UIElement StepRow(JsonNode kort, JsonNode r, bool last, bool news)
     {
         var year = kort.I("aar");
         var g = new Grid { ColumnSpacing = 14 };
@@ -104,6 +115,7 @@ public sealed partial class MainWindow
             buttons.Add(Ui.Button(b.S("navn"), () => Run("knapp", Args(("knapp", id), ("aar", year))), accent: accent, help: b.S("hjelp"), key: accent && kort.B("tast") ? KeyOf("neste") : null));
         }
         if (buttons.Count > 0) body.Children.Add(Ui.Buttons(buttons.ToArray()));
+        if (Answered(r["melding"], news) is { } said) body.Children.Add(said);
 
         // What belongs to a step but is not a step's own button: the accountant's package and
         // answer, and the encrypted copy of a locked year.

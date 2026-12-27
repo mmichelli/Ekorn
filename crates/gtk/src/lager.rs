@@ -83,6 +83,11 @@ fn rad() -> gtk::Box {
     gtk::Box::builder().spacing(8).build()
 }
 
+fn avvis(felt: &gtk::Label, hvorfor: &str) {
+    felt.set_text(hvorfor);
+    felt.set_visible(true);
+}
+
 fn landvalg() -> gtk::DropDown {
     let navn: Vec<String> = vl::land().into_iter().map(|(_, n)| n).collect();
     let navn: Vec<&str> = navn.iter().map(String::as_str).collect();
@@ -258,15 +263,16 @@ impl Lagring {
         });
         boks.append(&tilbake);
 
+        // Et svar som ikke kan brukes, står i skjemaet, og det som er skrevet blir stående.
+        let avvist = etikett("", &["error"]);
+        avvist.set_visible(false);
         match aapent {
             Some("kode") => {
                 let felt = gtk::PasswordEntry::builder().placeholder_text("ekorn-lager:…").show_peek_icon(false).hexpand(true).build();
                 let legg = knapp(&tk.kode_knapp, true);
-                let (s, f) = (self.clone(), felt.clone());
+                let (s, f, avvist_) = (self.clone(), felt.clone(), avvist.clone());
                 legg.connect_clicked(move |_| {
-                    let kode = f.text().to_string();
-                    f.set_text("");
-                    match vl::invitasjon(&s.rot, &s.oppsett, &kode, &i_dag().to_string()) {
+                    match vl::invitasjon(&s.rot, &s.oppsett, &f.text(), &i_dag().to_string()) {
                         // En adresse er et åpent lagringssted: spør hvem det er, før noe legges til.
                         Ok(Invitasjon::Adresse(a)) => s.spor_standard(a),
                         Ok(Invitasjon::LagtTil(t, navn)) => {
@@ -276,10 +282,7 @@ impl Lagring {
                                 s.proev(navn);
                             }
                         }
-                        Err(e) => {
-                            *s.skjema.borrow_mut() = None;
-                            s.meld(e, true)
-                        }
+                        Err(e) => avvis(&avvist_, &e),
                     }
                 });
                 boks.append(&etikett(&tk.kode, &["dim-label"]));
@@ -287,6 +290,7 @@ impl Lagring {
                 r.append(&felt);
                 r.append(&legg);
                 boks.append(&r);
+                boks.append(&avvist);
             }
             Some("mappe") => {
                 boks.append(&etikett(&tk.mappe, &["dim-label"]));
@@ -333,16 +337,16 @@ impl Lagring {
                 gruppe.add(&landrad);
                 boks.append(&gruppe);
                 let legg = knapp(&tk.s3_knapp, true);
-                let s = self.clone();
+                let (s, avvist_) = (self.clone(), avvist.clone());
                 legg.connect_clicked(move |_| {
                     let verdi = |id: &str| rader.iter().find(|(i, _)| *i == id).map(|(_, r)| r.text().to_string()).unwrap_or_default();
                     let s3 = S3 { navn: verdi("navn"), adresse: verdi("adresse"), bucket: verdi("bucket"), region: verdi("region"), nokkel_id: verdi("nokkel_id"), hemmelig: verdi("hemmelig"), land: LAND[landrad.selected() as usize % LAND.len()].into() };
-                    if let Some((_, h)) = rader.iter().find(|(i, _)| *i == "hemmelig") {
-                        h.set_text("");
+                    match vl::legg_til_s3(&s.rot, &s.oppsett, s3, &i_dag().to_string()) {
+                        Err(e) => avvis(&avvist_, &e),
+                        r => s.lagt_til(r),
                     }
-                    let r = vl::legg_til_s3(&s.rot, &s.oppsett, s3, &i_dag().to_string());
-                    s.lagt_til(r);
                 });
+                boks.append(&avvist);
                 boks.append(&legg);
             }
             _ => {}
@@ -375,10 +379,12 @@ impl Lagring {
                 b.append(&l);
             }
             let k = knapp(&m.knapp, false);
-            let (s, sett) = (self.clone(), m.avtrykk.clone());
+            let s = self.clone();
             k.connect_clicked(move |_| {
-                let r = vl::godkjenn_mottakere(&s.rot, &s.oppsett, &sett);
-                s.meld_svar(r);
+                let s2 = s.clone();
+                let b = vl::mottakerbekreftelse(&s.rot, &s.oppsett);
+                let sett = b.avtrykk.clone();
+                crate::steg::bekreft(&s.ui, &b, move |_| s2.meld_svar(vl::godkjenn_mottakere(&s2.rot, &s2.oppsett, &sett)));
             });
             b.append(&k);
         }
@@ -439,8 +445,8 @@ impl Lagring {
                 let fjern = gtk::Button::builder().icon_name("user-trash-symbolic").tooltip_text(side.fjern_hjelp.as_str()).valign(gtk::Align::Center).css_classes(["flat"]).build();
                 let (s, n) = (self.clone(), st.navn.clone());
                 fjern.connect_clicked(move |_| {
-                    let r = vl::fjern(&s.rot, &s.oppsett, &n, &i_dag().to_string());
-                    s.meld_svar(r);
+                    let (s2, n) = (s.clone(), n.clone());
+                    crate::steg::bekreft(&s.ui, &vl::fjernbekreftelse(&n), move |_| s2.meld_svar(vl::fjern(&s2.rot, &s2.oppsett, &n, &i_dag().to_string())));
                 });
                 rad.add_suffix(&fjern);
                 gruppe.add(&rad);

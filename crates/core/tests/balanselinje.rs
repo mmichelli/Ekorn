@@ -55,7 +55,7 @@ fn kjor(g: &mut Grunnlag, svar: Svarene) -> v::Veiviser {
     }
 }
 
-const AARSSLUTT: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])];
+const AARSSLUTT: Svarene = &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("kontoer", "nei", &[]), ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[]), ("rentebegrensning", "annet", &[("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")])];
 
 fn med<'a>(ekstra: Svarene<'a>) -> Vec<(&'a str, &'a str, &'a [(&'a str, &'a str)])> {
     AARSSLUTT.iter().chain(ekstra).copied().collect()

@@ -11,7 +11,7 @@ use crate::tr;
 use crate::utseende::Utseende;
 use crate::veiviser::{Feltslag, Veiviser};
 
-use super::tekst::uten_kommandoer;
+use super::tekst::{uten_kommandoer, uten_kommandoer_linjer};
 use super::{t, tf};
 
 /// Et felt under et valg.
@@ -113,7 +113,13 @@ pub enum Innhold {
     Megler { tittel: String, tekst: String, lokalt: String, knapp: String, dialog: String, filter: String, ta_tilbake: Option<Angre> },
     KanIkkeStarte { tittel: String, feil: String },
     /// Et svar har ført året utenfor det Ekorn fører.
-    Utenfor { tittel: String, grunn: String, ta_tilbake: Option<Angre> },
+    Utenfor {
+        tittel: String,
+        grunn: String,
+        /// Veien videre: det Ekorn har kommet fram til, til regnskapsføreren. (knapp, hjelp)
+        gjennomgang: (String, String),
+        ta_tilbake: Option<Angre>,
+    },
     Spoersmaal(Spoersmaal),
     Ferdig(Ferdig),
 }
@@ -265,7 +271,7 @@ pub fn side(rot: &Path, aar: i32, u: &Utseende) -> Side {
     }
     // En åpningsbalanse som ikke går opp, stopper året før fila fra banken legges inn.
     if let Some(feil) = kjerne::aapning_uferdig(rot, aar).filter(|_| !rot.join(aar.to_string()).join("regnskap.md").exists()) {
-        return enkel(Innhold::KanIkkeStarte { tittel: t(u, "veiviser.kan_ikke_starte"), feil });
+        return enkel(Innhold::KanIkkeStarte { tittel: t(u, "veiviser.kan_ikke_starte"), feil: uten_kommandoer_linjer(&feil) });
     }
     if !rot.join(aar.to_string()).join("bankeksport.csv").exists() {
         return enkel(Innhold::Bank {
@@ -293,7 +299,7 @@ pub fn side(rot: &Path, aar: i32, u: &Utseende) -> Side {
         Err(feil) => {
             return enkel(match kjerne::hos_megler_uten_fil(rot, aar) {
                 Some(belop) => megler(Some(tf(u, "veiviser.megler.inngang", &[("belop", &crate::regnskap::kr(belop)), ("aar", &aar_tekst)])), None),
-                None => Innhold::KanIkkeStarte { tittel: t(u, "veiviser.kan_ikke_starte"), feil },
+                None => Innhold::KanIkkeStarte { tittel: t(u, "veiviser.kan_ikke_starte"), feil: uten_kommandoer_linjer(&feil) },
             })
         }
     };
@@ -302,7 +308,12 @@ pub fn side(rot: &Path, aar: i32, u: &Utseende) -> Side {
     let innhold = if vv.trenger_megler {
         megler(None, ta_tilbake(&vv.utenfor_svar))
     } else if let Some(grunn) = &vv.utenfor {
-        Innhold::Utenfor { tittel: tr!("{aar} kan ikke føres med Ekorn slik det står", aar), grunn: grunn.clone(), ta_tilbake: ta_tilbake(&vv.utenfor_svar) }
+        Innhold::Utenfor {
+            tittel: tr!("{aar} kan ikke føres med Ekorn slik det står", aar),
+            grunn: uten_kommandoer_linjer(grunn),
+            gjennomgang: (t(u, "kort.gjennomgang"), t(u, "kort.gjennomgang.hjelp")),
+            ta_tilbake: ta_tilbake(&vv.utenfor_svar),
+        }
     } else if let Some(s) = &vv.neste {
         Innhold::Spoersmaal(spoersmaal(&vv, s, u))
     } else {

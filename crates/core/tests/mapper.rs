@@ -61,6 +61,25 @@ fn startmappa_er_miljoet_saa_regnskapsmappa_du_staar_i_saa_den_siste() {
     assert_eq!(mapper::startmappe_i(&ny, None, Some(hjem.clone())), Some(hjem.canonicalize().unwrap()));
 }
 
+/// Startet fra menyen den første gangen er mappa hjemmemappa. Regnskapet skal ikke ligge løst
+/// der: det får sin egen mappe under dokumentene.
+#[test]
+fn det_foerste_selskapet_faar_sin_egen_mappe_og_ikke_hjemmemappa() {
+    let t = tempfile::tempdir().unwrap();
+    let hjem = t.path().canonicalize().unwrap().join("hjem");
+    let dokumenter = hjem.join("Dokumenter");
+    fs::create_dir_all(&dokumenter).unwrap();
+    let foerste = |her: &std::path::Path| mapper::foerste_mappe(her, &hjem, Some(&dokumenter));
+    assert_eq!(foerste(&hjem), dokumenter.join("Ekorn"));
+    assert_eq!(foerste(std::path::Path::new("/")), dokumenter.join("Ekorn"));
+    // Uten en dokumentmappe: en egen mappe i hjemmemappa.
+    assert_eq!(mapper::foerste_mappe(&hjem, &hjem, None), hjem.join("Ekorn"));
+    // Ligger selskapet i hjemmemappa fra før, eller er appen startet i en egen mappe, gjelder den.
+    assert_eq!(foerste(&dokumenter), dokumenter);
+    fs::write(hjem.join("selskap.yaml"), "").unwrap();
+    assert_eq!(foerste(&hjem), hjem);
+}
+
 #[test]
 fn en_oedelagt_fil_gir_ingen_mapper_og_ingen_feil() {
     let t = tempfile::tempdir().unwrap();

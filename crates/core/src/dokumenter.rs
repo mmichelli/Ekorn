@@ -8,7 +8,7 @@
 use yaml_rust2::Yaml;
 
 use crate::modell::Hendelse;
-use crate::regnskap::{kr, tall, BALANSELINJER};
+use crate::regnskap::{er_kortsiktig, kr, tall, BALANSELINJER, LAAN_KORTSIKTIG_RAD, SELSKAPSLAAN_KORTSIKTIG_RAD};
 use crate::spor::{self, RESULTATLINJER};
 use crate::tr;
 
@@ -309,6 +309,7 @@ pub fn moetedato_i(protokoll: &str) -> Option<String> {
 /// Linjene for lån til datterselskap og tilknyttet selskap er bare med når de har et beløp.
 const UTLAANSLINJER: [&str; 3] = ["laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "renteinntekt_fra_foretak_i_samme_konsern"];
 
+
 /// Linjene for utsatt skattefordel og endringen i den er bare med når de har et beløp.
 const SKATTEFORDELSLINJER: [&str; 2] = ["utsatt_skattefordel", "endring_utsatt_skatt"];
 
@@ -320,6 +321,10 @@ const BANKLAANSLINJER: [&str; 2] = ["gjeld_til_kredittinstitusjoner", "paaloepte
 const MEGLERLINJER: [&str; 4] = ["reversering_av_nedskrivning", "nedskrivning_av_finansielle_eiendeler", "markedsbaserte_aksjer", "innskudd_hos_megler"];
 
 fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> String {
+    let f = |felt: &str| match felt {
+        "for_lite_avsatt_skatt" => f("skatt_fastsatt_endring") - f("skatt_ikke_krevd"),
+        felt => f(felt),
+    };
     let linjer = [
         ("driftsinntekter:", None),
         ("  salgsinntekter: 0", None),
@@ -333,6 +338,8 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         ("  utbytte_fra_andre_aksjer: ", Some("utbytte_fra_andre_aksjer")),
         ("  renteinntekt_fra_foretak_i_samme_konsern: ", Some("renteinntekt_fra_foretak_i_samme_konsern")),
         ("  andre_finansinntekter: ", Some("andre_finansinntekter")),
+        // Renter til et selskap i samme konsern: linjen er bare med når den har et beløp.
+        ("  rentekostnad_til_foretak_i_samme_konsern: ", Some(crate::spor::KONSERNRENTE)),
         ("  rentekostnader: ", Some("rentekostnader")),
         ("  andre_finanskostnader: 0", None),
         ("  gevinst_ved_realisasjon_av_aksjer: ", Some("gevinst_ved_realisasjon_av_aksjer")),
@@ -342,18 +349,23 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         ("skattekostnad: ", Some("skattekostnad")),
         // Den delen av skattekostnaden som er endring i utsatt skattefordel.
         ("endring_utsatt_skattefordel: ", Some("endring_utsatt_skatt")),
+        // Den delen som er fjorårets skatt: for lite avsatt er positivt, for mye avsatt
+        // negativt. Skatt som ikke kreves inn, er også for mye avsatt.
+        ("for_lite_avsatt_skatt: ", Some("for_lite_avsatt_skatt")),
     ];
-    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x)) && f(x) == 0);
+    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x) || x == crate::spor::KONSERNRENTE || x == "for_lite_avsatt_skatt") && f(x) == 0);
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
-/// `kortsiktig`: lånet fra aksjonær står under kortsiktig gjeld i regnskap.md
-/// («Lån fra aksjonær (kortsiktig)»), og føres da som annen kortsiktig gjeld.
-fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool, megler: bool) -> String {
+/// `kortsiktig`: lånet fra aksjonær og lånet fra et annet selskap står under kortsiktig gjeld
+/// i regnskap.md («Lån fra aksjonær (kortsiktig)», «Lån fra selskap (kortsiktig)»). De føres
+/// da som annen kortsiktig gjeld.
+fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: (bool, bool), megler: bool) -> String {
+    let (eier, selskap) = kortsiktig;
     let f = |k: &str| match k {
-        "laan_fra_aksjonaer" if kortsiktig => 0,
-        "annen_kortsiktig_gjeld" if kortsiktig => f("laan_fra_aksjonaer"),
-        "annen_kortsiktig_gjeld" => 0,
+        "laan_fra_aksjonaer" if eier => 0,
+        "andre_langsiktige_laan" if selskap => 0,
+        "annen_kortsiktig_gjeld" => (if eier { f("laan_fra_aksjonaer") } else { 0 }) + (if selskap { f("andre_langsiktige_laan") } else { 0 }),
         k => f(k),
     };
     let linjer = [
@@ -508,8 +520,9 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     let nedskrivning = megler || spor::har_nedskrivning(&g.regnskap);
     ut += &resultat_yaml("  ", &|f| g.tall(f), nedskrivning);
     ut += "\nbalanse:\n";
-    let kortsiktig = md.contains("| Lån fra aksjonær (kortsiktig) |");
-    ut += &balanse_yaml("  ", &|f| g.tall(f), kortsiktig, megler);
+    // Fjorårets tall står der fjorårets regnskap hadde lånet, så kolonnene avgjøres hver for seg.
+    let kortsiktig = |kol: usize| (er_kortsiktig(&g.regnskap.balanse, kol, LAAN_KORTSIKTIG_RAD), er_kortsiktig(&g.regnskap.balanse, kol, SELSKAPSLAAN_KORTSIKTIG_RAD));
+    ut += &balanse_yaml("  ", &|f| g.tall(f), kortsiktig(1), megler);
 
     if !foerste_aar {
         let r = &g.regnskap;
@@ -546,7 +559,7 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         ut += "\nforegaaende_aar:\n  resultatregnskap:\n";
         ut += &resultat_yaml("    ", &fjor_resultat, nedskrivning);
         ut += "  balanse:\n";
-        ut += &balanse_yaml("    ", &fjor_balanse, kortsiktig, megler);
+        ut += &balanse_yaml("    ", &fjor_balanse, kortsiktig(2), megler);
     }
 
     // Eierandelen i selskapet utbyttet kom fra: en eierpost på 20 % eller mer hvis det
@@ -570,13 +583,21 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     // Driftskostnader eieren har ført uten fradrag: skattemeldingen legger dem til igjen.
     let uten_fradrag: i64 = g.sjekk.spor.iter().filter_map(|p| if let Hendelse::KostnadUtenFradrag { belop } = p.hendelse { Some(belop) } else { None }).sum();
     let uten_fradrag = if uten_fradrag > 0 { format!("  # Driftskostnader som ikke gir fradrag (tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bøter, gaver). De er med i andre_driftskostnader, og legges til igjen i skattepliktig inntekt.\n  kostnader_uten_fradrag: {}\n", k(uten_fradrag)) } else { String::new() };
+    // Renter Skatteetaten har lagt på skatten: skattemeldingen legger dem til igjen.
+    let rente_av_skatt = g.tall("renter_paa_skatt");
+    let rente_av_skatt = if rente_av_skatt > 0 { format!("  # Renter på skatt (rentetillegg på restskatt, renter ved endring). De er med i rentekostnader, og legges til igjen i skattepliktig inntekt (skatteloven § 6-40 femte ledd).\n  rentekostnad_paa_skatt: {}\n", k(rente_av_skatt)) } else { String::new() };
+    // Renter på skatt Skatteetaten har betalt tilbake: skattemeldingen trekker dem fra.
+    let rente_skattefri = g.tall("renter_paa_tilbakebetalt_skatt");
+    let rente_skattefri = if rente_skattefri > 0 { format!("  # Renter på skatt som er betalt tilbake etter skatteoppgjøret. De er med i andre_finansinntekter, og trekkes fra igjen i skattepliktig inntekt (skatteloven § 5-60).\n  renteinntekt_paa_skatt: {}\n", k(rente_skattefri)) } else { String::new() };
     let eierandel = andeler.iter().copied().filter(|a| *a >= 2000).max().or_else(|| andeler.iter().copied().max()).or_else(|| g.selskap.eierposter.iter().filter_map(|p| p.eierandel).max()).unwrap_or(10_000);
     ut += &format!(
-        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n{}{}  boersnotert: false\n  formuesverdi_aksjer: {}\n",
+        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n{}{}{}{}  boersnotert: false\n  formuesverdi_aksjer: {}\n",
         k(g.sjekk.aapning.fremfoert),
         k(eierandel),
         blandet,
         uten_fradrag,
+        rente_av_skatt,
+        rente_skattefri,
         formue
     );
     if megler {
@@ -595,6 +616,74 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     }
     if g.sjekk.aapning.laan > 0 || g.sjekk.spor.iter().any(|p| matches!(p.hendelse, Hendelse::InnskuddEier { .. })) {
         ut += &format!("  laan_fra_aksjonaer: {}\n", k(g.tall("laan_fra_aksjonaer")));
+    }
+    // Lånet fra et selskap i samme konsern, enten det er lang- eller kortsiktig: gjeld til
+    // konsernselskap har egne koder i næringsspesifikasjonen.
+    if g.sjekk.selskapslaan_konsern && g.tall("andre_langsiktige_laan") != 0 {
+        ut += &format!("  gjeld_til_foretak_i_samme_konsern: {}\n", k(g.tall("andre_langsiktige_laan")));
+    }
+    // Morselskapet ved utgangen av fjoråret og av året, og opplysningene om rentene i konsernet.
+    let foretak = |innrykk: &str, f: &spor::Konsernselskap| format!("{innrykk}navn: {}\n{innrykk}org_nummer: {}\n", sitat(&f.navn), sitat(&f.org_nummer));
+    for (nokkel, dato) in [("morselskap_forrige_aar", format!("{}-12-31", aar - 1)), ("morselskap", format!("{aar}-12-31"))] {
+        if let Some(mor) = g.selskap.morselskap_ved(&dato) {
+            ut += &format!("  {nokkel}:\n{}", foretak("    ", &mor));
+        }
+    }
+    if let Some(oversikt) = &g.sjekk.renteoversikt {
+        ut += "  # Rentene i konsernet (skatteloven § 6-41), fra «Rentebegrensning» i regnskapet. Tallet for\n  # selskapet selv regner skattemeldingen ut av rentene i resultatet.\n  rentebegrensning:\n";
+        match oversikt {
+            spor::Renteoversikt::Annet(annet) => ut += &format!("    oversikt: annet\n{}", foretak("    ", annet)),
+            spor::Renteoversikt::Selv(rader) => {
+                let andre: Vec<_> = rader.iter().filter(|(f, _)| f.org_nummer != g.selskap.org_nummer).collect();
+                ut += if andre.is_empty() { "    oversikt: selv\n    selskaper: []\n" } else { "    oversikt: selv\n    selskaper:\n" };
+                for (f, netto) in andre {
+                    ut += &format!("      - {}        netto_rentekostnad: {}\n", foretak("        ", f).trim_start(), k(*netto));
+                }
+            }
+        }
+        // Rentene til og fra selskaper i samme konsern, for hvert selskap. Regnskapet har dem
+        // samlet, så Ekorn kan bare fordele dem når det er ett selskap på hver side.
+        let mut renter: Vec<(spor::Konsernselskap, i64, i64)> = Vec::new();
+        let kostnad = g.tall("rentekostnad_til_foretak_i_samme_konsern");
+        if kostnad != 0 {
+            let parter = g.selskap.laangivere_i_konsern(aar)?;
+            let [part] = parter.as_slice() else {
+                return Err(tr!(
+                    "Selskapet har {belop} i rentekostnader til selskaper i samme konsern, og selskap.yaml har {antall} långivere i konsernet. Skattemeldingen skal ha rentene for hvert selskap, og den fordelingen har ikke Ekorn. En regnskapsfører må lage skattemeldingen for {aar}.",
+                    belop = kr(kostnad),
+                    antall = parter.len(),
+                    aar
+                ));
+            };
+            renter.push((part.clone(), kostnad, 0));
+        }
+        let inntekt = g.tall("renteinntekt_fra_foretak_i_samme_konsern");
+        if inntekt != 0 {
+            let parter = g.selskap.laantakere_i_konsern(aar)?;
+            let [part] = parter.as_slice() else {
+                return Err(tr!(
+                    "Selskapet har {belop} i renteinntekter fra selskaper i samme konsern, og selskap.yaml har {antall} låntakere i konsernet. Skattemeldingen skal ha rentene for hvert selskap, og den fordelingen har ikke Ekorn. En regnskapsfører må lage skattemeldingen for {aar}.",
+                    belop = kr(inntekt),
+                    antall = parter.len(),
+                    aar
+                ));
+            };
+            match renter.iter_mut().find(|(f, ..)| f == part) {
+                Some(rad) => rad.2 = inntekt,
+                None => renter.push((part.clone(), 0, inntekt)),
+            }
+        }
+        if !renter.is_empty() {
+            ut += "    konsernrenter:\n";
+        }
+        for (f, kostnad, inntekt) in &renter {
+            ut += &format!("      - {}", foretak("        ", f).trim_start());
+            for (nokkel, belop) in [("rentekostnad", kostnad), ("renteinntekt", inntekt)] {
+                if *belop != 0 {
+                    ut += &format!("        {nokkel}: {}\n", k(*belop));
+                }
+            }
+        }
     }
 
     // Aksjonærene. Hvert utbytte vedtatt i året fordeles etter antall aksjer (aksjeloven § 4-1).

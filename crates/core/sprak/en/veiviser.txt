@@ -156,8 +156,8 @@ en: Dividend notice or minutes from the company that paid it
 nb: Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder.
 en: Recommended: shows that the payment is a dividend, and which year it is for.
 
-nb: Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag: er betalingen en av dem, angre svaret og velg «En kostnad som ikke gir fradrag i skatten». Er den selskapets skatt, velg det, og er den renter på skatt, velg «Noe annet». Er du i tvil om hva betalingen var, avklar med regnskapsfører.
-en: The payment looks like it went to a public body, and is recorded as an ordinary expense with a tax deduction. Additional tax, late-filing fees and coercive fines normally give no deduction: if the payment is one of those, undo the answer and choose "An expense that gives no tax deduction". If it is the company's tax, choose that, and if it is interest on tax, choose "Something else". If you are unsure what the payment was, check with your accountant.
+nb: Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Tilleggsskatt, forsinkelsesgebyr og tvangsmulkt gir normalt ikke fradrag: er betalingen en av dem, angre svaret og velg «En kostnad som ikke gir fradrag i skatten». Er den selskapets skatt, velg det, og er den renter på skatt, velg «Renter Skatteetaten har lagt på skatten (rentetillegg)» eller «Forsinkelsesrenter til Skatteetaten». Er du i tvil om hva betalingen var, avklar med regnskapsfører.
+en: The payment looks like it went to a public body, and is recorded as an ordinary expense with a tax deduction. Additional tax, late-filing fees and coercive fines normally give no deduction: if the payment is one of those, undo the answer and choose "An expense that gives no tax deduction". If it is the company's tax, choose that, and if it is interest on tax, choose the answer for interest the Norwegian Tax Administration (Skatteetaten) has added to the tax, or the one for late-payment interest. If you are unsure what the payment was, check with your accountant.
 
 nb: Hvilken linje i balansen står aksjene på?
 en: Which line of the balance sheet are the shares on?
@@ -276,11 +276,11 @@ en: If it was a repayment of the loan you gave the company, choose that. Otherwi
 nb: Snakk med en regnskapsfører om hva utbetalingen var.
 en: Talk to your accountant about what the payment was.
 
-nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
-en: Tax payable on the balance sheet is {skatt}, and the amount is {belop}. Advance tax, and tax beyond what was provided for, are outside what Ekorn can do. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
+nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Er dette forskuddsskatt som er større enn skatten, velg svaret for det: da står resten til gode hos Skatteetaten. Ble skatten for i fjor fastsatt høyere enn avsatt, velg svaret for det når det står i lista. Annen skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Tax payable in the balance sheet is {skatt}, and the amount is {belop}. If this is advance tax that came to more than the tax, choose the answer for that: the rest is then owed to the company by the Norwegian Tax Administration (Skatteetaten). If last year's tax was assessed at more than was set aside, choose the answer for that when it is in the list. Other tax beyond what was set aside is outside what Ekorn can do. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
 
-nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
-en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
+nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill came to more than was set aside, choose the answer for that: {lev} then settles the debt, and the rest is an expense this year. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
 
 nb: Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører.
 en: Ekorn can't enter this choice with the books as they are now. Choose another answer. If the answer is right, check with your accountant.
@@ -366,8 +366,8 @@ en: For example a share capital increase that was not registered in the Register
 nb: en kapitalforhøyelse eller tilleggsinnbetaling
 en: a share capital increase or an additional capital contribution
 
-nb: Penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Er det det, velg «Noe annet».
-en: Money back from the Norwegian Tax Administration (Skatteetaten) is outside what Ekorn can do. If that is what this is, choose "Something else".
+nb: Selskapet har ikke skatt til gode i balansen, så penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Er det det, velg «Noe annet».
+en: The company has no tax refund due in the balance sheet, so money back from the Norwegian Tax Administration (Skatteetaten) is outside what Ekorn can do. If that is what this is, choose "Something else".
 
 nb: Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen.
 en: The text suggests a sale of shares. The cost price, sale price and date are in the agreement or the contract note.
@@ -444,8 +444,8 @@ en: Purchase of shares in another company
 nb: Føres i balansen til kostpris. Det er ikke en kostnad.
 en: Entered in the balance sheet at cost price. It is not an expense.
 
-nb: Noe annet (renter til eier eller til Skatteetaten, utlån, forskuddsbetaling)
-en: Something else (interest to the owner or to the Norwegian Tax Administration, a loan from the company, an advance payment)
+nb: Noe annet (renter til eier, utlån, forskuddsbetaling)
+en: Something else (interest to the owner, a loan from the company, an advance payment)
 
 nb: Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
 en: Outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
@@ -453,8 +453,8 @@ en: Outside what Ekorn can do. The year stops here, and your accountant must do 
 nb: Renter banken belaster kontoen er rentekostnad.
 en: Interest the bank charges to the account is interest expense.
 
-nb: Renter ut kan være renter banken belaster kontoen, renter på et lån i banken, eller renter til eier eller til Skatteetaten. Renter på lånet i banken er en del av betalingen på lånet. Renter til eier og til Skatteetaten er utenfor det Ekorn fører.
-en: Interest out can be interest the bank charges to the account, interest on a bank loan, or interest to the owner or to the Norwegian Tax Administration (Skatteetaten). Interest on the bank loan is part of the payment on the loan. Interest to the owner and to Skatteetaten is outside what Ekorn can do.
+nb: Renter ut kan være renter banken belaster kontoen, renter på et lån i banken, renter til eier, eller renter til Skatteetaten. Renter på lånet i banken er en del av betalingen på lånet. Renter til Skatteetaten har egne svar: renter Skatteetaten har lagt på skatten, gir ikke fradrag, og forsinkelsesrenter gir fradrag. Renter til eier er utenfor det Ekorn fører.
+en: Interest out can be interest the bank charges to the account, interest on a bank loan, interest to the owner, or interest to the Norwegian Tax Administration (Skatteetaten). Interest on the bank loan is part of the payment on the loan. Interest to Skatteetaten has answers of its own: interest Skatteetaten has added to the tax is not deductible, and late-payment interest is. Interest to the owner is outside what Ekorn can do.
 
 nb: Betaling til Skatteetaten, innenfor betalbar skatt i balansen, gjør opp skattegjelden.
 en: A payment to the Norwegian Tax Administration (Skatteetaten), within the tax payable in the balance sheet, settles the tax debt.
@@ -982,6 +982,12 @@ en: Shown in the accounts as "Lån fra aksjonær" (shareholder loan) under long-
 nb: Svaret ble gitt før Ekorn spurte om utbyttet var ordinært utbytte for {fjoraar} eller tilleggsutbytte. Protokollen sier derfor bare når det ble vedtatt. Svar på nytt for å få det med: ekorn foer {aar} --angre {id}.
 en: The answer was given before Ekorn asked whether the dividend was the ordinary dividend for {fjoraar} or an additional dividend. The minutes therefore only say when it was decided. Answer again to include it: ekorn guide {aar} --angre {id}.
 
+nb: Teksten sier renter, og selskapet har {til_gode} til gode hos Skatteetaten. Er dette skatten som kommer tilbake, med eller uten renter, velg svaret for det. Er det renter fra banken, velg renteinntekt.
+en: The text says interest, and the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten). If this is the tax coming back, with or without interest, choose the answer for that. If it is interest from the bank, choose interest income.
+
+nb: Leverandørgjeld fra i fjor er 0 kr, så ingen regning sto ubetalt 31.12 i fjor. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Accounts payable from last year are 0 kr, so no bill was unpaid on 31.12 last year. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
+
 nb: Teksten sier lån, og penger inn fra eier som lån føres som lån fra aksjonær.
 en: The text says loan, and money in from the owner as a loan is entered as a shareholder loan.
 
@@ -1054,14 +1060,14 @@ en: The tax has been paid
 nb: Ingenting å betale: beløpet var under 100 kr
 en: Nothing to pay: the amount was under 100 kr
 
-nb: Skatten for {fjoraar} ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skatteoppgjøret er bilaget.
-en: The tax for {fjoraar} ({rest}) comes off the balance sheet, and this year's tax expense goes down by the same amount. The tax assessment is the supporting document.
+nb: Det som ikke er betalt av skatten for {fjoraar} ({rest}), går ut av balansen, og årets skattekostnad blir like mye lavere. Skatteoppgjøret er bilaget.
+en: What has not been paid of the tax for {fjoraar} ({rest}) is taken out of the balance sheet, and this year's tax expense drops by the same amount. The tax assessment is the supporting document.
 
 nb: Noe annet: Skatteetaten krevde et annet beløp, eller skatten ble betalt fra en annen konto
 en: Something else: the Norwegian Tax Administration (Skatteetaten) asked for a different amount, or the tax was paid from another account
 
-nb: Et annet beløp enn det som er ført, eller en betaling som ikke gikk fra selskapets bankkonto, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: An amount other than the one entered, or a payment that didn't come from the company's bank account, is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
+nb: Et annet beløp enn det Ekorn kan føre her, eller en betaling som ikke gikk fra selskapets bankkonto, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
+en: An amount Ekorn can't book here, or a payment that didn't come from the company's bank account, is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
 
 nb: Ved inngangen til {aar} skyldte selskapet {skatt} i skatt for {fjoraar}, og bankeksporten viser ingen betaling av den. Hva sa skatteoppgjøret for {fjoraar}?
 en: At the start of {aar}, the company owed {skatt} in tax for {fjoraar}, and the bank export shows no payment of it. What did the tax assessment for {fjoraar} say?
@@ -1075,14 +1081,14 @@ en: Tax assessment for {fjoraar}
 nb: Skatteoppgjøret finner du i Altinn og på skattekontoen hos Skatteetaten. Det viser hva selskapet skulle betale for {fjoraar}.
 en: You'll find the tax assessment in Altinn and in the company's tax account with the Norwegian Tax Administration (Skatteetaten). It shows what the company had to pay for {fjoraar}.
 
-nb: «Skatte- og avgiftskrav ... som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Et slikt beløp kan inntektsføres i regnskapet (§ 10-4-3): gjelden går ut, og årets skattekostnad blir like mye lavere.
-en: The Norwegian Tax Administration (Skatteetaten) neither collects nor refunds a tax amount under 100 kroner on its own (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). In the accounts, the amount comes off what the company owes, and this year's tax expense drops by the same amount (§ 10-4-3).
+nb: «Skatte- og avgiftskrav ... som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Selskapet skylder da ikke lenger beløpet: gjelden går ut, og årets skattekostnad blir like mye lavere.
+en: The Norwegian Tax Administration (Skatteetaten) neither collects nor refunds a tax amount under 100 kroner on its own (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). The company then no longer owes the amount: the liability is taken out, and this year's tax expense drops by the same amount.
 
 nb: Skatteoppgjøret viser at det ikke er noe å betale, fordi kravet er under 100 kr (skattebetalingsforskriften § 10-4-1). Det dokumenterer at gjelden går ut (bokføringsloven § 10).
 en: The tax assessment shows there is nothing to pay, because the claim is under 100 kr (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). It documents why the liability comes off (bokføringsloven, the Bookkeeping Act, § 10).
 
-nb: Skatten for {fjoraar} ({rest}) kreves ikke inn, og går ut mot årets skattekostnad.
-en: The tax for {fjoraar} ({rest}) won't be collected, and comes off against this year's tax expense.
+nb: Det som ikke er betalt av skatten for {fjoraar} ({rest}), kreves ikke inn, og går ut mot årets skattekostnad.
+en: What has not been paid of the tax for {fjoraar} ({rest}) is not collected, and goes against this year's tax expense.
 
 nb: Skatten for {aar} er {skatt}. Skatteetaten krever ikke inn krav under 100 kr (skattebetalingsforskriften § 10-4-1). Står det i skatteoppgjøret for {aar} at det ikke er noe å betale, spør veiviseren for {neste} om det, og skatten går da ut av balansen.
 en: The tax for {aar} is {skatt}. The Norwegian Tax Administration (Skatteetaten) doesn't collect claims under 100 kr (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). If the tax assessment for {aar} says there is nothing to pay, the guide for {neste} will ask you about it, and the tax will then come off the balance sheet.
@@ -1093,8 +1099,8 @@ en: The shareholdings in selskap.yaml that are associates (20 % or more) have a 
 nb: Eierposter med eierandel 20 % eller mer står nå på linjen «Investeringer i tilknyttet selskap» (regnskapsloven § 1-4), ikke under andre aksjer. Kostprisen {belop} er flyttet i åpningsbalansen og i sammenligningstallene for {fjoraar} (regnskapsloven § 6-6 første ledd). Summen av eiendelene er den samme.
 en: Shareholdings of 20 % or more now go on the line "Investeringer i tilknyttet selskap" (investments in associates; regnskapsloven, the Accounting Act, § 1-4), not under other shares. The cost price of {belop} has been moved in the opening balance and in the comparative figures for {fjoraar} (regnskapsloven § 6-6, first paragraph). Total assets are unchanged.
 
-nb: Betalingen av skatten for {fjoraar} står ikke i fila fra banken. Ble den betalt fra selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.
-en: The payment of the tax for {fjoraar} isn't in the file from your bank. If it was paid from the company's account, it's missing from the file: download the whole year from online banking, delete {aar}/bankeksport.csv, and add the new file (ekorn guide {aar} --bank <file>). If it was paid from another account, or by you personally, choose "Something else". Nothing was saved.
+nb: Ingen linje i fila fra banken er ført som betaling av skatten for {fjoraar}. Står den der, er den besvart med noe annet: ta det svaret tilbake, og velg «Betaling av selskapets skatt til Skatteetaten». Mangler den i fila, last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.
+en: No line in the file from your bank is recorded as payment of the tax for {fjoraar}. If it is there, it was answered with something else: take that answer back, and choose the one for paying the company's tax. If it is missing from the file, download the whole year from online banking, delete {aar}/bankeksport.csv, and add the new file (ekorn guide {aar} --bank <file>). If it was paid from another account, or by you personally, choose "Something else". Nothing was saved.
 
 nb: Da mangler betalingen i fila fra banken, og den rettes der. Ekorn sier hva du gjør.
 en: Then the payment is missing from your bank file, and that's where it gets fixed. Ekorn will tell you how.
@@ -1153,11 +1159,11 @@ en: Your answer, checked against the loan.
 nb: Et slikt lån står under kortsiktig gjeld, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
 en: A loan like that is short-term debt, which Ekorn doesn't keep books for. The year stops, and an accountant has to do the books for it.
 
-nb: Føres som «andre langsiktige lån». Selskapet skylder långiveren pengene, og rentene føres ved årets slutt.
-en: Entered as “other long-term loans”. The company owes the lender the money, and the interest is entered at the end of the year.
+nb: Føres som lån fra selskap, som er gjeld. Ved årets slutt spør Ekorn om rentene og om når lånet skal betales tilbake.
+en: Entered as a loan from a company, which is debt. At the end of the year Ekorn asks about the interest and about when the loan is to be repaid.
 
 nb: Føres som «rentekostnader», og gir fradrag i skatten.
-en: Entered as “interest costs”, and deductible for tax.
+en: Entered as “interest expense”, and deductible for tax.
 
 nb: Lån fra selskap (innbetaling)
 en: Loan from company (received)
@@ -1171,8 +1177,32 @@ en: The loan agreement with the lender
 nb: Lånet fra {laangiver}
 en: The loan from {laangiver}
 
-nb: Lånet skal betales tilbake innen ett år, eller kan kreves tilbake når som helst
-en: The loan is to be repaid within a year, or can be called in at any time
+nb: Hele lånet skal betales tilbake innen ett år etter 31.12.{aar}, eller långiveren kan kreve det tilbake når som helst
+en: The whole loan is to be repaid within a year of 31.12.{aar}, or the lender can demand it back at any time
+
+nb: Lånet løper lenger enn ett år etter 31.12.{aar}
+en: The loan runs for more than a year after 31.12.{aar}
+
+nb: Når lånet fra {laangiver} skal betales tilbake
+en: When the loan from {laangiver} is to be repaid
+
+nb: Selskapet skylder {laangiver} {laan} per 31.12.{aar}. Hva er avtalt om tilbakebetalingen?
+en: The company owes {laangiver} {laan} at 31.12.{aar}. What has been agreed about repayment?
+
+nb: Låneavtalen sier når lånet skal betales tilbake. Et lån som løper lenger enn ett år, står som langsiktig gjeld. Betales det ned med avdrag, kan hele lånet stå som langsiktig, også avdragene som forfaller det neste året (regnskapsloven § 5-13 tredje ledd). Slik fører Ekorn det.
+en: The loan agreement says when the loan is to be repaid. A loan that runs for more than a year is shown as long-term debt. If it is repaid in instalments, the whole loan may be shown as long-term, including the instalments that fall due in the coming year (regnskapsloven § 5-13, third paragraph). That is how Ekorn books it.
+
+nb: Et lån uten avtalt forfall, som långiveren kan kreve tilbake når som helst, står normalt som kortsiktig gjeld. Det gjelder ofte et løpende mellomværende med et selskap du selv eier. Er du i tvil, spør regnskapsføreren.
+en: A loan with no agreed due date, which the lender can demand back at any time, is normally shown as short-term debt. That is often the case for a running balance with a company you own yourself. If in doubt, ask your accountant.
+
+nb: Ekorn har ikke fjorårets regnskap, og viser fjorårets tall for lånet på samme linje som årets. Sto lånet på en annen linje i fjorårets årsregnskap, avviker sammenligningstallene fra det som ble sendt inn i fjor. Avklar det med regnskapsføreren.
+en: Ekorn does not have last year's accounts, and shows last year's figure for the loan on the same line as this year's. If the loan was on a different line in last year's annual accounts, the comparative figures differ from what was filed last year. Settle that with your accountant.
+
+nb: Står som «andre langsiktige lån» under langsiktig gjeld.
+en: Shown in the accounts as "Andre langsiktige lån" (other long-term loans) under long-term debt.
+
+nb: Står som «lån fra selskap» under kortsiktig gjeld, og sendes inn som annen kortsiktig gjeld.
+en: Shown in the accounts as "Lån fra selskap" (loan from a company) under short-term debt, and filed as other short-term debt.
 
 nb: Nedbetaling av lånet fra {laangiver}
 en: Repayment of the loan from {laangiver}
@@ -1189,8 +1219,8 @@ en: The lender's statement of interest and balance for {aar}
 nb: Oppgi rentene og saldoen
 en: Enter the interest and the balance
 
-nb: Reduserer «andre langsiktige lån». Verken resultat eller egenkapital endres.
-en: Reduces “other long-term loans”. Neither the result nor the equity changes.
+nb: Reduserer lånet fra selskapet. Verken resultat eller egenkapital endres.
+en: Reduces the loan from the company. Neither the result nor the equity changes.
 
 nb: Rentene er en kostnad for selskapet og gir fradrag i skatten. Er netto rentekostnader over 5 millioner kroner, kan fradraget avskjæres (skatteloven § 6-41). Det fører ikke Ekorn.
 en: The interest is a cost for the company and is deductible for tax. If net interest costs are over 5 million kroner, the deduction can be limited (Taxation Act § 6-41). Ekorn doesn't handle that.
@@ -1276,11 +1306,53 @@ en: dividend
 nb: {foran} og {siste}
 en: {foran}, and {siste}
 
-nb: Lånet er gjort opp, helt eller delvis, uten at pengene gikk over kontoen, for eksempel ved at långiveren kjøpte aksjer av selskapet
-en: The loan has been settled, in full or in part, without the money going through the account, for example by the lender buying shares from the company
+nb: Lånet er gjort opp, helt eller delvis, på en annen måte uten at pengene gikk over kontoen: ettergivelse, omgjøring til aksjer, eller motregning mot noe annet enn utbytte eller salgssum selskapet hadde til gode
+en: The loan has been settled, in full or in part, in some other way without the money going through the account: it was waived, converted to shares, or set off against something other than a dividend or sale price the company was owed
 
-nb: Et oppgjør ved motregning står ikke i bankeksporten, og et salg av aksjer til långiveren som gjøres opp mot lånet, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
-en: A settlement by set-off isn't in the bank export, and Ekorn doesn't keep books for a sale of shares to the lender that is settled against the loan. The year stops, and an accountant has to do the books for it.
+nb: Har {laangiver} kjøpt aksjer av selskapet, eller vedtatt et utbytte til selskapet, og er det gjort opp mot lånet i stedet for å bli betalt (motregning)? Da står verken salget eller utbyttet i bankeksporten. Ta tilbake svaret på «Det Ekorn ikke fører», og velg der at utbyttet eller salgssummen ikke var kommet inn på kontoen 31.12: da føres inntekten, og motregningen oppgis her.
+en: Has {laangiver} bought shares from the company, or decided a dividend to the company, and was it settled against the loan instead of being paid (set-off)? Then neither the sale nor the dividend is in the bank export. Take back your answer to "What Ekorn does not handle", and choose there that the dividend or the sale price had not reached the account at 31.12: the income is then booked, and the set-off is entered here.
+
+nb: Har {laangiver} vedtatt et utbytte til selskapet, eller kjøpt aksjer av selskapet, og er det gjort opp mot lånet i stedet for å bli betalt (motregning)? Det fører Ekorn: velg svaret for utbytte eller salg som ikke var kommet inn på kontoen 31.12, så spør Ekorn om motregningen etterpå.
+en: Has {laangiver} decided a dividend to the company, or bought shares from the company, and was it settled against the loan instead of being paid (set-off)? Ekorn keeps books for that: choose the answer for a dividend or a sale that had not reached the account at 31.12, and Ekorn asks about the set-off afterwards.
+
+nb: Utbytte fra {laangiver} gjort opp mot lånet, av {til_gode} til gode (la stå tomt hvis ikke)
+en: Dividend from {laangiver} settled against the loan, out of {til_gode} owed (leave empty if none)
+
+nb: Salgssum fra {laangiver} gjort opp mot lånet, av {til_gode} til gode (la stå tomt hvis ikke)
+en: Sale price from {laangiver} settled against the loan, out of {til_gode} owed (leave empty if none)
+
+nb: Skriv det som er gjort opp mot lånet som et beløp i kroner, eller la feltet stå tomt.
+en: Enter what was settled against the loan as an amount in kroner, or leave the field empty.
+
+nb: Du oppga {belop} gjort opp mot lånet, men selskapet har bare {kan} til gode. Motregningen kan ikke være større enn det som står til gode.
+en: You entered {belop} settled against the loan, but the company is only owed {kan}. The set-off can't be larger than what the company is owed.
+
+nb: Du oppga {belop} gjort opp mot lånet, men lånet er bare {laan} med årets renter. Det selskapet har til gode utover lånet, er ikke gjort opp ved motregning.
+en: You entered {belop} settled against the loan, but the loan is only {laan} with this year's interest. What the company is owed beyond the loan has not been settled by set-off.
+
+nb: Er noe av det selskapet har til gode, gjort opp mot lånet (motregning), oppgi beløpet i feltet for det.
+en: If any of what the company is owed was settled against the loan (set-off), enter the amount in its field.
+
+nb: Gjort opp mot lånet ved motregning: {belop}.
+en: Settled against the loan by set-off: {belop}.
+
+nb: Motregningen du oppga ({belop}), er regnet med.
+en: The set-off you entered ({belop}) is included.
+
+nb: Selskapet har {til_gode} til gode i utbytte eller salgssum. Er det {laangiver} som skylder pengene, og er de gjort opp mot lånet i stedet for å bli betalt (motregning), oppgi hvor mye. Da går lånet og det selskapet har til gode ned like mye, og ingenting føres som ny inntekt: utbyttet eller salget er alt ført. Motregning gjelder bare det {laangiver} selv skylder selskapet. Avtalen eller erklæringen om motregning er bilaget, og saldoen fra långiveren skal være etter motregningen.
+en: The company is owed {til_gode} in dividends or sale price. If it is {laangiver} that owes the money, and it was settled against the loan instead of being paid (set-off), enter how much. The loan and what the company is owed then go down by the same amount, and nothing is booked as new income: the dividend or the sale is already booked. A set-off covers only what {laangiver} itself owes the company. The agreement or declaration of set-off is the supporting document, and the balance from the lender should be the one after the set-off.
+
+nb: Avtalen eller erklæringen om motregning
+en: The agreement or declaration of set-off
+
+nb: Motregningen står ikke i banken. Avtalen eller erklæringen viser hva som er gjort opp mot lånet, og når (bokføringsloven § 10).
+en: The set-off isn't in the bank. The agreement or declaration shows what was settled against the loan, and when (bokføringsloven § 10).
+
+nb: Utbytte til gode gjort opp mot lånet fra selskap
+en: Dividend owed settled against the loan from company
+
+nb: Salgssum til gode gjort opp mot lånet fra selskap
+en: Sale price owed settled against the loan from company
 
 nb: Bankeksporten har beløp som til sammen er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.
 en: The amounts in the bank export add up to more than Ekorn handles (13 digits in kroner). Check the file.
@@ -1364,7 +1436,7 @@ nb: Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når 
 en: The board proposes a dividend of {belop}, but the company has {ledig} in the bank once bills, tax and earlier dividends are paid. How will it be paid, and is there enough left to run the company? A dividend may only be paid if the company has sound equity and liquidity afterwards (aksjeloven § 8-1, fourth paragraph).
 
 nb: Andeler i et norsk aksjefond fører Ekorn når fila med kjøpene og salgene er lagt ved, som for en konto hos megler (ekorn foer <år> --megler <fil>). For andre fond gjelder fritaksmetoden bare aksjeandelen (skatteloven § 10-20), og den regner Ekorn ikke ut. Uten fila stopper året, og en regnskapsfører må føre det.
-en: Ekorn books units in a Norwegian equity fund once the file with the purchases and sales is attached, as for an account at a broker (ekorn foer <year> --megler <file>). For other funds the exemption method only covers the share portion (skatteloven § 10-20), and Ekorn does not work that out. Without the file the year stops, and an accountant has to do the books.
+en: Ekorn books units in a Norwegian equity fund once the file with the purchases and sales is attached, as for an account at a broker (ekorn guide <year> --megler <file>). For other funds the exemption method only covers the share portion (skatteloven § 10-20), and Ekorn does not work that out. Without the file the year stops, and an accountant has to do the books.
 
 nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler.
 en: Does the company have other bank accounts than the one the bank export is from? Think of savings accounts, currency accounts, accounts at other banks and an account at Nordnet or another broker.
@@ -1379,7 +1451,7 @@ nb: Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av
 en: The text suggests a fund or an account at a broker. That is not buying shares in a company, and it is not taxed the same way.
 
 nb: Teksten tyder på et fond eller en konto hos en megler. Andeler i norske aksjefond og aksjer hos en megler fører Ekorn fra en fil med kjøpene og salgene (ekorn foer <år> --megler <fil>). For andre fond er gevinsten bare skattefri for aksjeandelen (skatteloven § 10-20): velg «Noe annet», så stopper året, og en regnskapsfører må føre det.
-en: The text suggests a fund or an account at a broker. Ekorn books units in Norwegian equity funds and shares at a broker from a file with the purchases and sales (ekorn foer <year> --megler <file>). For other funds the gain is only tax-free for the share portion (skatteloven § 10-20): choose "Something else", and the year stops and an accountant has to do the books.
+en: The text suggests a fund or an account at a broker. Ekorn books units in Norwegian equity funds and shares at a broker from a file with the purchases and sales (ekorn guide <year> --megler <file>). For other funds the gain is only tax-free for the share portion (skatteloven § 10-20): choose "Something else", and the year stops and an accountant has to do the books.
 
 nb: Utbytte som ikke er betalt
 en: Unpaid dividend
@@ -1664,7 +1736,7 @@ nb: Oversikten fra megleren over alle transaksjonene i {aar}
 en: The broker's overview of all the transactions in {aar}
 
 nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Har selskapet aksjer i norske børsnoterte selskaper eller andeler i norske aksjefond der, fører Ekorn kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
-en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies or units in Norwegian equity funds there, Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies or units in Norwegian equity funds there, Ekorn books the account once the file with the movements at the broker has been added (ekorn guide <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
 
 nb: Penger på kontoen hos megleren 31.12.{aar}
 en: Cash in the account at the broker on 31.12.{aar}
@@ -1682,7 +1754,7 @@ nb: Samme beløp står i banken {dato} og i fila fra megleren: pengene er flytte
 en: The same amount is in the bank on {dato} and in the file from the broker: the money was moved between the company's own accounts.
 
 nb: Selskapet hadde {belop} hos megler 01.01.{aar}, i innskudd og børsnoterte aksjer. Legg ved fila med bevegelsene hos megleren i {aar}: ekorn foer {aar} --megler <fil>. Skjedde det ingenting der i året, skal fila bare ha overskriften.
-en: The company had {belop} at a broker on 01.01.{aar}, in cash and listed shares. Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. If nothing happened there during the year, the file has only the header line.
+en: The company had {belop} at a broker on 01.01.{aar}, in cash and listed shares. Add the file with the movements at the broker in {aar}: ekorn guide {aar} --megler <file>. If nothing happened there during the year, the file has only the header line.
 
 nb: Skriv innskuddet som et beløp i kroner, for eksempel 67413 eller 67 413,50.
 en: Write the cash balance as an amount in kroner, for example 67413 or 67 413,50.
@@ -1727,7 +1799,7 @@ nb: Dette skjer nå:
   - Var svaret feil, ta det tilbake og svar på nytt.
 en: What happens now:
   - Your answers are saved, and nothing is lost.
-  - Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. The guide then carries on.
+  - Add the file with the movements at the broker in {aar}: ekorn guide {aar} --megler <file>. The guide then carries on.
   - If the account holds anything other than shares in Norwegian listed companies, your accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn review {aar}.
   - If the answer was wrong, take it back and answer again.
 
@@ -1738,7 +1810,7 @@ nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring}
 en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring}
 
 nb: Ekorn fører kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
-en: Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+en: Ekorn books the account once the file with the movements at the broker has been added (ekorn guide <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
 
 nb: Ja, en konto hos en megler med aksjer i norske børsnoterte selskaper
 en: Yes, an account at a broker with shares in Norwegian listed companies
@@ -2563,7 +2635,7 @@ nb: Dette skjer nå:
 en: What happens now:
   - Your answers are saved, and nothing is lost.
   - If the ownership share in selskap.yaml is wrong, correct it and run the wizard again. If you chose the wrong line for a purchase in {aar}, take the answer back and answer again.
-  - If the holding has crossed one of the thresholds, an accountant has to do the books for {aar}: ekorn gjennomgang {aar} shows what Ekorn has worked out so far.
+  - If the holding has crossed one of the thresholds, an accountant has to do the books for {aar}: ekorn review {aar} shows what Ekorn has worked out so far.
 
 nb: «{linje}»: {liste} i selskap.yaml og {balanse} i regnskapet
 en: "{linje}": {liste} in selskap.yaml and {balanse} in the accounts
@@ -2639,3 +2711,483 @@ en: The text suggests a later payment for shares the company sold earlier. If th
 
 nb: en senere betaling for aksjer som er solgt før
 en: a later payment for shares that were sold earlier
+
+nb: Teksten tyder på en gave eller en bot. Det er en kostnad i regnskapet, men gir normalt ikke fradrag i skatten: fradrag gis for kostnader som er pådratt for å skaffe skattepliktig inntekt (skatteloven § 6-1). Velg kostnaden som ikke gir fradrag. Er du i tvil, spør regnskapsfører.
+en: The text suggests a gift or a fine. That is an expense in the accounts, but normally gives no tax deduction: a deduction is given for expenses incurred to earn taxable income (the Tax Act, section 6-1). Choose the expense that gives no deduction. If in doubt, ask your accountant.
+
+nb: en gave eller en bot, som normalt ikke gir fradrag
+en: a gift or a fine, which normally gives no deduction
+
+nb: Rentekostnad til foretak i samme konsern
+en: Interest expense to group companies
+
+nb: Renter på lån fra selskap i samme konsern
+en: Interest on loan from a company in the same group
+
+nb: Renter lagt til lånet fra selskap i samme konsern
+en: Interest added to the loan from a company in the same group
+
+nb: Føres som «rentekostnad til foretak i samme konsern», og gir fradrag i skatten.
+en: Entered as “interest expense to group companies”, and deductible for tax.
+
+nb: {laangiver} er i samme konsern som selskapet, men ikke alle långiverne er det. Ekorn fører lånene fra flere selskaper samlet, og kan ikke skille gjelden og rentene til {laangiver} fra resten. Alt er derfor ført som gjeld og rentekostnader til andre. Renter til et selskap i samme konsern skal stå på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1), og notene skal si hvor mye av gjelden som gjelder slike selskaper (§ 7-36 femte ledd). Avklar det med regnskapsføreren.
+en: {laangiver} is in the same group as the company, but not all the lenders are. Ekorn books loans from several companies as one, and cannot tell the debt and the interest owed to {laangiver} from the rest. Everything is therefore booked as debt and interest owed to others. Interest to a company in the same group belongs on the line “Rentekostnad til foretak i samme konsern” (the Accounting Act, section 6-1), and the notes must say how much of the debt is owed to such companies (section 7-36, fifth paragraph). Settle it with your accountant.
+
+nb: Aksjene i {laangiver} er solgt i {aar}, og selskapet har lånt penger av {laangiver}. Fram til salget var {laangiver} et datterselskap. Er det renter på lånet i {aar}, skulle rentene fram til salget stått på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1). Ekorn fører alle rentene i {aar} som andre rentekostnader. Avklar det med regnskapsføreren.
+en: The shares in {laangiver} were sold in {aar}, and the company has borrowed money from {laangiver}. Until the sale {laangiver} was a subsidiary. If the loan carried interest in {aar}, the interest up to the sale belonged on the line “Rentekostnad til foretak i samme konsern” (the Accounting Act, section 6-1). Ekorn books all the interest in {aar} as other interest expense. Settle it with your accountant.
+
+nb: rentene i konsernet
+en: the interest in the group
+
+nb: Rentene i konsernet
+en: Interest in the group
+
+nb: Et selskap er i konsern etter denne regelen når det ved utgangen av året før var med i et konsernregnskap, eller kunne ha vært det. Det gjelder også små konsern som ikke lager konsernregnskap: et holdingselskap med et datterselskap er nok (skatteloven § 6-41 femte ledd).
+en: A company is in a group under this rule when, at the end of the year before, it was included in consolidated accounts or could have been. That also covers small groups that prepare no consolidated accounts: a holding company with one subsidiary is enough (the Tax Act, section 6-41, fifth paragraph).
+
+nb: Netto rentekostnader er rentekostnadene minus renteinntektene. Er de 25 millioner kroner eller lavere til sammen i den norske delen av konsernet, kuttes ikke fradraget, og det er nok med en oversikt over tallet for hvert selskap. Ett selskap gir den, og de andre viser til det i sine skattemeldinger.
+en: Net interest expense is interest expense minus interest income. If it is 25 million kroner or less in total in the Norwegian part of the group, the deduction is not cut, and a list of the figure for each company is enough. One company gives the list, and the others point to that company in their own tax returns.
+
+nb: Ekorn kjenner ingen andre norske selskaper i konsernet per 31.12.{aar}. Har konsernet flere, skriv dem under konsern i selskap.yaml.
+en: Ekorn knows of no other Norwegian companies in the group on 31.12.{aar}. If the group has more, add them under konsern in selskap.yaml.
+
+nb: Ekorn kjenner disse andre norske selskapene i konsernet per 31.12.{aar}: {selskaper}. Har konsernet flere, skriv dem under konsern i selskap.yaml.
+en: Ekorn knows of these other Norwegian companies in the group on 31.12.{aar}: {selskaper}. If the group has more, add them under konsern in selskap.yaml.
+
+nb: Skattemeldingen oppgir {mor} som det øverste morselskapet. Er det et selskap lenger opp, skriv det under konsernspiss i selskap.yaml.
+en: The tax return names {mor} as the ultimate parent company. If there is a company further up, add it under konsernspiss in selskap.yaml.
+
+nb: Et annet selskap i konsernet gir oversikten, og {navn} er med i den
+en: Another company in the group gives the list, and {navn} is on it
+
+nb: Skattemeldingen viser til det selskapet. Du står inne for at oversikten er riktig, og at netto rentekostnader i den norske delen av konsernet er 25 millioner kroner eller lavere til sammen.
+en: The tax return points to that company. You vouch that the list is right, and that net interest expense in the Norwegian part of the group is 25 million kroner or less in total.
+
+nb: Navnet på selskapet som gir oversikten
+en: The name of the company that gives the list
+
+nb: Organisasjonsnummeret til det selskapet
+en: That company's organisation number
+
+nb: {navn} gir oversikten
+en: {navn} gives the list
+
+nb: Skattemeldingen får netto rentekostnader for hvert norske selskap i konsernet. Tallet for {navn} regner Ekorn ut: {egen}.
+en: The tax return gets net interest expense for each Norwegian company in the group. Ekorn works out the figure for {navn}: {egen}.
+
+nb: Netto rentekostnader i {selskap} i {aar}, med minus foran når renteinntektene er størst (tomt er 0)
+en: Net interest expense in {selskap} in {aar}, with a minus sign when interest income is the larger (blank is 0)
+
+nb: {selskap} mangler et gyldig organisasjonsnummer. Skriv org_nummer for selskapet i selskap.yaml. Er selskapet utenlandsk, skriv utenlandsk: true på eierposten: da hører det ikke til den norske delen av konsernet.
+en: {selskap} has no valid organisation number. Add org_nummer for the company in selskap.yaml. If the company is foreign, write utenlandsk: true on the holding: then it is not part of the Norwegian part of the group.
+
+nb: Netto rentekostnader i den norske delen av konsernet er over 25 millioner kroner til sammen
+en: Net interest expense in the Norwegian part of the group is over 25 million kroner in total
+
+nb: Da kan rentefradraget avskjæres, og skattemeldingen må ha hele beregningen av rentebegrensningen (skatteloven § 6-41). Den lager ikke Ekorn.
+en: Then the interest deduction may be cut, and the tax return must have the full interest limitation calculation (the Tax Act, section 6-41). Ekorn does not produce that.
+
+nb: {navn} var i konsern med {med} ved inngangen til {aar}. Da skal skattemeldingen ha opplysninger om rentene i den norske delen av konsernet, også når rentene er små. Ett av selskapene gir oversikten for alle. Hvem gir den for {aar}?
+en: {navn} was in a group with {med} at the start of {aar}. The tax return must then have information about the interest in the Norwegian part of the group, even when the interest is small. One of the companies gives the list for all of them. Who gives it for {aar}?
+
+nb: Etter selskap.yaml er {navn} i konsern med {med}. Var {navn} i konsern alt ved utgangen av {fjor}, skal skattemeldingen for {aar} ha opplysninger om rentene i den norske delen av konsernet, også når rentene er små. Ett av selskapene gir oversikten for alle. Hvem gir den for {aar}?
+en: According to selskap.yaml, {navn} is in a group with {med}. If {navn} was already in a group at the end of {fjor}, the tax return for {aar} must have information about the interest in the Norwegian part of the group, even when the interest is small. One of the companies gives the list for all of them. Who gives it for {aar}?
+
+nb: {navn} var ikke i konsern ved utgangen av {fjor}
+en: {navn} was not in a group at the end of {fjor}
+
+nb: Da regnes selskapet ikke som selskap i konsern i {aar}, og skattemeldingen skal ikke ha oversikten.
+en: Then the company does not count as a company in a group in {aar}, and the tax return is not to have the list.
+
+nb: {navn} var ikke i konsern ved utgangen av {fjor}. Skattemeldingen får ikke oversikten over rentene i konsernet.
+en: {navn} was not in a group at the end of {fjor}. The tax return does not get the list of interest in the group.
+
+nb: Navnet på selskapet som gir oversikten, mangler.
+en: The name of the company that gives the list is missing.
+
+nb: {org} er organisasjonsnummeret til {navn} selv. Gir {navn} oversikten, velg det svaret. Ellers skriv et annet selskap i konsernet.
+en: {org} is the organisation number of {navn} itself. If {navn} gives the list, choose that answer. Otherwise enter another company in the group.
+
+nb: «{org}» er ikke et gyldig organisasjonsnummer. Det har ni sifre, og det siste er et kontrollsiffer.
+en: “{org}” is not a valid organisation number. It has nine digits, and the last one is a check digit.
+
+nb: {selskap} (org.nr. {org}) gir oversikten over rentene i konsernet.
+en: {selskap} (org. no. {org}) gives the list of interest in the group.
+
+nb: Skriv netto rentekostnader i {selskap} som et beløp i kroner, for eksempel 12500, eller -12500 når renteinntektene er størst.
+en: Enter net interest expense in {selskap} as an amount in kroner, for example 12500, or -12500 when interest income is the larger.
+
+nb: Netto rentekostnader i den norske delen av konsernet blir {sum}, som er over 25 millioner kroner. Da er det ikke nok med en oversikt. Stemmer tallene, velg det siste svaret.
+en: Net interest expense in the Norwegian part of the group comes to {sum}, which is over 25 million kroner. A list is then not enough. If the figures are right, choose the last answer.
+
+nb: {navn} gir oversikten. Netto rentekostnader i den norske delen av konsernet: {sum}.
+en: {navn} gives the list. Net interest expense in the Norwegian part of the group: {sum}.
+
+nb: Betaling av selskapets skatt, med renter Skatteetaten har lagt på
+en: Payment of the company's tax, with interest added by the Norwegian Tax Administration
+
+nb: Betalingen er {mer} mer enn betalbar skatt i balansen ({skatt}). Restskatt som ikke er betalt innen 31. mai året etter inntektsåret, får rentetillegg (skattebetalingsloven § 11-5), og rentetillegget gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Står {mer} som renter i skatteoppgjøret, velg skatten med renter. Ble skatten betalt etter forfall, er noe av beløpet forsinkelsesrenter, som gir fradrag: velg skatten med forsinkelsesrenter, og skriv hvor mye de er. Ble skatten fastsatt høyere enn avsatt, velg svaret for det.
+en: The payment is {mer} more than the tax payable in the balance sheet ({skatt}). Tax that is not paid by 31 May in the year after the income year carries an interest charge (rentetillegg, the Tax Payment Act, section 11-5), and that charge is not deductible (the Tax Act, section 6-40, fifth paragraph). If the tax assessment shows {mer} as interest, choose the tax with interest. If the tax was paid after its due date, part of the amount is late-payment interest, which is deductible: choose the tax with late-payment interest, and enter how much it is. If the tax was assessed at more than was set aside, choose the answer for that.
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Dokumentet viser også at beløpet er renter på skatt, og dermed hvorfor det ikke er trukket fra i skattepliktig inntekt.
+en: Recorded entries must be documented (the Bookkeeping Act, section 10). The document also shows that the amount is interest on tax, and so why it has not been deducted from taxable income.
+
+nb: Føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.
+en: Entered as "interest expense" and added back in the tax return: interest on tax is not deductible.
+
+nb: Renter Skatteetaten har lagt på skatten (rentetillegg)
+en: Interest the Norwegian Tax Administration has added to the tax (rentetillegg)
+
+nb: Renter Skatteetaten har lagt på skatten, er rentetillegg på restskatt som ikke ble betalt innen 31. mai året etter inntektsåret, eller renter fordi skatten er økt ved en endring. De er rentekostnad i regnskapet og gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Renter fordi skatten ble betalt etter forfall (forsinkelsesrenter) er noe annet: de gir fradrag som andre renter, og har et eget svar. Skatteoppgjøret eller kravet fra Skatteetaten viser hva rentene er.
+en: Interest Skatteetaten has added to the tax is either the interest charge on tax that was not paid by 31 May in the year after the income year (rentetillegg), or interest because the tax was increased by a later change. It is an interest expense in the accounts and is not deductible (the Tax Act, section 6-40, fifth paragraph). Interest because the tax was paid after its due date (forsinkelsesrenter) is something else: it is deductible like other interest, and has an answer of its own. The tax assessment or the demand from Skatteetaten shows what the interest is.
+
+nb: Renter på skatt uten fradrag
+en: Interest on tax without deduction
+
+nb: Skatteoppgjøret eller kravet fra Skatteetaten, som viser rentene
+en: The tax assessment or the demand from the Norwegian Tax Administration (Skatteetaten), showing the interest
+
+nb: {skatt} gjør opp «betalbar skatt» i balansen. Resten, {rente}, føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.
+en: {skatt} settles "tax payable" in the balance sheet. The rest, {rente}, is entered as "interest expense" and added back in the tax return: interest on tax is not deductible.
+
+nb: Kravet fra Skatteetaten, som viser forsinkelsesrentene
+en: The demand from the Norwegian Tax Administration (Skatteetaten), showing the late-payment interest
+
+nb: Oppgi forsinkelsesrentene og rentetillegget slik kravet fra Skatteetaten viser dem. Forsinkelsesrentene skal være mer enn 0, og de to skal til sammen være {rest}: betalingen er {belop}, og betalbar skatt i balansen er {skatt}. Viser kravet en annen sum, krevde Skatteetaten en annen skatt enn regnskapet har. Ble skatten fastsatt høyere enn avsatt, velg svaret for det, og skriv skatten og rentene der. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: Enter the late-payment interest and the interest charge (rentetillegg) as the demand from the Norwegian Tax Administration (Skatteetaten) shows them. The late-payment interest must be more than 0, and the two must add up to {rest}: the payment is {belop}, and tax payable in the balance sheet is {skatt}. If the demand shows a different total, the tax Skatteetaten charged differs from the tax in the accounts. If the tax was assessed at more than was set aside, choose the answer for that, and enter the tax and the interest there. Otherwise it is outside what Ekorn can do: check with your accountant.
+
+nb: Betaling av selskapets skatt etter forfall, med forsinkelsesrenter
+en: Payment of the company's tax after its due date, with late-payment interest
+
+nb: {skatt} gjør opp «betalbar skatt» i balansen. Forsinkelsesrentene føres som «rentekostnader», og gir fradrag i skatten. Er det noe igjen av {rente}, er det renter Skatteetaten har lagt på skatten, uten fradrag.
+en: {skatt} settles "tax payable" in the balance sheet. The late-payment interest is entered as "interest expense" and is deductible. Whatever is left of {rente} is interest Skatteetaten has added to the tax, without deduction.
+
+nb: Hvor mye av beløpet er forsinkelsesrenter?
+en: How much of the amount is late-payment interest?
+
+nb: Forsinkelsesrenter til Skatteetaten (skatten ble betalt etter forfall)
+en: Late-payment interest to the Norwegian Tax Administration (the tax was paid after its due date)
+
+nb: Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skulle vært {rest}. Du skrev {renter}. Viser skatteoppgjøret {renter} i renter, krevde Skatteetaten en annen skatt enn regnskapet har. Ble skatten fastsatt høyere enn avsatt, velg svaret for det, og skriv skatten og rentene der. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The payment is {belop}, and tax payable in the balance sheet is {skatt}, so the interest should be {rest}. You entered {renter}. If the tax assessment shows {renter} in interest, the tax Skatteetaten charged differs from the tax in the accounts. If the tax was assessed at more than was set aside, choose the answer for that, and enter the tax and the interest there. Otherwise it is outside what Ekorn can do: check with your accountant.
+
+nb: Oppgi rentene slik skatteoppgjøret viser dem. Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skal være {rest}.
+en: Enter the interest as the tax assessment shows it. The payment is {belop}, and tax payable in the balance sheet is {skatt}, so the interest should be {rest}.
+
+nb: Rentene, slik skatteoppgjøret viser dem
+en: The interest, as the tax assessment shows it
+
+nb: Renter Skatteetaten har lagt på skatten (rentetillegg), la stå tomt hvis ingen
+en: Interest Skatteetaten has added to the tax (rentetillegg), leave empty if none
+
+nb: Kravet fra Skatteetaten, som viser skatten og forsinkelsesrentene
+en: The demand from the Norwegian Tax Administration (Skatteetaten), showing the tax and the late-payment interest
+
+nb: Betaling av en regning fra i fjor, som ble større enn det som sto ubetalt
+en: Payment of a bill from last year that came to more than was unpaid
+
+nb: {lev} gjør opp «leverandørgjeld». Resten, {rest}, er en kostnad i år.
+en: {lev} settles "accounts payable". The rest, {rest}, is an expense this year.
+
+nb: Forskuddsskatt som er større enn skatten i balansen
+en: Advance tax that came to more than the tax in the balance sheet
+
+nb: {skatt} gjør opp «betalbar skatt» i balansen. Resten, {rest}, har selskapet til gode hos Skatteetaten: det kommer tilbake etter skatteoppgjøret, og er ikke en kostnad.
+en: {skatt} settles "tax payable" in the balance sheet. The rest, {rest}, is owed to the company by the Norwegian Tax Administration (Skatteetaten): it comes back after the tax assessment, and is not an expense.
+
+nb: Selskapet har ingen betalbar skatt i balansen, så hele beløpet, {rest}, står til gode hos Skatteetaten til skatteoppgjøret. Det er ikke en kostnad.
+en: The company has no tax payable in the balance sheet, so the whole amount, {rest}, is owed to it by the Norwegian Tax Administration (Skatteetaten) until the tax assessment. It is not an expense.
+
+nb: Forskuddsskatten for et selskap betales i to like terminer, 15. februar og 15. april året etter inntektsåret, og settes lik skatten ved forrige skattefastsetting (skattebetalingsloven §§ 6-5 og 10-20). Ble skatten lavere i år, er forskuddsskatten større enn skatten i balansen. Er dette en slik termin, velg forskuddsskatt: det som er betalt for mye, har selskapet til gode til skatteoppgjøret.
+en: A company pays advance tax in two equal instalments, on 15 February and 15 April of the year after the income year, and the amount is set to the tax at the previous assessment (the Tax Payment Act, sections 6-5 and 10-20). If the tax came out lower this year, the advance tax is more than the tax in the balance sheet. If this is such an instalment, choose advance tax: what was paid in excess is owed to the company until the tax assessment.
+
+nb: Kravet om forskuddsskatt fra Skatteetaten
+en: The demand for advance tax from the Norwegian Tax Administration (Skatteetaten)
+
+nb: Skatt selskapet hadde til gode hos Skatteetaten ({til_gode} står igjen)
+en: Tax the company was owed by the Norwegian Tax Administration (Skatteetaten) ({til_gode} outstanding)
+
+nb: Forskuddsskatten var større enn skatten, og det som ble betalt for mye, kommer tilbake etter skatteoppgjøret. Det er ikke en inntekt. Renter Skatteetaten har lagt til, føres som «andre finansinntekter», og er ikke skattepliktige.
+en: The advance tax came to more than the tax, and what was paid in excess comes back after the tax assessment. It is not income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "other financial income", and is not taxable.
+
+nb: Renter Skatteetaten har lagt til, slik skatteoppgjøret viser dem (la stå tomt hvis ingen)
+en: Interest the Norwegian Tax Administration (Skatteetaten) has added, as the tax assessment shows it (leave empty if none)
+
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, for forskuddsskatt som var større enn skatten. Er dette pengene som kommer tilbake etter skatteoppgjøret, velg det, og skriv rentene skatteoppgjøret viser. Rentene er inntekt i regnskapet, men regnes ikke som skattepliktig inntekt (skatteloven § 5-60).
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), for advance tax that came to more than the tax. If this is the money coming back after the tax assessment, choose that, and enter the interest the tax assessment shows. The interest is income in the accounts, but does not count as taxable income (the Tax Act, section 5-60).
+
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Da skal rentene være {rest}: skriv dem slik skatteoppgjøret viser dem. Viser skatteoppgjøret andre renter, har Skatteetaten fastsatt en annen skatt enn regnskapet har. Er det et svar for skatt som ble fastsatt høyere eller lavere enn avsatt, velg det. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. The interest should then be {rest}: enter it as the tax assessment shows it. If the tax assessment shows different interest, the tax was assessed at a different amount from the one in the accounts. If there is an answer for tax assessed at more or less than was set aside, choose it. Otherwise it is outside what Ekorn can do: check with your accountant.
+
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Ekorn fører tilbakebetalingen når hele beløpet kommer i én innbetaling. Har Skatteetaten fastsatt en høyere skatt enn regnskapet har, eller kom pengene i flere deler, er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. Ekorn books the refund when the whole amount arrives in one payment. If the tax was assessed at a higher amount than the one in the accounts, or the money came in several parts, that is outside what Ekorn can do: check with your accountant.
+
+nb: Skatteoppgjøret, som viser hva selskapet fikk tilbake og rentene
+en: The tax assessment, showing what the company got back and the interest
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Skatteoppgjøret viser også hvor mye av innbetalingen som er renter, og dermed hvorfor de ikke er tatt med som skattepliktig inntekt.
+en: Recorded entries must be documented (the Bookkeeping Act, section 10). The tax assessment also shows how much of the payment is interest, and so why it has not been counted as taxable income.
+
+nb: Skatt til gode
+en: Tax refund due
+
+nb: Renter på tilbakebetalt skatt
+en: Interest on refunded tax
+
+nb: Selskapet har betalt {til_gode} mer i forskuddsskatt enn skatten i balansen, og pengene er ikke kommet tilbake i {aar}: de står til gode hos Skatteetaten 31.12.{aar}. Ekorn fører skatt til gode som kommer tilbake i løpet av året, og ikke en som står over årsskiftet.
+en: The company has paid {til_gode} more in advance tax than the tax in the balance sheet, and the money has not come back in {aar}: it is owed by the Norwegian Tax Administration (Skatteetaten) on 31.12.{aar}. Ekorn books a tax refund that comes back during the year, and not one still outstanding at the year end.
+
+nb: Dette skjer nå:
+  - Svarene dine er lagret, og ingenting er gått tapt.
+  - Kom pengene tilbake i {aar}, står innbetalingen i bankeksporten: svar at den er skatt selskapet hadde til gode, eller legg linja til om den mangler, og kjør veiviseren igjen.
+  - Kom de ikke tilbake i {aar}, må en regnskapsfører føre {aar}: ekorn gjennomgang {aar} viser det Ekorn har kommet fram til så langt.
+en: What happens now:
+  - Your answers are saved, and nothing is lost.
+  - If the money came back in {aar}, the payment is in the bank export: answer that it is tax the company was owed, or add the line if it is missing, and run the guide again.
+  - If it did not come back in {aar}, your accountant must do the books for {aar}: ekorn review {aar} shows what Ekorn has worked out so far.
+
+nb: Betaling av skatt for {fjoraar}, som ble fastsatt høyere enn avsatt
+en: Payment of tax for {fjoraar}, which was assessed at more than was set aside
+
+nb: Betalingen er {belop}. Med {fastsatt} i fastsatt skatt skulle den vært {forventet}: {skatt} som står igjen av skatten i balansen, {mer} som manglet, og {renter} i renter. Kontroller tallene mot skatteoppgjøret. Er betalingen bare en del av skatten, eller gjelder den noe mer, er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The payment is {belop}. With the tax assessed at {fastsatt} it should have been {forventet}: {skatt} still owed of the tax in the balance sheet, {mer} that was missing, and {renter} in interest. Check the figures against the tax assessment. If the payment is only part of the tax, or covers something more, that is outside what Ekorn can do: check with your accountant.
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Skatteoppgjøret viser hva skatten ble fastsatt til, og dermed hvor mye av beløpet som er skattekostnad i år.
+en: What is in the books must be documented (Bookkeeping Act § 10). The tax assessment shows what the tax was assessed at, and so how much of the amount is tax expense this year.
+
+nb: Er betalingen større enn skatten i balansen fordi skatten for {fjoraar} ble fastsatt høyere enn avsatt, velg svaret for det, og skriv skatten slik skatteoppgjøret viser den. Det som manglet, er skattekostnad i år.
+en: If the payment is larger than the tax in the balance sheet because the tax for {fjoraar} was assessed at more than was set aside, choose the answer for that, and enter the tax as the tax assessment shows it. What was missing is tax expense this year.
+
+nb: Innbetalingen er {belop}. Med {fastsatt} i fastsatt skatt og {renter} i renter stemmer den ikke med regnskapet: selskapet har betalt {betalt} av skatten for {fjoraar}, og skulle da fått tilbake {tilbake} uten rentene. Kontroller tallene mot skatteoppgjøret. Kom pengene i flere deler, eller gjelder innbetalingen noe mer, er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The payment received is {belop}. With the tax assessed at {fastsatt} and {renter} in interest, it doesn't agree with the accounts: the company has paid {betalt} of the tax for {fjoraar}, and should then have received {tilbake} before interest. Check the figures against the tax assessment. If the money came in several parts, or the payment covers something more, that is outside what Ekorn can do: check with your accountant.
+
+nb: Selskapet har betalt {betalt} av skatten for {fjoraar}, og {avsatt} var avsatt. Svaret gjelder når skatteoppgjøret viser mer enn 0 og mindre enn {avsatt}, og under 100 kr fra det som er betalt: så lite kreves ikke inn og betales ikke tilbake. Viser det et annet beløp, skylder selskapet fortsatt skatt, eller det har penger til gode: velg «Noe annet». Ingenting er lagret.
+en: The company has paid {betalt} of the tax for {fjoraar}, and {avsatt} was set aside. This answer applies when the tax assessment shows more than 0 and less than {avsatt}, and is within 100 kr of what has been paid: amounts that small are neither collected nor refunded. If it shows another amount, the company still owes tax, or is due a refund: choose "Something else". Nothing has been saved.
+
+nb: Selskapet har betalt {betalt}. Resten ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skattepliktig inntekt endres ikke. Skatteoppgjøret er bilaget.
+en: The company has paid {betalt}. The rest ({rest}) leaves the balance sheet, and this year's tax expense is lower by the same amount. Taxable income does not change. The tax assessment is the supporting document.
+
+nb: Selskapet har ikke skatt til gode i balansen. Kommer pengene fordi skatten for {fjoraar} ble fastsatt lavere enn de {avsatt} som var avsatt, velg svaret for det, og skriv skatten og rentene slik skatteoppgjøret viser dem. Er det noe annet, velg «Noe annet».
+en: The company has no tax refund due in the balance sheet. If the money comes because the tax for {fjoraar} was assessed at less than the {avsatt} set aside, choose the answer for that, and enter the tax and the interest as the tax assessment shows them. If it is something else, choose "Something else".
+
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Da skal rentene være {rest}: skriv dem slik skatteoppgjøret viser dem. Viser skatteoppgjøret andre renter, har Skatteetaten fastsatt en annen skatt enn regnskapet har. Ble den fastsatt lavere enn avsatt, velg svaret for det.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. The interest should then be {rest}: enter it as the tax assessment shows it. If the tax assessment shows different interest, the tax was assessed at a different amount from the one in the accounts. If it was assessed at less than was set aside, choose the answer for that.
+
+nb: Skatt fastsatt høyere enn avsatt
+en: Tax assessed at more than was set aside
+
+nb: Skatt fastsatt lavere enn avsatt
+en: Tax assessed at less than was set aside
+
+nb: Skatt tilbake fra Skatteetaten, fordi skatten for {fjoraar} ble fastsatt lavere enn avsatt
+en: Tax back from the Norwegian Tax Administration (Skatteetaten), because the tax for {fjoraar} was assessed at less than was set aside
+
+nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble {fastsatt} mer enn avsatt. Det som manglet, er skattekostnad i år, og endrer ikke skattepliktig inntekt.
+en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, and the tax for {fjoraar} came to {fastsatt} more than was set aside. What was missing is tax expense this year, and does not change taxable income.
+
+nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble {fastsatt} mindre enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.
+en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, and the tax for {fjoraar} came to {fastsatt} less than was set aside. That is deducted, so the tax expense can be negative, and the result for the year is higher by the same amount.
+
+nb: Ingenting mer å betale: skatten ble fastsatt lavere enn avsatt
+en: Nothing more to pay: the tax was assessed at less than was set aside
+
+nb: Skatten for {fjoraar} ble fastsatt til {fastsatt}. Det som ikke er betalt av det avsatte ({rest}), går ut mot årets skattekostnad.
+en: The tax for {fjoraar} was assessed at {fastsatt}. What has not been paid of the amount set aside ({rest}) goes against this year's tax expense.
+
+nb: Skatten for {fjoraar}, slik skatteoppgjøret viser den
+en: The tax for {fjoraar}, as the tax assessment shows it
+
+nb: Skatten var avsatt med {avsatt}. Det den ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag. Forsinkelsesrenter er også «rentekostnader», og gir fradrag.
+en: {avsatt} was set aside for the tax. What it was assessed at above that is tax expense this year, and does not change taxable income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "interest expense" and is not deductible. Late-payment interest is also "interest expense", and is deductible.
+
+nb: Skatten var avsatt med {avsatt}. Det den ble fastsatt lavere, trekkes fra årets skattekostnad, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt til, føres som «andre finansinntekter», og er ikke skattepliktige.
+en: {avsatt} was set aside for the tax. What it was assessed at below that is deducted from this year's tax expense, and does not change taxable income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "other financial income", and is not taxable.
+
+nb: Skatteoppgjøret viser hva skatten ble fastsatt til. Det dokumenterer at resten går ut av balansen mot årets skattekostnad (bokføringsloven § 10).
+en: The tax assessment shows what the tax was assessed at. It documents that the rest leaves the balance sheet against this year's tax expense (Bookkeeping Act § 10).
+
+nb: Skatteoppgjøret, som viser skatten slik den ble fastsatt
+en: The tax assessment, which shows the tax as it was assessed
+
+nb: Skriv skatten for {fjoraar} slik skatteoppgjøret viser den, og rentene hvis det er noen. Skatten skal være høyere enn de {avsatt} som var avsatt: betalingen er {belop}, og betalbar skatt i balansen er {skatt}.
+en: Enter the tax for {fjoraar} as the tax assessment shows it, and the interest if there is any. The tax must be more than the {avsatt} set aside: the payment is {belop}, and tax payable in the balance sheet is {skatt}.
+
+nb: Skriv skatten for {fjoraar} slik skatteoppgjøret viser den, og rentene hvis det er noen. Skatten skal være over 0 og lavere enn de {avsatt} som var avsatt. Ble den fastsatt til 0, kan selskapet ha et underskudd Ekorn ikke kjenner: det er utenfor det Ekorn fører, så avklar med regnskapsfører.
+en: Enter the tax for {fjoraar} as the tax assessment shows it, and the interest if there is any. The tax must be above 0 and less than the {avsatt} set aside. If it was assessed at 0, the company may have a loss Ekorn doesn't know about: that is outside what Ekorn can do, so check with your accountant.
+
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Ekorn fører tilbakebetalingen når hele beløpet kommer i én innbetaling. Ble skatten fastsatt høyere enn avsatt, så mindre kommer tilbake, velg svaret for det. Kom pengene i flere deler, er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. Ekorn books the refund when the whole amount arrives in one payment. If the tax was assessed at more than was set aside, so that less comes back, choose the answer for that. If the money came in several parts, that is outside what Ekorn can do: check with your accountant.
+
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, og {avsatt} var avsatt i skatt for {fjoraar}. Innbetalingen er {belop}. Skriv skatten slik skatteoppgjøret viser den, og rentene hvis det er noen: det som kommer tilbake uten rentene, skal være {til_gode} minus det skatten ble fastsatt høyere. Kom det ingenting tilbake av skatten, er ikke dette svaret: velg det innbetalingen er, så spør veiviseren om skatten til slutt. Stemmer ikke tallene, er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and {avsatt} was set aside for tax for {fjoraar}. The payment received is {belop}. Enter the tax as the tax assessment shows it, and the interest if there is any: what comes back before interest should be {til_gode} less the amount the tax was assessed above what was set aside. If none of the tax came back, this is not the answer: choose what the payment is, and the wizard asks about the tax at the end. If the figures don't agree, that is outside what Ekorn can do: check with your accountant.
+
+nb: Skatt tilbake fra Skatteetaten, mindre enn selskapet hadde til gode fordi skatten for {fjoraar} ble fastsatt høyere enn avsatt
+en: Tax back from the Norwegian Tax Administration (Skatteetaten), less than the company was owed because the tax for {fjoraar} was assessed at more than was set aside
+
+nb: Skatten var avsatt med {avsatt}, og selskapet har {til_gode} til gode. Det skatten ble fastsatt høyere, kommer ikke tilbake: det er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt til, føres som «andre finansinntekter», og er ikke skattepliktige.
+en: {avsatt} was set aside for the tax, and the company is owed {til_gode}. What the tax was assessed at above what was set aside does not come back: it is tax expense this year, and does not change taxable income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "other financial income", and is not taxable.
+
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, og betalingen er {belop}. Med {fastsatt} i fastsatt skatt manglet det {mer}. Betalingen skal være det som manglet, minus det selskapet har til gode, pluss rentene ({renter}). Kontroller tallene mot skatteoppgjøret. Dekker det selskapet har til gode, hele økningen, kommer resten tilbake, og da hører svaret til den innbetalingen. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment is {belop}. With {fastsatt} in assessed tax, {mer} was missing. The payment should be what was missing, less what the company is owed, plus the interest ({renter}). Check the figures against the tax assessment. If what the company is owed covers the whole increase, the rest comes back, and the answer then belongs with that incoming payment. Otherwise it is outside what Ekorn can do: check with your accountant.
+
+nb: Skatten var avsatt med {avsatt}, og selskapet har {til_gode} til gode hos Skatteetaten, som går mot økningen. Det skatten ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag. Forsinkelsesrenter er også «rentekostnader», og gir fradrag.
+en: {avsatt} was set aside for the tax, and the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), which goes against the increase. What the tax was assessed at above what was set aside is tax expense this year, and does not change taxable income. Interest the Norwegian Tax Administration has added is entered as "interest expense" and is not deductible. Late-payment interest is also "interest expense", and is deductible.
+
+nb: For lite avsatt skatt, mot skatt til gode
+en: Tax set aside too low, against the tax refund due
+
+nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}. Skatten for {fjoraar} ble fastsatt {fastsatt} lavere enn avsatt, og de siste {ikke_krevd} kreves ikke inn. Begge trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.
+en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}. The tax for {fjoraar} was assessed at {fastsatt} less than was set aside, and the last {ikke_krevd} won't be collected. Both are deducted, so the tax expense can be negative, and the result for the year is higher by the same amount.
+
+nb: Skatt til gode for {fjoraar}
+en: Tax refund due for {fjoraar}
+
+nb: Selskapet har betalt {til_gode} mer i forskuddsskatt enn skatten i balansen, og bankeksporten viser ikke at pengene kom tilbake i {aar}. Hva sa skatteoppgjøret for {fjoraar}?
+en: The company has paid {til_gode} more in advance tax than the tax in the balance sheet, and the bank export does not show the money coming back in {aar}. What did the tax assessment for {fjoraar} say?
+
+nb: Skatteoppgjøret finner du i Altinn og på skattekontoen hos Skatteetaten. Det viser hva skatten for {fjoraar} ble, og hva selskapet skulle få tilbake.
+en: You will find the tax assessment in Altinn and on the tax account with the Norwegian Tax Administration (Skatteetaten). It shows what the tax for {fjoraar} came to, and what the company was due back.
+
+nb: «Skatte- og avgiftskrav samt tilgodebeløp ... som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Et slikt beløp får ikke selskapet tilbake.
+en: The Norwegian Tax Administration (Skatteetaten) neither collects nor refunds a tax amount under 100 kroner on its own (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). The company does not get such an amount back.
+
+nb: Pengene kom tilbake i {aar}
+en: The money came back in {aar}
+
+nb: Da mangler innbetalingen i fila fra banken, og den rettes der. Ekorn sier hva du gjør.
+en: Then the payment is missing from the bank file, and is corrected there. Ekorn tells you what to do.
+
+nb: Ingenting kommer tilbake: beløpet var under 100 kr
+en: Nothing comes back: the amount was under 100 kr
+
+nb: Beløpet ({til_gode}) er skattekostnad i år, og endrer ikke skattepliktig inntekt. Skatteoppgjøret er bilaget.
+en: The amount ({til_gode}) is tax expense this year, and does not change taxable income. The tax assessment is the supporting document.
+
+nb: Ingenting kommer tilbake: skatten ble fastsatt høyere enn avsatt
+en: Nothing comes back: the tax was assessed at more than was set aside
+
+nb: Skatten var avsatt med {avsatt}. Det selskapet hadde til gode ({til_gode}), dekker økningen, og er skattekostnad i år. Skattepliktig inntekt endres ikke. Skatteoppgjøret er bilaget.
+en: {avsatt} was set aside for the tax. What the company was owed ({til_gode}) covers the increase, and is tax expense this year. Taxable income does not change. The tax assessment is the supporting document.
+
+nb: Pengene var ikke kommet tilbake 31.12.{aar}, eller noe annet
+en: The money had not come back by 31.12.{aar}, or something else
+
+nb: Etter regnskapet har selskapet {til_gode} til gode hos Skatteetaten. Skatt til gode over årsskiftet er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
+en: According to the books, the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten). A tax refund still due at year-end is outside what Ekorn can do. The year stops, and an accountant has to do it.
+
+nb: Tilbakebetalingen av skatten for {fjoraar} står ikke i fila fra banken. Kom den inn på selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Kom den ikke inn på selskapets konto i {aar}, velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
+en: The refund of the tax for {fjoraar} is not in the bank file. If it arrived in the company's account, it is missing from the file: download the whole year from your online bank, delete {aar}/bankeksport.csv and add the new file (ekorn guide {aar} --bank <file>). If it did not arrive in the company's account in {aar}, choose "The money had not come back". Nothing has been saved.
+
+nb: Skatten var avsatt med {avsatt}, og selskapet har betalt {betalt}. Kom ingenting tilbake, og ble ingenting mer krevd, er skatten i skatteoppgjøret høyere enn {avsatt}, og mindre enn 100 kr fra det selskapet har betalt. Kontroller tallet. Stemmer det, er det utenfor det Ekorn fører: velg «Pengene var ikke kommet tilbake». Ingenting er lagret.
+en: {avsatt} was set aside for the tax, and the company has paid {betalt}. If nothing came back and nothing more was demanded, the tax in the assessment is above {avsatt}, and less than 100 kr away from what the company has paid. Check the figure. If it is right, this is outside what Ekorn can do: choose "The money had not come back". Nothing has been saved.
+
+nb: Skatteoppgjøret viser hva skatten ble, og at ingenting kommer tilbake. Det dokumenterer at beløpet er skattekostnad (bokføringsloven § 10).
+en: The tax assessment shows what the tax came to, and that nothing comes back. It documents that the amount is tax expense (bokføringsloven, the Bookkeeping Act, § 10).
+
+nb: {til_gode} av forskuddsskatten kommer ikke tilbake, og er skattekostnad i år.
+en: {til_gode} of the advance tax does not come back, and is tax expense this year.
+
+nb: Forsinkelsesrenter fordi skatten ble betalt etter forfall, la stå tomt hvis ingen
+en: Late-payment interest because the tax was paid after the due date, leave empty if none
+
+nb: Skatteoppgjøret og kravet fra Skatteetaten, som viser skatten og forsinkelsesrentene
+en: The tax assessment and the demand from the Norwegian Tax Administration (Skatteetaten), showing the tax and the late-payment interest
+
+nb: Skatten er fastsatt til det som var avsatt, eller mer, og mindre enn 100 kr er igjen å betale. Så lite kreves ikke inn: velg «Ingenting å betale: beløpet var under 100 kr». Ingenting er lagret.
+en: The tax was assessed at what was set aside, or more, and less than 100 kr is left to pay. That little is not collected: choose "Nothing to pay: the amount was under 100 kr". Nothing has been saved.
+
+nb: Åpningsbalansen har {bank} i banken fra stiftelsen, og beløpet er {belop}. Rett bankinnskudd og aksjekapital i åpningsbalansen hvis innskuddet var større.
+en: The opening balance has {bank} in the bank from the founding, and the amount is {belop}. If more was paid in, correct bankinnskudd and aksjekapital in the opening balance.
+
+nb: selskap.yaml sier at aksjene i {selskap} er kjøpt i {aar} for {kostpris}. Aksjer er ikke en kostnad: de står i balansen til det de kostet, og gir ikke fradrag i skatten. Velg «Kjøp av aksjer i et annet selskap».
+en: selskap.yaml says the shares in {selskap} were bought in {aar} for {kostpris}. Shares are not an expense: they stand in the balance sheet at what they cost, and give no tax deduction. Choose the answer for buying shares in another company.
+
+nb: innskuddet fra stiftelsen
+en: the share capital paid in when the company was founded
+
+nb: Aksjekapitalen fra stiftelsen
+en: The share capital from the founding
+
+nb: Selskapet er stiftet i år, og innskuddet står allerede i åpningsbalansen. Linja føres derfor ikke en gang til.
+en: The company was founded this year, and the money is already in the opening balance. The line is therefore not recorded a second time.
+
+nb: kjøp av aksjer, som ikke er en kostnad og ikke gir fradrag
+en: a purchase of shares, which is not an expense and gives no deduction
+
+nb: betaling av regningen som sto ubetalt 31.12 i fjor. Den ble en kostnad i fjor, og skal ikke trekkes fra to ganger
+en: payment of the bill that was unpaid at 31.12 last year. It became an expense last year, and must not be deducted twice
+
+nb: Åpningsbalansen har {bank} i banken fra stiftelsen, og linjene du har svart det samme på, er {sum} til sammen. Er denne linja noe annet, velg det.
+en: The opening balance has {bank} in the bank from the founding, and the lines you have given this answer come to {sum} in all. If this line is something else, choose that.
+
+nb: Stiftelsesdokumentet
+en: The memorandum of association (stiftelsesdokument)
+
+nb: Aksjekapitalen står i åpningsbalansen. Stiftelsesdokumentet viser hvor stor den er, og når den skulle betales inn (aksjeloven § 2-11). Bokførte opplysninger skal være dokumentert (bokføringsloven § 10).
+en: The share capital is in the opening balance. The memorandum of association shows how large it is, and when it was to be paid in (the Limited Liability Companies Act (aksjeloven) § 2-11). Recorded information must be documented (the Bookkeeping Act (bokføringsloven) § 10).
+
+nb: Aksjekapitalen fra stiftelsen. Den står i åpningsbalansen, og føres ikke en gang til.
+en: The share capital from the founding. It is in the opening balance, and is not recorded a second time.
+
+nb: Både skatt og underskudd
+en: Both tax and a loss
+
+nb: Åpningsbalansen har {skatt} i betalbar skatt, og du svarte at selskapet hadde {underskudd} i underskudd til fremføring. Viser skattemeldingen for {fjoraar} begge deler?
+en: The opening balance has {skatt} in tax payable, and you answered that the company had {underskudd} in losses carried forward. Does the tax return for {fjoraar} show both?
+
+nb: Et underskudd trekkes fra før skatten regnes ut. Et selskap som skylder skatt for {fjoraar}, har derfor normalt ikke noe underskudd igjen. Er det skatten som er feil, retter du betalbar_skatt i åpningsbalansen.
+en: A loss is deducted before the tax is calculated. A company that owes tax for {fjoraar} therefore normally has no loss left. If it is the tax that is wrong, correct betalbar_skatt in the opening balance.
+
+nb: Nei, selskapet hadde ikke noe underskudd igjen
+en: No, the company had no loss left
+
+nb: Ja, skattemeldingen viser både skatten og underskuddet
+en: Yes, the tax return shows both the tax and the loss
+
+nb: Begge tallene brukes. Et underskudd som ikke finnes, gir for lite skatt.
+en: Both figures are used. A loss that does not exist gives too little tax.
+
+nb: Åpningsbalansen har {skatt} i betalbar skatt, men det står ingen «Skattekostnad» for {fjoraar}. Skatten selskapet skylder for {fjoraar}, er også en kostnad i resultatregnskapet for {fjoraar}. Skriv skattekostnaden derfra, eller rett betalbar_skatt i åpningsbalansen.
+en: The opening balance has {skatt} in tax payable, but there is no "Tax expense" for {fjoraar}. The tax the company owes for {fjoraar} is also an expense in the income statement for {fjoraar}. Enter the tax expense from there, or correct betalbar_skatt in the opening balance.
+
+nb: Regningene fra i fjor
+en: Last year's bills
+
+nb: Selskapet hadde {foer} i ubetalte regninger 01.01.{aar}, og {rest} av det er ikke gjort opp. Var det fortsatt ubetalt 31.12.{aar}?
+en: The company had {foer} in unpaid bills at 01.01.{aar}, and {rest} of that has not been settled. Was it still unpaid at 31.12.{aar}?
+
+nb: Regningene ble en kostnad året de gjaldt. Er en av dem betalt i år, skal betalingen gjøre opp gjelden, og ikke bli en kostnad en gang til.
+en: The bills became an expense in the year they were for. If one of them was paid this year, the payment settles the debt, and must not become an expense a second time.
+
+nb: Ja, det er fortsatt ubetalt
+en: Yes, it is still unpaid
+
+nb: Gjelden blir stående i balansen til den betales.
+en: The debt stays in the balance sheet until it is paid.
+
+nb: Nei, det ble betalt fra kontoen i år
+en: No, it was paid from the account this year
+
+nb: Da er betalingen ført som noe annet. Ekorn sier hvordan du retter det.
+en: Then the payment has been recorded as something else. Ekorn tells you how to correct it.
+
+nb: Nei, regningen er kreditert, ettergitt eller betalt av noen andre
+en: No, the bill was credited, waived or paid by someone else
+
+nb: Da skal gjelden ut av balansen på en annen måte enn med en betaling, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: Then the debt leaves the balance sheet in another way than by a payment, and that is outside what Ekorn can do. The year stops, and an accountant must record it.
+
+nb: Finn betalingen blant svarene, ta det svaret tilbake, og velg «Betaling av en regning som sto ubetalt 31.12 i fjor». Blir den stående som en kostnad, trekkes regningen fra to ganger.
+en: Find the payment among the answers, take that answer back, and choose the one for paying a bill that was unpaid at 31.12 last year. If it stays an expense, the bill is deducted twice.
+
+nb: {rest} fra før {aar} er fortsatt ubetalt.
+en: {rest} from before {aar} is still unpaid.
+
+nb: Forskjellen er {forskjell}, like mye som aksjene i {selskap} kostet. Ble de kjøpt i {aar}, skriver du kjopt_aar: {aar} på eierposten i selskap.yaml: da er de ikke med i åpningsbalansen. Eide selskapet dem fra før, mangler pengene de ble kjøpt for på den andre siden.
+en: The difference is {forskjell}, the same as the shares in {selskap} cost. If they were bought in {aar}, write kjopt_aar: {aar} on the shareholding in selskap.yaml: then they are not part of the opening balance. If the company already owned them, the money they were bought for is missing on the other side.
+
+nb: Forskjellen er {forskjell}. Selskapet er stiftet i {aar}, så åpningsbalansen er balansen fra stiftelsen: bankinnskudd er pengene aksjonærene betalte inn, og aksjekapital og overkursfond er det samme beløpet på den andre siden.
+en: The difference is {forskjell}. The company was founded in {aar}, so the opening balance is the balance sheet from the founding: bankinnskudd is the money the shareholders paid in, and aksjekapital and overkursfond are the same amount on the other side.
+
+nb: Du oppga {verdi} som verdien av aksjene i {selskap}, som står til {bokfoert}. Er det verdien per aksje? Her skal verdien av alle aksjene til sammen stå. Er tallet feil, ta svaret tilbake.
+en: You entered {verdi} as the value of the shares in {selskap}, which are carried at {bokfoert}. Is that the value per share? This should be the value of all the shares together. If the figure is wrong, undo the answer.

@@ -47,13 +47,16 @@ fn grunnlag(aar: i32, selskap: &str, bank: &str, fjor: Option<&str>) -> Grunnlag
 
 /// Svarer på hvert spørsmål til veiviseren er ferdig, mangler et svar eller avviser et. Et
 /// spørsmål om en banklinje kjennes igjen på en bit av teksten i banken.
+/// Et annet selskap i konsernet gir oversikten over rentene, når testen ikke sier noe annet.
+const RENTEBEGRENSNING: (&str, &str, &[(&str, &str)]) = ("rentebegrensning", "annet", &[("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]);
+
 fn kjor(g: &mut Grunnlag, svar: Svarene, linjer: Svarene) -> v::Veiviser {
     let mut forrige = String::new();
     loop {
         let vv = v::kjor(g).unwrap();
         let Some(s) = vv.neste.as_ref().filter(|s| s.feil.is_none()) else { return vv };
         let funnet = if s.id.starts_with("linje-") { linjer.iter().find(|(bit, _, _)| s.tekst.contains(bit)) } else { svar.iter().find(|(id, _, _)| s.id == *id) };
-        let Some((_, valg, felt)) = funnet else { return vv };
+        let Some((_, valg, felt)) = funnet.or((s.id == RENTEBEGRENSNING.0).then_some(&RENTEBEGRENSNING)) else { return vv };
         if forrige == s.id {
             return vv;
         }
@@ -286,7 +289,7 @@ fn uten_laantakere_finnes_ikke_valgene_for_utlaan() {
 fn et_laan_uten_laantaker_i_selskap_yaml_stopper() {
     let selskap = SELSKAP.replace("laantakere:\n  - selskap: \"Fjordheim Teknologi AS\"\n    org_nummer: \"987654321\"\n", "").replace("  bankinnskudd: 300000\n  annen_egenkapital: 320000", "  bankinnskudd: 200000\n  laan_til_foretak_i_samme_konsern: 100000\n  annen_egenkapital: 320000");
     let g = grunnlag(2026, &selskap, BANK_2026, None);
-    let feil = v::kjor(&g).err().expect("veiviseren stopper");
+    let feil = v::kjor(&g).expect_err("veiviseren stopper");
     assert!(feil.contains("laantakere"), "{feil}");
 }
 
@@ -295,7 +298,7 @@ fn et_laan_uten_laantaker_i_selskap_yaml_stopper() {
 fn laan_til_et_datterselskap_som_er_solgt_i_aaret_stopper() {
     let selskap = SELSKAP.replace("    kostpris: 50000\n", "    kostpris: 50000\n    solgt_aar: 2026\n");
     let g = grunnlag(2026, &selskap, BANK_2026, None);
-    let feil = v::kjor(&g).err().expect("veiviseren stopper");
+    let feil = v::kjor(&g).expect_err("veiviseren stopper");
     assert!(feil.contains("solgt i 2026") && feil.contains("laantakere"), "{feil}");
 }
 

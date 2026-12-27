@@ -127,6 +127,10 @@ pub struct Tekster {
     pub lagre: String,
     pub avbryt: String,
     pub bare_malen: String,
+    /// Spørsmålet når skjemaet lukkes med noe som ikke er lagret.
+    pub forkast_tittel: String,
+    pub forkast: String,
+    pub fortsett: String,
 }
 
 pub fn tekster() -> Tekster {
@@ -147,6 +151,9 @@ pub fn tekster() -> Tekster {
         lagre: tr!("Lagre selskapet"),
         avbryt: tr!("Avbryt"),
         bare_malen: tr!("Heller fylle inn fila selv? Lag bare malen"),
+        forkast_tittel: tr!("Forkast det du har skrevet?"),
+        forkast: tr!("Forkast"),
+        fortsett: tr!("Fortsett å skrive"),
     }
 }
 
@@ -313,11 +320,17 @@ pub fn balanse(s: &Skjema) -> (String, bool) {
 
 /// Lagrer selskapet: skriver selskap.yaml fra malen og husker mappa.
 pub fn lagre(rot: &Path, s: &Skjema) -> Result<String, String> {
+    ny_mappe(rot)?;
     let r = skjema::skriv(rot, s).map(|k| k.linjer.join("\n"));
     if r.is_ok() {
         mapper::husk(rot);
     }
     r
+}
+
+/// Mappa til selskapet lages først når noe skal ligge i den.
+pub(super) fn ny_mappe(rot: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(rot).map_err(|e| format!("{}: {e}", rot.display()))
 }
 
 /// Det som er lagret fra før, når skjemaet åpnes igjen for å gjøre åpningsbalansen ferdig.

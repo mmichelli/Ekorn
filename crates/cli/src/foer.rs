@@ -86,6 +86,7 @@ fn ja_nei(s: &Spoersmaal) -> (Option<usize>, Option<usize>) {
     (eneste(["ja", "yes"]), eneste(["nei", "no"]))
 }
 
+/// Viser spørsmålet. Passer noen av svarene bedre enn de andre, vises bare de, til eieren ber om alle.
 fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
     println!("\n{}", tr!("Steg {nr} av {i_alt}: {tittel}", nr, i_alt, tittel = s.tittel));
     println!("{}", brekk(&s.tekst, ""));
@@ -93,7 +94,24 @@ fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
         println!("\n{}", brekk(h, "  "));
     }
     println!();
-    for (i, v) in s.valg.iter().enumerate() {
+    let faerre = har_flere_svar(s);
+    vis_valg(s, 0..if faerre { s.vanlige } else { s.valg.len() });
+    if faerre {
+        println!("  v) {}", tr!("Vis alle svarene ({antall} til)", antall = s.valg.len() - s.vanlige));
+    }
+    if !s.lov.is_empty() {
+        let navn: Vec<String> = s.lov.iter().map(|l| lovnavn(l)).collect();
+        println!("\n  {}", tr!("Loven: {lover}. Slå opp teksten med for eksempel ekorn lov {forste}", lover = navn.join(", "), forste = s.lov[0]));
+    }
+}
+
+/// Om noen av svarene holdes tilbake til eieren ber om dem.
+fn har_flere_svar(s: &Spoersmaal) -> bool {
+    (1..s.valg.len()).contains(&s.vanlige)
+}
+
+fn vis_valg(s: &Spoersmaal, hvilke: std::ops::Range<usize>) {
+    for (i, v) in s.valg.iter().enumerate().take(hvilke.end).skip(hvilke.start) {
         if s.valg.len() == 1 && !v.felt.is_empty() && v.sperret.is_none() {
             continue;
         }
@@ -102,10 +120,6 @@ fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
         if let Some(grunn) = &v.sperret {
             println!("{}", brekk(&tr!("Kan ikke velges: {grunn}", grunn), "       "));
         }
-    }
-    if !s.lov.is_empty() {
-        let navn: Vec<String> = s.lov.iter().map(|l| lovnavn(l)).collect();
-        println!("\n  {}", tr!("Loven: {lover}. Slå opp teksten med for eksempel ekorn lov {forste}", lover = navn.join(", "), forste = s.lov[0]));
     }
 }
 
@@ -348,10 +362,13 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         }
         Ok(())
     };
+    // En merknad gjelder hele året, og skrives én gang, ikke ved hvert spørsmål.
+    let mut merket: Vec<String> = Vec::new();
     loop {
         let vv = kjerne::veiviser_naa(rot, aar)?;
         vis_nye_ferdige(&vv, &mut vist);
-        vv.merknader.iter().for_each(|m| println!("{}", brekk(&tr!("Merk: {m}", m), "  ")));
+        vv.merknader.iter().filter(|m| !merket.contains(m)).for_each(|m| println!("{}", brekk(&tr!("Merk: {m}", m), "  ")));
+        merket.clone_from(&vv.merknader);
         if let Some(grunn) = &vv.utenfor {
             println!();
             grunn.lines().for_each(|l| println!("{}", brekk(l, "")));
@@ -414,6 +431,11 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
             let nr = match (svar.to_lowercase().as_str(), ja_nei) {
                 ("q", _) => return pause(svart, &vv),
                 ("a" | "u", _) => break None,
+                ("v", _) if har_flere_svar(s) => {
+                    println!();
+                    vis_valg(s, s.vanlige..s.valg.len());
+                    continue;
+                }
                 ("ja" | "j" | "yes" | "y", (Some(ja), _)) => Some(ja),
                 ("nei" | "n" | "no", (_, Some(nei))) => Some(nei),
                 (tall, _) => tall.parse::<usize>().ok().and_then(|n| n.checked_sub(1)),
@@ -490,7 +512,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         }
         let felt_ref: Vec<(&str, &str)> = felt.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         match lagre_svar(rot, aar, s, &valgt.id, &felt_ref, std::io::stdin().is_terminal() || crate::proeve())? {
-            kjerne::Svarutfall::Avvist(grunn) => println!("\n{}", brekk(&tr!("Svaret kunne ikke brukes: {grunn} Ingenting er lagret.", grunn), "  ")),
+            kjerne::Svarutfall::Avvist(grunn) => println!("\n{}", brekk(&tr!("Svaret kunne ikke brukes: {grunn}", grunn = kjerne::ingenting_lagret(&grunn)), "  ")),
             kjerne::Svarutfall::Lagret(_) => {
                 let verdier = felt.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!(" {k}={v}")).collect::<String>();
                 svart.push(tr!("Svar på «{tittel}»: {valg}{verdier}", tittel = s.tittel, valg = valgt.tekst, verdier));

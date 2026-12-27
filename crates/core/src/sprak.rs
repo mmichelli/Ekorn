@@ -53,6 +53,23 @@ impl Sprak {
     }
 }
 
+/// Engelske navn på kommandoene: (engelsk, norsk).
+pub const ENGELSKE_NAVN: [(&str, &str); 13] = [
+    ("help", "hjelp"),
+    ("language", "sprak"),
+    ("accountant", "regnskapsforer"),
+    ("letter", "brev"),
+    ("guide", "foer"),
+    ("receipts", "bilag"),
+    ("minutes", "protokoll"),
+    ("deadlines", "frister"),
+    ("check", "sjekk"),
+    ("review", "gjennomgang"),
+    ("lock", "laas"),
+    ("law", "lov"),
+    ("doctor", "doktor"),
+];
+
 /// Miljøvariabelen som velger språk, foran alt annet.
 pub const MILJO: &str = "EKORN_SPRAK";
 

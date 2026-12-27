@@ -7,12 +7,14 @@
 (* En hendelse som modellen ikke tillater i gjeldende tilstand er ikke     *)
 (* aktivert: det er det CLAUDE.md kaller «flagg og spør».                  *)
 (*                                                                         *)
-(* Samme modul brukes på to måter:                                         *)
+(* Samme modul brukes på tre måter:                                        *)
 (*   MC.tla    sjekker reglene selv, for alle hendelsesforløp innenfor     *)
 (*             små grenser.                                                *)
 (*   Spor.tla  sjekker ett faktisk regnskapsår: transaksjonsloggen i       *)
 (*             <år>/regnskap.md må være et lovlig forløp, og sluttallene   *)
 (*             må være de modellen gir (scripts/tla_sjekk.py).             *)
+(*   Rust.tla  holder utgaven appen kjører (crates/core/src/modell.rs) lik *)
+(*             denne: tilfeldige forløp i begge (scripts/rust_mot_tla.sh). *)
 (*                                                                         *)
 (* Hver hendelse gir også ett eller flere bilag i en dobbelt hovedbok       *)
 (* (Bilag og saldo under). Hovedboken er det som eksporteres som SAF-T     *)
@@ -44,42 +46,57 @@ VARIABLES
 vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 
 \* Kontoplanen (NS 4102-nummer). Grupperingskodene for SAF-T ligger i
-\* scripts/tla_sjekk.py.
-\*   1300 Aksjer i datterselskap        2400 Leverandørgjeld
-\*   1330 Investeringer i tilknyttet    2500 Betalbar skatt
-\*        selskap
+\* scripts/tla_sjekk.py. [1]: alltid 0 når året er avsluttet.
+\*   1070 Utsatt skattefordel (av underskudd til fremføring)
+\*   1300 Aksjer i datterselskap
+\*   1320 Lån til foretak i samme konsern (datterselskap)
+\*   1330 Investeringer i tilknyttet selskap
+\*   1340 Lån til tilknyttet selskap
 \*   1350 Andre aksjer
-\*   1920 Bankinnskudd                  2800 Avsatt utbytte
-\*   2000 Aksjekapital                  7790 Andre driftskostnader
-\*   2020 Overkurs                      8000 Utbytte, eierpost 20 % eller mer
-\*   2050 Annen egenkapital             8050 Renteinntekt
-\*   2250 Lån fra aksjonær              8071 Utbytte, eierpost under 20 %
-\*   2290 Andre langsiktige lån (lån fra selskap)
-\*   8078 Gevinst ved salg av aksjer    8150 Rentekostnad
-\*   8178 Tap ved salg av aksjer        8300 Skattekostnad
-\*   8920 Avsatt utbytte (disponering)  8960 Overført annen egenkapital
-\*   1810 Markedsbaserte aksjer, til    1930 Innskudd på konto hos megler
-\*        kostpris minus nedskrivning
-\*   8079 Reversering av nedskrivning   8115 Nedskrivning av finansielle
-\*        av finansielle eiendeler           eiendeler (aksjer hos megler og
-\*                                           aksjer i andre selskaper)
+\*   1390 Andre langsiktige fordringer (lån til andre selskaper)
 \*   1570 Andre kortsiktige fordringer (utbytte selskapet har til gode)
 \*   1575 Salgssum til gode (for aksjer selskapet har solgt)
-\*   1320 Lån til foretak i samme       1340 Lån til tilknyttet selskap
-\*        konsern (datterselskap)
-\*   1390 Andre langsiktige fordringer  8030 Renteinntekt fra foretak i samme
-\*        (lån til andre selskaper)          konsern
+\*   1579 Skatt til gode (forskuddsskatt betalt utover skatten)          [1]
+\*   1580 Betalt til banken på lånet, ikke fordelt på avdrag og renter   [1]
+\*   1810 Markedsbaserte aksjer, til kostpris minus nedskrivning
+\*   1920 Bankinnskudd
+\*   1930 Innskudd på konto hos megler
+\*   2000 Aksjekapital
+\*   2020 Overkurs
+\*   2050 Annen egenkapital
 \*   2220 Gjeld til kredittinstitusjoner (lån i banken)
+\*   2250 Lån fra aksjonær
+\*   2290 Andre langsiktige lån (lån fra selskap)
+\*   2400 Leverandørgjeld
+\*   2500 Betalbar skatt
+\*   2800 Avsatt utbytte
 \*   2950 Påløpte renter (på lånet i banken, ikke forfalt)
-\*   1580 Betalt til banken på lånet, ikke fordelt på avdrag og renter (alltid 0
-\*        når året er avsluttet)
-\*   1070 Utsatt skattefordel (av underskudd til fremføring)
-\*   8320 Endring i utsatt skattefordel (skattekostnad)
+\*   7790 Andre driftskostnader
 \*   7791 Andre driftskostnader uten fradrag (tvangsmulkt, forsinkelsesgebyr,
 \*        tilleggsskatt, bøter og gaver)
-Kontoer == {1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250,
-            2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178,
-            8300, 8320, 8920, 8960}
+\*   8000 Utbytte, eierpost 20 % eller mer
+\*   8030 Renteinntekt fra foretak i samme konsern
+\*   8050 Renteinntekt
+\*   8055 Renter på tilbakebetalt skatt, skattefrie (skatteloven § 5-60)
+\*   8071 Utbytte, eierpost under 20 %
+\*   8078 Gevinst ved salg av aksjer
+\*   8079 Reversering av nedskrivning av finansielle eiendeler
+\*   8115 Nedskrivning av finansielle eiendeler (aksjer hos megler og i andre
+\*        selskaper)
+\*   8130 Rentekostnad til foretak i samme konsern (renter på lån fra et selskap
+\*        i samme konsern, regnskapsloven § 6-1 nr. 17)
+\*   8150 Rentekostnad
+\*   8155 Renter på skatt, uten fradrag (rentetillegg på restskatt)
+\*   8178 Tap ved salg av aksjer
+\*   8300 Skattekostnad
+\*   8320 Endring i utsatt skattefordel (skattekostnad)
+\*   8920 Avsatt utbytte (disponering)
+\*   8960 Overført annen egenkapital
+Kontoer == {1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1579,
+            1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290,
+            2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8055,
+            8071, 8078, 8079, 8115, 8130, 8150, 8155, 8178, 8300, 8320,
+            8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
 \* (over 50 % av stemmene), tilknyttet selskap ved betydelig innflytelse (normalt
@@ -95,16 +112,17 @@ Resultatkontoer == {k \in Kontoer : k >= 3000}
 RenteTerskel == 5000000
 
 NullRes == [drift |-> 0, utenFradrag |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
-            fin |-> 0, renteKonsern |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
-            vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
+            fin |-> 0, renteSkattefri |-> 0, renteKonsern |-> 0, rente |-> 0, renteAvSkatt |-> 0, renteTilKonsern |-> 0,
+            gevinst |-> 0, tap |-> 0,
+            vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0, skattFastsatt |-> 0,
             nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0, utsatt |-> 0,
             forhoyet |-> 0, tilbakebetalt |-> 0]
 
-NullFjor == [drift |-> 0, utenFradrag |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonsern |-> 0,
-             rente |-> 0,
+NullFjor == [drift |-> 0, utenFradrag |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteSkattefri |-> 0, renteKonsern |-> 0,
+             rente |-> 0, renteAvSkatt |-> 0, renteTilKonsern |-> 0,
              gevinst |-> 0, tap |-> 0, nedskrevet |-> 0, reversert |-> 0,
              sklUtbytte |-> 0, sklInntekt |-> 0,
-             anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, kildeskatt |-> 0,
+             anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, skattFastsatt |-> 0, kildeskatt |-> 0,
              utsatt |-> 0,
              aarsresultat |-> 0,
              vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, tilbakebetalt |-> 0,
@@ -154,22 +172,24 @@ Nedskrevet == bal.nedDatter + bal.nedTilknyttet + bal.nedAndre
 \* bal.skattefordel er utsatt skattefordel av underskudd til fremføring: skatten
 \* selskapet sparer når underskuddet brukes mot senere inntekt (regnskapsloven § 6-2
 \* har linjen under immaterielle eiendeler).
+\* bal.skattTilGode er skatt selskapet har betalt for mye og har til gode hos
+\* Skatteetaten: forskuddsskatt utover skatten i balansen.
 Eiendeler ==
     bal.bank + bal.megler + bal.fordring + bal.salgssum + bal.datter + bal.tilknyttet + bal.andre - Nedskrevet + Utlaan
-    + Marked + bal.terminer + bal.skattefordel
+    + Marked + bal.terminer + bal.skattefordel + bal.skattTilGode
 
 \* Løpende resultat før skatt og før ubetalte regninger per 31.12.
 ResultatHittil ==
-    res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.renteKonsern
+    res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.renteSkattefri + res.renteKonsern
     + res.gevinst + res.reversert - res.tap - res.nedskrevet - res.drift - res.utenFradrag
-    - res.rente
+    - res.rente - res.renteAvSkatt - res.renteTilKonsern
 
 \* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
-\* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt og en nedgang i
-\* utsatt skattefordel reduserer den.
+\* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt, en nedgang i
+\* utsatt skattefordel og fjorårets skatt fastsatt høyere enn avsatt reduserer den.
 Egenkapital ==
     bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil + res.ikkeKrevd
-    - res.kildeskatt - res.utsatt - res.vedtatt
+    - res.skattFastsatt - res.kildeskatt - res.utsatt - res.vedtatt
 
 Gjeld == bal.laan + bal.andreLaan + bal.banklaan + bal.paalopt + bal.lev + bal.skatt + bal.avsatt
 
@@ -184,6 +204,25 @@ Driftskost(u) == res.drift + res.utenFradrag + u
 \* inntekt (skatteloven § 6-1 første ledd).
 FradragDrift(u) == HeleKroner(Driftskost(u)) - HeleKroner(res.utenFradrag)
 
+\* Rentekostnadene i resultatet: med og uten fradrag.
+Rentekost == res.rente + res.renteAvSkatt
+
+\* Rentekostnadene som gir fradrag, i hele kroner slik skattemeldingen regner:
+\* linja i resultatet, og så tillegget for rentene på skatt. Det gis ikke fradrag
+\* for rentetillegg på restskatt eller for renter når skatten er økt ved en
+\* endring (skatteloven § 6-40 femte ledd bokstav b og c).
+FradragRente == HeleKroner(Rentekost) - HeleKroner(res.renteAvSkatt)
+
+\* Andre finansinntekter i resultatet: de skattepliktige, og rentene Skatteetaten
+\* betaler på skatt som betales tilbake etter skatteoppgjøret.
+Finansinntekt == res.fin + res.renteSkattefri
+
+\* Finansinntektene som er skattepliktige, i hele kroner slik skattemeldingen
+\* regner: linja i resultatet, og så fradraget for rentene på tilbakebetalt skatt.
+\* «Som inntekt regnes ikke rente ved tilbakebetaling av skatt etter avregning»
+\* (skatteloven § 5-60).
+SklFinansinntekt == HeleKroner(Finansinntekt) - HeleKroner(res.renteSkattefri)
+
 \* Skatten regnes av postene i hele kroner, hver post rundet for seg, som i
 \* skattemeldingen. Da gir bøkene og skattemeldingen samme skatt.
 \* Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere.
@@ -195,8 +234,8 @@ SklUtbytte ==
 \* ikke realisert, og gevinst og tap på aksjene er uansett utenfor (fritaksmetoden,
 \* skatteloven § 2-38).
 SklInntekt(u) ==
-    SklUtbytte + HeleKroner(res.fin) + HeleKroner(res.renteKonsern)
-    - FradragDrift(u) - HeleKroner(res.rente)
+    SklUtbytte + SklFinansinntekt + HeleKroner(res.renteKonsern)
+    - FradragDrift(u) - FradragRente - HeleKroner(res.renteTilKonsern)
 
 \* Fremført underskudd slik skattemeldingen har det: uten øre.
 FremfoertKroner == RundNed(fremfoert, 1)
@@ -210,7 +249,10 @@ Skattekostnad(u) ==
 \* Skattekostnaden i resultatregnskapet: årets skatt, kildeskatt trukket i
 \* utlandet og endringen i utsatt skattefordel, minus fjorårets skatt som ikke
 \* kreves inn. Permanente forskjeller: skattepliktig inntekt endres ikke.
-SumSkattekostnad(u) == Skattekostnad(u) + res.kildeskatt - res.ikkeKrevd + res.utsatt
+\* Fjorårets skatt fastsatt annerledes enn avsatt er også skattekostnad: positiv
+\* når den ble fastsatt høyere.
+SumSkattekostnad(u) ==
+    Skattekostnad(u) + res.kildeskatt - res.ikkeKrevd + res.skattFastsatt + res.utsatt
 
 Aarsresultat(u) == ResultatHittil - u - SumSkattekostnad(u)
 
@@ -256,6 +298,12 @@ Rentekonto(h) == IF h.kategori = "datter" THEN 8030 ELSE 8050
 
 Rentefelt(k) == IF k = "datter" THEN "renteKonsern" ELSE "fin"
 
+\* Renter på lån fra et annet selskap. Er långiveren i samme konsern som selskapet,
+\* står rentene på egen linje i resultatet (regnskapsloven § 6-1 nr. 17). Fradraget
+\* i skatten er det samme.
+Laanerentekonto(h) == IF h.konsern THEN 8130 ELSE 8150
+Laanerentefelt(h) == IF h.konsern THEN "renteTilKonsern" ELSE "rente"
+
 \* Bilagene en hendelse gir. Årsavslutningen gir fire: ubetalte regninger,
 \* skattekostnad, avsetning av utbytte, og overføring av resten av
 \* årsresultatet til annen egenkapital. Etter dem summerer resultatkontoene
@@ -291,6 +339,8 @@ Bilag(h) ==
             <<(7790 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "kostnad_uten_fradrag" ->
             <<(7791 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "rente_av_skatt" ->
+            <<(8155 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "kjop" ->
             <<(Aksjekonto(h) :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "salg" ->
@@ -310,6 +360,20 @@ Bilag(h) ==
             <<(1920 :> h.belop) @@ (1575 :> -h.belop)>>
       [] h.type = "skatt_betalt" ->
             <<(2500 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "skatt_for_mye" ->
+            <<(1579 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "skatt_tilbake" ->
+            <<(1920 :> h.belop) @@ (1579 :> -h.belop)>>
+      [] h.type = "rente_skatt_tilbake" ->
+            <<(1920 :> h.belop) @@ (8055 :> -h.belop)>>
+      [] h.type = "skatt_fastsatt_hoyere" ->
+            <<(8300 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "skatt_fastsatt_tilbake" ->
+            <<(1920 :> h.belop) @@ (8300 :> -h.belop)>>
+      [] h.type = "skatt_fastsatt_lavere" ->
+            <<(2500 :> h.belop) @@ (8300 :> -h.belop)>>
+      [] h.type = "skatt_fastsatt_mot_til_gode" ->
+            <<(8300 :> h.belop) @@ (1579 :> -h.belop)>>
       [] h.type = "skatt_ikke_krevd" ->
             <<(2500 :> h.belop) @@ (8300 :> -h.belop)>>
       [] h.type = "leverandor_betalt" ->
@@ -319,9 +383,13 @@ Bilag(h) ==
       [] h.type = "nedbetaling_selskapslaan" ->
             <<(2290 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "renter_selskapslaan" ->
-            <<(8150 :> h.belop) @@ (1920 :> -h.belop)>>
+            <<(Laanerentekonto(h) :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "renter_lagt_til_laan" ->
-            <<(8150 :> h.belop) @@ (2290 :> -h.belop)>>
+            <<(Laanerentekonto(h) :> h.belop) @@ (2290 :> -h.belop)>>
+      [] h.type = "fordring_motregnet" ->
+            <<(2290 :> h.belop) @@ (1570 :> -h.belop)>>
+      [] h.type = "salgssum_motregnet" ->
+            <<(2290 :> h.belop) @@ (1575 :> -h.belop)>>
       [] h.type = "banklaan_opptatt" ->
             <<(1920 :> h.belop) @@ (2220 :> -h.belop)>>
       [] h.type = "banklaan_betalt" ->
@@ -397,7 +465,7 @@ Init ==
               andreLaan |-> Aapning.andreLaan,
               banklaan |-> Aapning.banklaan, terminer |-> 0, paalopt |-> Aapning.paalopt,
               lev |-> Aapning.lev,
-              skatt |-> Aapning.skatt, avsatt |-> Aapning.avsatt]
+              skatt |-> Aapning.skatt, skattTilGode |-> 0, avsatt |-> Aapning.avsatt]
     /\ res = NullRes
     /\ fremfoert = Aapning.fremfoert
     /\ friEKSist = Aapning.annenEK
@@ -587,6 +655,16 @@ KostnadUtenFradrag(h) ==
     /\ res' = [res EXCEPT !.utenFradrag = @ + h.belop]
     /\ Uendret
 
+\* Renter Skatteetaten har lagt på skatten: rentetillegg på restskatt, eller renter
+\* når skatten er økt ved en endring. Rentekostnad i regnskapet, uten fradrag i
+\* skattepliktig inntekt (skatteloven § 6-40 femte ledd bokstav b og c).
+RenteAvSkatt(h) ==
+    /\ h.type = "rente_av_skatt"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
+    /\ res' = [res EXCEPT !.renteAvSkatt = @ + h.belop]
+    /\ Uendret
+
 \* Kjøp av eierpost til kostpris. h.kategori: datterselskap, tilknyttet selskap
 \* eller andre aksjer (Kategorier).
 Kjop(h) ==
@@ -665,17 +743,118 @@ SkattBetalt(h) ==
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.skatt = @ - h.belop]
     /\ UNCHANGED res /\ Uendret
 
+\* Skatt betalt utover skatten i balansen. «For upersonlige skattytere fastsettes
+\* forskuddsskatten lik den fastsatte skatt ved siste skattefastsetting»
+\* (skattebetalingsloven § 6-5 første ledd), og den forfaller 15. februar og
+\* 15. april året etter inntektsåret (§ 10-20 tredje ledd). Var årets skatt lavere,
+\* har selskapet betalt for mye, og har beløpet til gode til skatteoppgjøret. Bare
+\* når skatten i balansen er gjort opp: selskapet skylder ikke skatt og har skatt
+\* til gode på samme tid. Ikke en kostnad.
+SkattForMye(h) ==
+    /\ h.type = "skatt_for_mye"
+    /\ h.belop > 0
+    /\ bal.skatt = 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.skattTilGode = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Skatteetaten betaler tilbake det selskapet har til gode.
+SkattTilbake(h) ==
+    /\ h.type = "skatt_tilbake"
+    /\ h.belop > 0
+    /\ h.belop <= bal.skattTilGode
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, !.skattTilGode = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Renter Skatteetaten betaler på skatten som betales tilbake (rentegodtgjørelse,
+\* skattebetalingsloven § 11-5 tredje ledd). Finansinntekt i regnskapet, og ikke
+\* skattepliktig inntekt (skatteloven § 5-60).
+RenteSkattTilbake(h) ==
+    /\ h.type = "rente_skatt_tilbake"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
+    /\ res' = [res EXCEPT !.renteSkattefri = @ + h.belop]
+    /\ Uendret
+
+\* Skatten for fjoråret er fastsatt til et annet beløp enn det som var avsatt.
+\* Forskjellen er for lite eller for mye avsatt skatt, og føres mot skattekostnaden
+\* i året skatteoppgjøret kommer: skattepliktig inntekt endres ikke. Bare når det
+\* var avsatt skatt, og bare når den fastsatte skatten fortsatt er over 0: en skatt
+\* fastsatt til 0 der regnskapet hadde skatt, eller en skatt der regnskapet ikke
+\* hadde noen, kan bety et underskudd til fremføring modellen ikke kjenner.
+\* skattIB + res.skattFastsatt er skatten slik den er fastsatt, etter det som er
+\* ført. Endringen går bare én vei i året, og ikke etter at en rest er gått ut fordi
+\* den ikke kreves inn: da er skatten gjort opp.
+FastsattFjor == skattIB + res.skattFastsatt
+
+\* Fastsatt høyere, og forskjellen er betalt. Det som var avsatt, gjøres opp
+\* først, og selskapet har ikke skatt til gode samtidig.
+SkattFastsattHoyere(h) ==
+    /\ h.type = "skatt_fastsatt_hoyere"
+    /\ h.belop > 0
+    /\ res.ikkeKrevd = 0
+    /\ skattIB > 0
+    /\ bal.skatt = 0
+    /\ bal.skattTilGode = 0
+    /\ res.skattFastsatt >= 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
+    /\ res' = [res EXCEPT !.skattFastsatt = @ + h.belop]
+    /\ Uendret
+
+\* Fastsatt lavere, og Skatteetaten betaler tilbake det som var betalt for mye.
+\* Det selskapet hadde til gode fra før, er gjort opp først.
+SkattFastsattTilbake(h) ==
+    /\ h.type = "skatt_fastsatt_tilbake"
+    /\ h.belop > 0
+    /\ res.ikkeKrevd = 0
+    /\ bal.skattTilGode = 0
+    /\ res.skattFastsatt <= 0
+    /\ FastsattFjor - h.belop > 0
+    \* Penger kommer tilbake bare når mer enn den fastsatte skatten er betalt.
+    /\ bal.skatt <= FastsattFjor - h.belop
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
+    /\ res' = [res EXCEPT !.skattFastsatt = @ - h.belop]
+    /\ Uendret
+
+\* Fastsatt lavere, og det som står igjen i balansen, skal ikke betales. Ingen
+\* banktransaksjon: skatteoppgjøret er bilaget.
+SkattFastsattLavere(h) ==
+    /\ h.type = "skatt_fastsatt_lavere"
+    /\ h.belop > 0
+    /\ res.ikkeKrevd = 0
+    /\ h.belop <= bal.skatt
+    /\ res.skattFastsatt <= 0
+    /\ FastsattFjor - h.belop > 0
+    /\ bal' = [bal EXCEPT !.skatt = @ - h.belop]
+    /\ res' = [res EXCEPT !.skattFastsatt = @ - h.belop]
+    /\ Uendret
+
+\* Fastsatt høyere mens selskapet har skatt til gode: det som manglet, kommer ikke
+\* tilbake, og går fra skatt til gode til skattekostnaden. Høyst det selskapet har
+\* til gode. Ingen banktransaksjon: skatteoppgjøret er bilaget.
+SkattFastsattMotTilGode(h) ==
+    /\ h.type = "skatt_fastsatt_mot_til_gode"
+    /\ h.belop > 0
+    /\ res.ikkeKrevd = 0
+    /\ h.belop <= bal.skattTilGode
+    /\ skattIB > 0
+    /\ res.skattFastsatt >= 0
+    /\ bal' = [bal EXCEPT !.skattTilGode = @ - h.belop]
+    /\ res' = [res EXCEPT !.skattFastsatt = @ + h.belop]
+    /\ Uendret
+
 \* Betalbar skatt fra fjoråret som Skatteetaten ikke krever inn. Ingen
 \* banktransaksjon: skatteoppgjøret er bilaget. «Skatte- og avgiftskrav samt
 \* tilgodebeløp ... som alene utgjør under 100 kroner, betales eller
-\* tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1), og beløpet kan
-\* inntektsføres i regnskapet (§ 10-4-3). Gjelden går ut mot skattekostnaden.
-\* Gjelder bare når skatten 01.01 var under 100 kr; ellers flagg og spør.
+\* tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Gjelden er borte, og
+\* går ut mot skattekostnaden. Kravet er det som er igjen å betale etter
+\* forskuddsskatten: hele resten går ut, og bare når den er under 100 kr. Ellers
+\* flagg og spør.
 SkattIkkeKrevd(h) ==
     /\ h.type = "skatt_ikke_krevd"
     /\ h.belop > 0
-    /\ h.belop <= bal.skatt
-    /\ skattIB < 100 * Krone
+    /\ h.belop = bal.skatt
+    /\ h.belop < 100 * Krone
+    /\ h.belop <= FastsattFjor
     /\ bal' = [bal EXCEPT !.skatt = @ - h.belop]
     /\ res' = [res EXCEPT !.ikkeKrevd = @ + h.belop]
     /\ Uendret
@@ -716,12 +895,14 @@ NedbetalingSelskapslaan(h) ==
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.andreLaan = @ - h.belop]
     /\ UNCHANGED res /\ Uendret
 
-\* Renter på lånet, betalt fra kontoen: rentekostnad.
+\* Renter på lånet, betalt fra kontoen: rentekostnad, til foretak i samme konsern
+\* når långiveren er det.
 RenterSelskapslaan(h) ==
     /\ h.type = "renter_selskapslaan"
     /\ h.belop > 0
+    /\ h.konsern \in BOOLEAN
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
-    /\ res' = [res EXCEPT !.rente = @ + h.belop]
+    /\ res' = [res EXCEPT ![Laanerentefelt(h)] = @ + h.belop]
     /\ Uendret
 
 \* Renter långiveren har lagt til lånet. Ingen banktransaksjon: oppgaven fra
@@ -729,9 +910,31 @@ RenterSelskapslaan(h) ==
 RenterLagtTilLaan(h) ==
     /\ h.type = "renter_lagt_til_laan"
     /\ h.belop > 0
+    /\ h.konsern \in BOOLEAN
     /\ bal' = [bal EXCEPT !.andreLaan = @ + h.belop]
-    /\ res' = [res EXCEPT !.rente = @ + h.belop]
+    /\ res' = [res EXCEPT ![Laanerentefelt(h)] = @ + h.belop]
     /\ Uendret
+
+\* Motregning mot lånet fra selskap. Långiveren skylder selskapet et utbytte den har
+\* vedtatt, eller salgssum for aksjer den har kjøpt, og kravet gjøres opp mot lånet i
+\* stedet for å bli betalt. Ingen banktransaksjon: avtalen om motregningen er
+\* bilaget. Fordringen og lånet går ned like mye, aldri mer enn noen av dem, og
+\* inntekten er ført da fordringen oppsto.
+FordringMotregnet(h) ==
+    /\ h.type = "fordring_motregnet"
+    /\ h.belop > 0
+    /\ h.belop <= bal.fordring
+    /\ h.belop <= bal.andreLaan
+    /\ bal' = [bal EXCEPT !.fordring = @ - h.belop, !.andreLaan = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+SalgssumMotregnet(h) ==
+    /\ h.type = "salgssum_motregnet"
+    /\ h.belop > 0
+    /\ h.belop <= bal.salgssum
+    /\ h.belop <= bal.andreLaan
+    /\ bal' = [bal EXCEPT !.salgssum = @ - h.belop, !.andreLaan = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
 
 \* Lån i banken (gjeld til kredittinstitusjoner). Et nytt lån er penger inn og
 \* gjeld: det rører verken resultat eller egenkapital.
@@ -958,7 +1161,11 @@ Aarsslutt(h) ==
     /\ h.type = "aarsslutt"
     /\ h.ubetalt >= 0
     /\ h.avsetning >= 0
-    /\ res.rente - res.fin - res.renteKonsern <= RenteTerskel * Krone
+    /\ res.rente + res.renteTilKonsern - res.fin - res.renteKonsern <= RenteTerskel * Krone
+    \* En konto i minus er gjeld til banken (kassekreditt, overtrekk), utenfor modellen.
+    /\ bal.bank >= 0
+    \* Skatt til gode skal være gjort opp i året: modellen fører den ikke over årsskiftet.
+    /\ bal.skattTilGode = 0
     \* Det som er betalt på lånet i banken, er fordelt på avdrag og renter, og uten
     \* lån står ingen påløpte renter igjen.
     /\ bal.terminer = 0
@@ -986,14 +1193,17 @@ Aarsslutt(h) ==
                        utenFradrag |-> res.utenFradrag,
                        utbDatter |-> res.utbFritatt + res.utbDatterSjablon,
                        utbAndre |-> res.utbAndre,
-                       fin |-> res.fin, renteKonsern |-> res.renteKonsern,
-                       rente |-> res.rente,
+                       fin |-> Finansinntekt, renteSkattefri |-> res.renteSkattefri,
+                       renteKonsern |-> res.renteKonsern,
+                       rente |-> Rentekost, renteAvSkatt |-> res.renteAvSkatt,
+                       renteTilKonsern |-> res.renteTilKonsern,
                        gevinst |-> res.gevinst, tap |-> res.tap,
                        nedskrevet |-> res.nedskrevet, reversert |-> res.reversert,
                        sklUtbytte |-> SklUtbytte, sklInntekt |-> SklInntekt(u),
                        anvendt |-> Anvendt(u),
                        skattekostnad |-> SumSkattekostnad(u),
                        skattIkkeKrevd |-> res.ikkeKrevd,
+                       skattFastsatt |-> res.skattFastsatt,
                        kildeskatt |-> res.kildeskatt,
                        utsatt |-> res.utsatt,
                        aarsresultat |-> Aarsresultat(u),
@@ -1022,6 +1232,14 @@ Modell(h) ==
     \/ Debetrente(h)
     \/ Driftskostnad(h)
     \/ KostnadUtenFradrag(h)
+    \/ RenteAvSkatt(h)
+    \/ SkattForMye(h)
+    \/ SkattTilbake(h)
+    \/ RenteSkattTilbake(h)
+    \/ SkattFastsattHoyere(h)
+    \/ SkattFastsattTilbake(h)
+    \/ SkattFastsattLavere(h)
+    \/ SkattFastsattMotTilGode(h)
     \/ Kjop(h)
     \/ Salg(h)
     \/ SalgPaaKreditt(h)
@@ -1035,6 +1253,8 @@ Modell(h) ==
     \/ NedbetalingSelskapslaan(h)
     \/ RenterSelskapslaan(h)
     \/ RenterLagtTilLaan(h)
+    \/ FordringMotregnet(h)
+    \/ SalgssumMotregnet(h)
     \/ BanklaanOpptatt(h)
     \/ BanklaanBetalt(h)
     \/ RenterBanklaan(h)
@@ -1074,7 +1294,8 @@ Next == \E h \in Hendelser : Utfoer(h)
 Spec == Init /\ [][Next]_vars
 
 -----------------------------------------------------------------------------
-(* Egenskaper *)
+(* Egenskaper. Alle står i hvert oppsett i MC*.cfg, og sjekkes også i sporet *)
+(* av et virkelig år: crates/core/tests/tla_lister.rs passer på det.        *)
 
 \* Balansen går alltid opp, også midt i året.
 BalansenGaarOpp == Eiendeler = Egenkapital + Gjeld
@@ -1091,6 +1312,7 @@ HovedbokStemmer ==
     /\ saldo[1350] = bal.andre - bal.nedAndre
     /\ saldo[1570] = bal.fordring
     /\ saldo[1575] = bal.salgssum
+    /\ saldo[1579] = bal.skattTilGode
     /\ saldo[1320] = bal.utlaanDatter
     /\ saldo[1340] = bal.utlaanTilknyttet
     /\ saldo[1390] = bal.utlaanAndre
@@ -1113,13 +1335,16 @@ HovedbokStemmer ==
     /\ -saldo[8000] = res.utbFritatt + res.utbDatterSjablon
     /\ -saldo[8071] = res.utbAndre
     /\ -saldo[8050] = res.fin
+    /\ -saldo[8055] = res.renteSkattefri
     /\ -saldo[8030] = res.renteKonsern
     /\ saldo[8150] = res.rente
+    /\ saldo[8155] = res.renteAvSkatt
+    /\ saldo[8130] = res.renteTilKonsern
     /\ -saldo[8078] = res.gevinst
     /\ saldo[8178] = res.tap
     /\ -saldo[8079] = res.reversert
     /\ saldo[8115] = res.nedskrevet
-    /\ saldo[8300] = res.kildeskatt - res.ikkeKrevd
+    /\ saldo[8300] = res.kildeskatt - res.ikkeKrevd + res.skattFastsatt
     /\ saldo[8320] = res.utsatt
     /\ saldo[8920] = 0 /\ saldo[8960] = 0
 
@@ -1134,6 +1359,11 @@ AvsluttetAarErDisponert ==
         /\ ub[8920] = fjor.avsetning
         /\ ub[7790] + ub[7791] = fjor.drift
         /\ ub[7791] = fjor.utenFradrag
+        /\ ub[8150] + ub[8155] = fjor.rente
+        /\ ub[8155] = fjor.renteAvSkatt
+        /\ -(ub[8050] + ub[8055]) = fjor.fin
+        /\ -ub[8055] = fjor.renteSkattefri
+        /\ ub[1579] = 0
 
 \* I et avsluttet år er utsatt skattefordel aldri større enn 22 % av underskuddet
 \* som står til fremføring: skatten selskapet kan spare på det.
@@ -1150,12 +1380,16 @@ IngenNegativePoster ==
     /\ bal.laan >= 0 /\ bal.andreLaan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
     /\ bal.banklaan >= 0 /\ bal.terminer >= 0 /\ bal.paalopt >= 0
     /\ bal.skattefordel >= 0
+    /\ bal.skattTilGode >= 0
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ bal.megler >= 0
     /\ bal.fordring >= 0
     /\ bal.salgssum >= 0
     /\ bal.utlaanDatter >= 0 /\ bal.utlaanTilknyttet >= 0 /\ bal.utlaanAndre >= 0
     /\ fremfoert >= 0
+
+\* Selskapet skylder ikke skatt og har skatt til gode på samme tid.
+SkattTilGodeBareUtenGjeld == bal.skatt = 0 \/ bal.skattTilGode = 0
 
 \* Markedsbaserte aksjer står aldri over kostpris og aldri under null.
 MarkedTilLavesteVerdi == bal.markedNed >= 0 /\ bal.markedNed <= bal.marked
@@ -1180,19 +1414,31 @@ UtdelingHarDekning ==
 \* Kildeskatten er trukket i utlandet uansett, og endringen i utsatt skattefordel
 \* er ikke skatt som betales.
 IngenSkattMedUnderskudd ==
-    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt > 0 => fremfoert = 0
+    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt - fjor.skattFastsatt > 0 => fremfoert = 0
 
 \* Norsk skatt forutsetter positiv skattepliktig inntekt.
 SkattKreverInntekt ==
-    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt > 0 => fjor.sklInntekt > fjor.anvendt
+    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt - fjor.skattFastsatt > 0
+        => fjor.sklInntekt > fjor.anvendt
 
 \* Kildeskatten er trukket av årets utbytte, og er aldri større enn det.
 KildeskattUnderUtbytte == res.kildeskatt >= 0 /\ res.kildeskatt <= res.utbAndre
 
-\* Skatt som ikke kreves inn: aldri mer enn skatten 01.01, og bare når den var
+\* Skatt som ikke kreves inn: aldri mer enn skatten slik den er fastsatt, og alltid
 \* under 100 kr.
 IkkeKrevdUnder100 ==
-    res.ikkeKrevd > 0 => (res.ikkeKrevd <= skattIB /\ skattIB < 100 * Krone)
+    res.ikkeKrevd > 0 => (res.ikkeKrevd <= FastsattFjor /\ res.ikkeKrevd < 100 * Krone)
+
+\* Fjorårets skatt føres bare som fastsatt annerledes når det var avsatt skatt, og
+\* den fastsatte skatten er over 0.
+FastsattSkattErOverNull ==
+    res.skattFastsatt # 0 => (skattIB > 0 /\ FastsattFjor > 0)
+
+\* Skatten som gjenstår å betale, er aldri mer enn skatten slik den er fastsatt.
+SkattHoeystFastsatt == bal.skatt <= FastsattFjor
+
+\* Et avsluttet år har aldri gjeld til banken på kontoen.
+BankenIkkeIMinusVedAarsslutt == aarNr > 0 => ub[1920] >= 0
 
 \* Utsatt skattefordel går ikke gjennom banken, og endringen i den er
 \* skattekostnad, krone for krone: ingen annen post i resultatet røres, så
@@ -1216,6 +1462,69 @@ UtenFradragGirIkkeFradrag ==
              /\ ResultatHittil' = ResultatHittil - d
              /\ SklInntekt(0)' - SklInntekt(0) \in (-Krone)..Krone]_vars
 
+\* Renter på skatt går ut av banken og inn i resultatet med hele beløpet, og rører
+\* verken betalbar skatt eller underskuddet til fremføring: de gjør ikke opp
+\* skattegjelden, og de gir ikke fradrag. Skattepliktig inntekt regnes av linja i
+\* hele kroner minus tillegget i hele kroner, så den kan flytte seg med avrundingen
+\* av de to, og ikke mer.
+RenteAvSkattGirIkkeFradrag ==
+    [][res'.renteAvSkatt > res.renteAvSkatt =>
+         LET d == res'.renteAvSkatt - res.renteAvSkatt
+         IN  /\ bal'.bank = bal.bank - d
+             /\ bal'.skatt = bal.skatt
+             /\ fremfoert' = fremfoert
+             /\ ResultatHittil' = ResultatHittil - d
+             /\ SklInntekt(0)' - SklInntekt(0) \in (-Krone)..Krone]_vars
+
+\* Skatt til gode er penger flyttet mellom banken og Skatteetaten: det som betales
+\* for mye og det som kommer tilbake, rører verken resultatet, egenkapitalen,
+\* betalbar skatt eller underskuddet til fremføring. Unntaket er fjorårets skatt
+\* fastsatt høyere enn avsatt, som går fra skatt til gode til skattekostnaden: den
+\* følger FastsattSkattErSkattekostnad.
+SkattTilGodeErIkkeResultat ==
+    [][(bal'.skattTilGode # bal.skattTilGode /\ res'.skattFastsatt = res.skattFastsatt) =>
+         /\ bal'.bank + bal'.skattTilGode = bal.bank + bal.skattTilGode
+         /\ bal'.skatt = bal.skatt
+         /\ fremfoert' = fremfoert
+         /\ res' = res
+         /\ Egenkapital' = Egenkapital]_vars
+
+\* Renter på tilbakebetalt skatt kommer inn i banken og i resultatet med hele
+\* beløpet, og er ikke skattepliktig inntekt (skatteloven § 5-60): de rører verken
+\* betalbar skatt eller underskuddet til fremføring. Skattepliktig inntekt regnes av
+\* linja i hele kroner minus fradraget i hele kroner, så den kan flytte seg med
+\* avrundingen av de to, og ikke mer.
+RenteSkattefriErIkkeInntekt ==
+    [][res'.renteSkattefri > res.renteSkattefri =>
+         LET d == res'.renteSkattefri - res.renteSkattefri
+         IN  /\ bal'.bank = bal.bank + d
+             /\ bal'.skatt = bal.skatt
+             /\ bal'.skattTilGode = bal.skattTilGode
+             /\ fremfoert' = fremfoert
+             /\ ResultatHittil' = ResultatHittil + d
+             /\ SklInntekt(0)' - SklInntekt(0) \in (-Krone)..Krone]_vars
+
+\* Fjorårets skatt fastsatt annerledes enn avsatt er skattekostnad, krone for
+\* krone: ingen annen post i resultatet røres, så skattepliktig inntekt og
+\* underskuddet til fremføring er de samme som uten. Egenkapitalen endres med det
+\* samme, og pengene går gjennom banken, mot betalbar skatt eller mot skatt til gode.
+\* Skatt til gode røres bare når skatten er fastsatt høyere, og da går hele beløpet
+\* dit: banken og betalbar skatt står urørt.
+\* Årsavslutningen nullstiller året, og er ikke en slik endring.
+FastsattSkattErSkattekostnad ==
+    [][(res'.skattFastsatt # res.skattFastsatt /\ aarNr' = aarNr) =>
+         LET d == res'.skattFastsatt - res.skattFastsatt
+         IN  /\ res' = [res EXCEPT !.skattFastsatt = @ + d]
+             /\ fremfoert' = fremfoert
+             /\ bal'.bank + bal'.skattTilGode - bal'.skatt
+                    = bal.bank + bal.skattTilGode - bal.skatt - d
+             /\ \/ bal'.skattTilGode = bal.skattTilGode
+                \/ /\ d > 0
+                   /\ bal'.skattTilGode = bal.skattTilGode - d
+                   /\ bal'.bank = bal.bank
+                   /\ bal'.skatt = bal.skatt
+             /\ Egenkapital' = Egenkapital - d]_vars
+
 \* Oppgjør av avsatt utbytte rører ikke egenkapitalen (ingen dobbeltføring).
 OppgjoerRoererIkkeEK ==
     [][bal'.avsatt < bal.avsatt => Egenkapital' = Egenkapital]_vars
@@ -1233,16 +1542,33 @@ VedtattUbetaltErGjeld ==
 LaanRoererIkkeEK ==
     [][bal'.laan # bal.laan => (Egenkapital' = Egenkapital /\ res' = res)]_vars
 
-\* Betaling av skatt og leverandørgjeld er ikke en ny kostnad. (Skatt som ikke
-\* kreves inn, går ikke gjennom banken, og reduserer skattekostnaden.)
-\* Lån fra selskap: innbetaling og nedbetaling rører verken resultat eller
-\* egenkapital. Det eneste som endrer lånet ellers, er renter lagt til det, og
-\* de er en rentekostnad like stor som økningen, uten bevegelse i banken.
+\* Lån fra selskap: innbetaling, nedbetaling og motregning rører verken resultat
+\* eller egenkapital. Det eneste som endrer lånet ellers, er renter lagt til det, og
+\* de er en rentekostnad like stor som økningen, uten bevegelse i banken: på linjen
+\* for renter til foretak i samme konsern, eller på linjen for andre rentekostnader.
 SelskapslaanBareRenterIResultat ==
     [][bal'.andreLaan # bal.andreLaan =>
          \/ Egenkapital' = Egenkapital /\ res' = res
          \/ /\ bal'.bank = bal.bank
-            /\ res' = [res EXCEPT !.rente = @ + (bal'.andreLaan - bal.andreLaan)]]_vars
+            /\ \/ res' = [res EXCEPT !.rente = @ + (bal'.andreLaan - bal.andreLaan)]
+               \/ res' = [res EXCEPT !.renteTilKonsern = @ + (bal'.andreLaan - bal.andreLaan)]]_vars
+
+\* Lånet fra selskap går bare ned på to måter. Enten er det betalt fra kontoen, og
+\* da er det som står til gode, urørt. Eller det er gjort opp mot utbytte eller
+\* salgssum selskapet hadde til gode (motregning): da er banken urørt, og det som
+\* står til gode, går ned med det samme. Ingen av delene er inntekt eller kostnad.
+SelskapslaanNedBetaltEllerMotregnet ==
+    [][bal'.andreLaan < bal.andreLaan =>
+         LET ned == bal.andreLaan - bal'.andreLaan
+         IN  /\ res' = res
+             /\ Egenkapital' = Egenkapital
+             /\ \/ /\ bal'.bank = bal.bank - ned
+                   /\ bal'.fordring = bal.fordring
+                   /\ bal'.salgssum = bal.salgssum
+                \/ /\ bal'.bank = bal.bank
+                   /\ bal'.fordring <= bal.fordring
+                   /\ bal'.salgssum <= bal.salgssum
+                   /\ bal'.fordring + bal'.salgssum = bal.fordring + bal.salgssum - ned]_vars
 
 \* Lån i banken: et nytt lån og en betaling på lånet rører verken resultat eller
 \* egenkapital, for pengene flyttes mellom banken, lånet og det som er betalt og
@@ -1275,17 +1601,23 @@ UtlaanBareRenterIResultat ==
             /\ Utlaan' > Utlaan
             /\ Egenkapital' - Egenkapital = Utlaan' - Utlaan]_vars
 
+\* Betaling av skatt og leverandørgjeld er ikke en ny kostnad. (Skatt som ikke
+\* kreves inn, går ikke gjennom banken, og reduserer skattekostnaden.)
 BetalingErIkkeKostnad ==
     [][(bal'.bank < bal.bank /\ (bal'.skatt < bal.skatt \/ bal'.lev < bal.lev))
            => res' = res]_vars
 
-\* Når en fordring betales inn, er det verken inntekt eller kostnad: pengene i
-\* banken øker med det fordringen går ned.
+\* Når en fordring gjøres opp, er det verken inntekt eller kostnad. Enten øker
+\* pengene i banken med det fordringen går ned, eller så går lånet fra selskap ned
+\* med det samme (motregning) og banken er urørt.
 InnbetaltFordringErIkkeInntekt ==
     [][bal'.fordring < bal.fordring =>
          /\ res' = res
          /\ Egenkapital' = Egenkapital
-         /\ bal'.bank + bal'.fordring = bal.bank + bal.fordring]_vars
+         /\ \/ /\ bal'.andreLaan = bal.andreLaan
+               /\ bal'.bank + bal'.fordring = bal.bank + bal.fordring
+            \/ /\ bal'.bank = bal.bank
+               /\ bal'.andreLaan - bal'.fordring = bal.andreLaan - bal.fordring]_vars
 
 \* En fordring oppstår bare som inntekt: egenkapitalen øker med det samme, og
 \* banken er urørt.
@@ -1294,13 +1626,17 @@ FordringErInntekt ==
          /\ bal'.bank = bal.bank
          /\ Egenkapital' - Egenkapital = bal'.fordring - bal.fordring]_vars
 
-\* Når en salgssum betales inn, er det verken gevinst, inntekt eller kostnad:
-\* pengene i banken øker med det fordringen går ned.
+\* Når en salgssum gjøres opp, er det verken gevinst, inntekt eller kostnad. Enten
+\* øker pengene i banken med det fordringen går ned, eller så går lånet fra selskap
+\* ned med det samme (motregning) og banken er urørt.
 InnbetaltSalgssumErIkkeInntekt ==
     [][bal'.salgssum < bal.salgssum =>
          /\ res' = res
          /\ Egenkapital' = Egenkapital
-         /\ bal'.bank + bal'.salgssum = bal.bank + bal.salgssum]_vars
+         /\ \/ /\ bal'.andreLaan = bal.andreLaan
+               /\ bal'.bank + bal'.salgssum = bal.bank + bal.salgssum
+            \/ /\ bal'.bank = bal.bank
+               /\ bal'.andreLaan - bal'.salgssum = bal.andreLaan - bal.salgssum]_vars
 
 \* En salgssum til gode oppstår bare ved et salg: kostpris går ut av en eierpost,
 \* banken går ikke ned, og egenkapitalen endres med gevinsten eller tapet, det vil
