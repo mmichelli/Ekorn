@@ -208,7 +208,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Fremførbart underskudd 01.01", a.fremfoert),
                 ("Mottatt utbytte", kroner("utbytte_fra_datterselskap") + kroner("utbytte_fra_andre_aksjer")),
                 ("Skattepliktig del av utbyttet (3 %, 0 ved eierandel over 90 %)", tall("skattepliktig_utbytte")),
-                ("Renteinntekter (fullt skattepliktige)", kroner("andre_finansinntekter") + kroner("renteinntekt_fra_foretak_i_samme_konsern")),
+                ("Renteinntekter (fullt skattepliktige)", kroner("andre_finansinntekter") - kroner("renter_paa_tilbakebetalt_skatt") + kroner("renteinntekt_fra_foretak_i_samme_konsern")),
                 ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") - kroner("kostnader_uten_fradrag") + kroner("rentekostnader") - kroner("renter_paa_skatt") + kroner(spor::KONSERNRENTE)),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
@@ -219,6 +219,8 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
             .chain((tall("kostnader_uten_fradrag") != 0).then(|| ("Driftskostnader uten fradrag (tvangsmulkt, gebyr, gave), holdt utenfor", tall("kostnader_uten_fradrag"))))
             // Renter på skatt står i rentekostnadene og er heller ikke med i fradraget.
             .chain((tall("renter_paa_skatt") != 0).then(|| ("Renter på skatt uten fradrag (rentetillegg), holdt utenfor", tall("renter_paa_skatt"))))
+            // Renter på tilbakebetalt skatt står i finansinntektene og er ikke med i renteinntektene over.
+            .chain((tall("renter_paa_tilbakebetalt_skatt") != 0).then(|| ("Renter på tilbakebetalt skatt, skattefrie (skatteloven § 5-60), holdt utenfor", tall("renter_paa_tilbakebetalt_skatt"))))
             // Fjorårets skatt under 100 kr som ikke kreves inn, går ut mot skattekostnaden.
             .chain((tall("skatt_ikke_krevd") != 0).then(|| ("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd"))))
             // Kildeskatt trukket i utlandet på utbytte kommer i tillegg til den norske skatten.

@@ -579,14 +579,18 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     // Renter Skatteetaten har lagt på skatten: skattemeldingen legger dem til igjen.
     let rente_av_skatt = g.tall("renter_paa_skatt");
     let rente_av_skatt = if rente_av_skatt > 0 { format!("  # Renter på skatt (rentetillegg på restskatt, renter ved endring). De er med i rentekostnader, og legges til igjen i skattepliktig inntekt (skatteloven § 6-40 femte ledd).\n  rentekostnad_paa_skatt: {}\n", k(rente_av_skatt)) } else { String::new() };
+    // Renter på skatt Skatteetaten har betalt tilbake: skattemeldingen trekker dem fra.
+    let rente_skattefri = g.tall("renter_paa_tilbakebetalt_skatt");
+    let rente_skattefri = if rente_skattefri > 0 { format!("  # Renter på skatt som er betalt tilbake etter skatteoppgjøret. De er med i andre_finansinntekter, og trekkes fra igjen i skattepliktig inntekt (skatteloven § 5-60).\n  renteinntekt_paa_skatt: {}\n", k(rente_skattefri)) } else { String::new() };
     let eierandel = andeler.iter().copied().filter(|a| *a >= 2000).max().or_else(|| andeler.iter().copied().max()).or_else(|| g.selskap.eierposter.iter().filter_map(|p| p.eierandel).max()).unwrap_or(10_000);
     ut += &format!(
-        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n{}{}{}  boersnotert: false\n  formuesverdi_aksjer: {}\n",
+        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n{}{}{}{}  boersnotert: false\n  formuesverdi_aksjer: {}\n",
         k(g.sjekk.aapning.fremfoert),
         k(eierandel),
         blandet,
         uten_fradrag,
         rente_av_skatt,
+        rente_skattefri,
         formue
     );
     if megler {

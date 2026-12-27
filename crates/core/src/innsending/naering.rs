@@ -388,6 +388,11 @@ fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &Skattem
     if beregning.rentekostnad_paa_skatt > 0.0 {
         tillegg.push(("rentekostnadPaaFastsattSkatt", beregning.rentekostnad_paa_skatt));
     }
+    // Renter på skatt som er betalt tilbake etter skatteoppgjøret: inntekt i regnskapet, og
+    // ikke skattepliktig inntekt (skatteloven § 5-60).
+    if beregning.renteinntekt_paa_skatt > 0.0 {
+        fradrag.push(("renteinntektPaaTilbakebetaltSkatt", beregning.renteinntekt_paa_skatt));
+    }
     // Børsnoterte aksjer skrevet ned til markedsverdi: nedskrivningen gir ikke fradrag, og
     // reverseringen er ikke inntekt. Gevinst og tap er fritatt (§ 2-38), så forskjellen snur aldri.
     if res.nedskrivning_av_finansielle_eiendeler > 0.0 {

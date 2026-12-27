@@ -1036,6 +1036,50 @@ def test_rente_av_skatt() -> None:
     assert any("Skattekostnad" in a for a in feil) and any("Renter på skatt" in a for a in feil), feil
 
 
+def _skatt_til_gode(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der forskuddsskatten var større enn skatten."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.skatt-til-gode.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_RENTE_AV_SKATT, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_skatt_til_gode() -> None:
+    k = t.klassifiser
+    assert k(-300000, "Skatt til gode", "Skatteetaten forskuddsskatt 2. termin", None) == {"type": "skatt_for_mye", "belop": 300000}
+    assert k(300000, "Skatt til gode", "Skatteetaten tilbakebetaling", None) == {"type": "skatt_tilbake", "belop": 300000}
+    h = k(3400, "Renter på tilbakebetalt skatt", "Skatteetaten tilbakebetaling", None)
+    assert (h["type"], h["belop"]) == ("rente_skatt_tilbake", 3400), h
+    assert k(-5800, "Renter på skatt uten fradrag", "Skatteetaten restskatt 2025", None)["type"] == "rente_av_skatt"
+    ut = _skatt_til_gode()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Rentene står i finansinntektene, og bare rentene fra banken på 5 000 kr er skattepliktige.
+    assert (b["andre_finansinntekter"], b["renter_paa_tilbakebetalt_skatt"], b["skattepliktig_inntekt_foer_fradrag"], b["skattekostnad"], b["betalbar_skatt"]) == (
+        503400, 3400, 410000, 90200, 90200), b
+    assert ut["res"]["ub"][8055] == -3400 and ut["res"]["ub"][8050] == -500000 and ut["res"]["ub"][1579] == 0, ut["res"]["ub"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2026) == [], t.kontroller_saft(sti, 2026)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            konto = sti.read_text(encoding="utf-8").split("<AccountID>8055</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>finansinntekt</GroupingCategory>" in konto and "<GroupingCode>8050</GroupingCode>" in konto, konto
+    # Ført som en vanlig renteinntekt er rentene skattepliktige, og da stemmer ikke skatten i regnskapet.
+    rad = "| 2026-10-20 | Skatteetaten tilbakebetaling | 34 | Renter på tilbakebetalt skatt |"
+    feil = _skatt_til_gode([(rad, rad.replace("Renter på tilbakebetalt skatt", "Andre finansinntekter"))])["avvik"]
+    assert any("Skattekostnad" in a for a in feil) and any("Renter på tilbakebetalt skatt" in a for a in feil), feil
+    # Uten tilbakebetalingen står skatten til gode 31.12, og året kan ikke avsluttes.
+    tilbake = "| 2026-10-20 | Skatteetaten tilbakebetaling | 3 000 | Skatt til gode |\n"
+    feil = _skatt_til_gode([(tilbake, "")])["avvik"]
+    assert feil, feil
+
+
 SELSKAP_MOTREGNING = """
 selskap:
   navn: "Eksempel Holding AS"
@@ -1463,7 +1507,7 @@ def main() -> int:
                test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap,
                test_laan_fra_selskap_som_er_blitt_kortsiktig,
                test_renter_til_selskap_i_samme_konsern, test_rentebegrensning_er_ikke_bokfoering,
-               test_rente_av_skatt]
+               test_rente_av_skatt, test_skatt_til_gode]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

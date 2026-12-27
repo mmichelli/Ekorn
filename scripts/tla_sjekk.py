@@ -54,6 +54,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     1390: ("Andre langsiktige fordringer", "balanseverdiForAnleggsmiddel", "1390"),
     1570: ("Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
     1575: ("Salgssum til gode", "balanseverdiForOmloepsmiddel", "1570"),
+    1579: ("Skatt til gode", "balanseverdiForOmloepsmiddel", "1570"),
     1580: ("Betalt på lån i banken, ikke fordelt på avdrag og renter",
            "balanseverdiForOmloepsmiddel", "1570"),
     1810: ("Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
@@ -74,6 +75,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     8000: ("Utbytte fra datterselskap og tilknyttet selskap", "finansinntekt", "8090"),
     8030: ("Renteinntekt fra foretak i samme konsern", "finansinntekt", "8030"),
     8050: ("Renteinntekter", "finansinntekt", "8050"),
+    8055: ("Renter på tilbakebetalt skatt, skattefrie", "finansinntekt", "8050"),
     8071: ("Utbytte fra andre aksjer", "finansinntekt", "8090"),
     8078: ("Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
     8079: ("Reversering av nedskrivning av finansielle eiendeler", "finansinntekt", "8079"),
@@ -99,7 +101,8 @@ AARSSLUTT_TEKST = [
 # Hendelsene som er en linje i bankeksporten. Resten føres i årsoppgjøret.
 BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
                  "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad",
-                 "kostnad_uten_fradrag", "rente_av_skatt", "kjop",
+                 "kostnad_uten_fradrag", "rente_av_skatt", "skatt_for_mye", "skatt_tilbake",
+                 "rente_skatt_tilbake", "kjop",
                  "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
                  "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
@@ -156,6 +159,8 @@ HVORFOR = {
                             "(regnskapsloven § 5-3).",
     "salgssum_innbetalt": "Innbetalingen er større enn salgssummen selskapet har til gode.",
     "skatt_betalt": "Betalingen er større enn betalbar skatt i balansen.",
+    "skatt_for_mye": "Selskapet har betalbar skatt i balansen, og den gjøres opp først.",
+    "skatt_tilbake": "Tilbakebetalingen er større enn skatten selskapet har til gode.",
     "skatt_ikke_krevd": "Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke "
                         "inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som "
                         "står igjen. Avklar med regnskapsfører.",
@@ -763,6 +768,10 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return krev(False, "leverandor_betalt")
     if "betalbar skatt" in k:
         return krev(False, "skatt_betalt")
+    if "renter på tilbakebetalt skatt" in k:
+        return krev(True, "rente_skatt_tilbake")
+    if "skatt til gode" in k:
+        return {"type": "skatt_tilbake" if inn else "skatt_for_mye", "belop": b}
     if "renter på skatt" in k:
         return krev(False, "rente_av_skatt")
     if "eierpost" in k or "aksjer" in k:
@@ -1031,6 +1040,7 @@ def rapportert(r: dict) -> dict[str, int]:
     ut["kildeskatt"] = kildeskatt(r)
     ut["kostnader_uten_fradrag"] = tall(s, 1, "driftskostnader uten fradrag")
     ut["renter_paa_skatt"] = tall(s, 1, "renter på skatt uten fradrag")
+    ut["renter_paa_tilbakebetalt_skatt"] = tall(s, 1, "renter på tilbakebetalt skatt, skattefrie")
     ut["endring_utsatt_skatt"] = endring_utsatt(r)
     mot = tall(u, 1, "utbetalt i året mot den avsetningen")
     vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
@@ -1185,7 +1195,7 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "    Spor <- d_Spor\n"
         "INVARIANTS\n"
         "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
-        "    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n"
+        "    IngenNegativePoster\n    SkattTilGodeBareUtenGjeld\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n"
         "    VedtattHarDekning\n    UtdelingHarDekning\n"
         "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    KildeskattUnderUtbytte\n"
         "    AvsluttetAarErDisponert\n    BanklaanFordeltVedAarsslutt\n"
@@ -1647,6 +1657,7 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "kildeskatt": "Kildeskatt på utbytte fra utlandet",
            "kostnader_uten_fradrag": "Driftskostnader uten fradrag",
            "renter_paa_skatt": "Renter på skatt uten fradrag",
+           "renter_paa_tilbakebetalt_skatt": "Renter på tilbakebetalt skatt, skattefrie",
            "endring_utsatt_skatt": "Endring i utsatt skattefordel",
            "utbytte_vedtatt_i_aaret": "Utbytte vedtatt i året (sum)",
            "utbytte_vedtatt_ubetalt": "Utbytte vedtatt i året, ikke betalt per 31.12",

@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 /// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
 pub const KRONE: i64 = 100;
 
-pub const KONTOER: [u16; 40] = [1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8130, 8150, 8155, 8178, 8300, 8320, 8920, 8960];
+pub const KONTOER: [u16; 42] = [1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1579, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8055, 8071, 8078, 8079, 8115, 8130, 8150, 8155, 8178, 8300, 8320, 8920, 8960];
 
 /// Netto rentekostnader over dette er utenfor modellen: da kan rentefradraget avskjæres
 /// (skatteloven § 6-41 fjerde ledd, terskelbeløpet for selskap som ikke er i konsern).
@@ -124,6 +124,10 @@ pub struct Balanse {
     pub paalopt: i64,
     pub lev: i64,
     pub skatt: i64,
+    /// Skatt selskapet har betalt for mye og har til gode hos Skatteetaten (konto 1579):
+    /// forskuddsskatt utover skatten i balansen. Kommer tilbake etter skatteoppgjøret, og er
+    /// alltid 0 når året er avsluttet.
+    pub skatt_til_gode: i64,
     pub avsatt: i64,
 }
 
@@ -148,6 +152,9 @@ pub struct Lopende {
     /// renter når skatten er økt ved en endring. De gir ikke fradrag i skattepliktig inntekt
     /// (skatteloven § 6-40 femte ledd). Ikke med i `rente`.
     pub rente_av_skatt: i64,
+    /// Renter Skatteetaten har betalt på skatt som er betalt tilbake etter skatteoppgjøret
+    /// (konto 8055). De regnes ikke som inntekt (skatteloven § 5-60). Ikke med i `fin`.
+    pub rente_skattefri: i64,
     pub gevinst: i64,
     pub tap: i64,
     /// Utbytte vedtatt i året, både betalt og ubetalt.
@@ -182,7 +189,10 @@ pub struct Fjor {
     pub uten_fradrag: i64,
     pub utb_datter: i64,
     pub utb_andre: i64,
+    /// Andre finansinntekter i resultatet, med rentene på tilbakebetalt skatt.
     pub fin: i64,
+    /// Den delen av `fin` som er renter på tilbakebetalt skatt, og ikke er skattepliktig inntekt.
+    pub rente_skattefri: i64,
     pub rente_konsern: i64,
     pub rente_til_konsern: i64,
     /// Rentekostnader i resultatet, med rentene på skatt.
@@ -401,6 +411,16 @@ pub enum Hendelse {
     /// skatten er økt ved en endring. Rentekostnad i regnskapet, permanent forskjell i
     /// skattemeldingen (skatteloven § 6-40 femte ledd bokstav b og c).
     RenteAvSkatt { belop: i64 },
+    /// Skatt betalt til Skatteetaten utover skatten i balansen: forskuddsskatten settes lik
+    /// skatten ved siste skattefastsetting (skattebetalingsloven § 6-5), og kan være større enn
+    /// årets skatt. Selskapet har beløpet til gode til skatteoppgjøret. Ikke en kostnad.
+    SkattForMye { belop: i64 },
+    /// Skatt selskapet hadde til gode, betalt tilbake av Skatteetaten.
+    SkattTilbake { belop: i64 },
+    /// Renter Skatteetaten betaler på skatt som betales tilbake etter skatteoppgjøret
+    /// (skattebetalingsloven § 11-5). Finansinntekt i regnskapet, og ikke skattepliktig inntekt
+    /// (skatteloven § 5-60): permanent forskjell i skattemeldingen.
+    RenteSkattTilbake { belop: i64 },
     Kjop { belop: i64, kategori: Kategori },
     Salg { belop: i64, kost: i64, kategori: Kategori },
     /// Aksjer som er solgt uten at salgssummen er betalt. `belop` er hele salgssummen. Ingen
@@ -518,6 +538,9 @@ impl Hendelse {
             Self::Driftskostnad { .. } => "driftskostnad",
             Self::KostnadUtenFradrag { .. } => "kostnad_uten_fradrag",
             Self::RenteAvSkatt { .. } => "rente_av_skatt",
+            Self::SkattForMye { .. } => "skatt_for_mye",
+            Self::SkattTilbake { .. } => "skatt_tilbake",
+            Self::RenteSkattTilbake { .. } => "rente_skatt_tilbake",
             Self::Kjop { .. } => "kjop",
             Self::Salg { .. } => "salg",
             Self::SalgPaaKreditt { .. } => "salg_paa_kreditt",
@@ -574,6 +597,9 @@ impl Hendelse {
             | Self::Driftskostnad { belop }
             | Self::KostnadUtenFradrag { belop }
             | Self::RenteAvSkatt { belop }
+            | Self::SkattForMye { belop }
+            | Self::SkattTilbake { belop }
+            | Self::RenteSkattTilbake { belop }
             | Self::Kjop { belop, .. }
             | Self::Salg { belop, .. }
             | Self::SalgDelvisBetalt { belop, .. }
@@ -670,7 +696,7 @@ impl Tilstand {
             saldo.insert(konto, v);
         }
         Self {
-            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, ned_datter: a.ned_datter, ned_tilknyttet: a.ned_tilknyttet, ned_andre: a.ned_andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, salgssum: a.salgssum, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, skattefordel: a.skattefordel, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, banklaan: a.banklaan, terminer: 0, paalopt: a.paalopt, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
+            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, ned_datter: a.ned_datter, ned_tilknyttet: a.ned_tilknyttet, ned_andre: a.ned_andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, salgssum: a.salgssum, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, skattefordel: a.skattefordel, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, banklaan: a.banklaan, terminer: 0, paalopt: a.paalopt, lev: a.lev, skatt: a.skatt, skatt_til_gode: 0, avsatt: a.avsatt },
             res: Lopende::default(),
             fremfoert: a.fremfoert,
             fri_ek_sist: a.annen_ek,
@@ -683,13 +709,13 @@ impl Tilstand {
     }
 
     pub fn eiendeler(&self) -> i64 {
-        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.salgssum + self.bal.datter + self.bal.tilknyttet + self.bal.andre - self.bal.ned_datter - self.bal.ned_tilknyttet - self.bal.ned_andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned + self.bal.terminer + self.bal.skattefordel
+        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.salgssum + self.bal.datter + self.bal.tilknyttet + self.bal.andre - self.bal.ned_datter - self.bal.ned_tilknyttet - self.bal.ned_andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned + self.bal.terminer + self.bal.skattefordel + self.bal.skatt_til_gode
     }
 
     /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
     fn resultat_hittil(&self) -> i64 {
         let r = &self.res;
-        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.rente_konsern + r.gevinst + r.reversert - r.tap - r.nedskrevet - r.drift - r.uten_fradrag - r.rente - r.rente_av_skatt - r.rente_til_konsern
+        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.rente_skattefri + r.rente_konsern + r.gevinst + r.reversert - r.tap - r.nedskrevet - r.drift - r.uten_fradrag - r.rente - r.rente_av_skatt - r.rente_til_konsern
     }
 
     /// Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er betalt.
@@ -731,10 +757,21 @@ impl Tilstand {
         hele_kroner(self.rentekost()) - hele_kroner(self.res.rente_av_skatt)
     }
 
+    /// Andre finansinntekter i resultatet: de skattepliktige, og rentene på tilbakebetalt skatt.
+    fn finansinntekt(&self) -> i64 {
+        self.res.fin + self.res.rente_skattefri
+    }
+
+    /// Finansinntektene som er skattepliktige, i hele kroner slik skattemeldingen regner: linja
+    /// i resultatet, og så fradraget for rentene på tilbakebetalt skatt.
+    pub(crate) fn skl_finansinntekt(&self) -> i64 {
+        hele_kroner(self.finansinntekt()) - hele_kroner(self.res.rente_skattefri)
+    }
+
     /// Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor, og det gjør nedskrivning av
     /// markedsbaserte aksjer og reversering av den: verdiendringen er ikke realisert. `u` = ubetalte regninger per 31.12.
     pub(crate) fn skl_inntekt(&self, u: i64) -> i64 {
-        self.skl_utbytte() + hele_kroner(self.res.fin) + hele_kroner(self.res.rente_konsern) - self.fradrag_drift(u) - self.fradrag_rente() - hele_kroner(self.res.rente_til_konsern)
+        self.skl_utbytte() + self.skl_finansinntekt() + hele_kroner(self.res.rente_konsern) - self.fradrag_drift(u) - self.fradrag_rente() - hele_kroner(self.res.rente_til_konsern)
     }
 
     /// Fremført underskudd slik skattemeldingen har det: uten øre.
@@ -798,6 +835,9 @@ impl Tilstand {
             Driftskostnad { belop } => vec![vec![(7790, belop), (1920, -belop)]],
             KostnadUtenFradrag { belop } => vec![vec![(7791, belop), (1920, -belop)]],
             RenteAvSkatt { belop } => vec![vec![(8155, belop), (1920, -belop)]],
+            SkattForMye { belop } => vec![vec![(1579, belop), (1920, -belop)]],
+            SkattTilbake { belop } => vec![vec![(1920, belop), (1579, -belop)]],
+            RenteSkattTilbake { belop } => vec![vec![(1920, belop), (8055, -belop)]],
             Kjop { belop, kategori } => vec![vec![(kategori.konto(), belop), (1920, -belop)]],
             Salg { belop, kost, kategori } => {
                 vec![vec![(1920, belop), (kategori.konto(), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
@@ -966,6 +1006,26 @@ impl Tilstand {
             RenteAvSkatt { belop } => {
                 bal.bank -= belop;
                 res.rente_av_skatt += belop;
+            }
+            SkattForMye { belop } => {
+                // Bare når skatten i balansen er gjort opp: selskapet kan ikke både skylde
+                // skatt og ha skatt til gode.
+                if bal.skatt != 0 {
+                    return None;
+                }
+                bal.bank -= belop;
+                bal.skatt_til_gode += belop;
+            }
+            SkattTilbake { belop } => {
+                if belop > bal.skatt_til_gode {
+                    return None;
+                }
+                bal.bank += belop;
+                bal.skatt_til_gode -= belop;
+            }
+            RenteSkattTilbake { belop } => {
+                bal.bank += belop;
+                res.rente_skattefri += belop;
             }
             Kjop { belop, kategori } => {
                 bal.bank -= belop;
@@ -1259,6 +1319,10 @@ impl Tilstand {
                 if self.bal.terminer != 0 || (self.bal.banklaan == 0 && self.bal.paalopt != 0) {
                     return None;
                 }
+                // Skatt til gode skal være gjort opp i året: modellen fører den ikke over årsskiftet.
+                if self.bal.skatt_til_gode != 0 {
+                    return None;
+                }
                 // Over terskelen kan rentefradraget avskjæres (skatteloven § 6-41).
                 if self.res.rente + self.res.rente_til_konsern - self.res.fin - self.res.rente_konsern > RENTETERSKEL {
                     return None;
@@ -1283,7 +1347,8 @@ impl Tilstand {
                     uten_fradrag: self.res.uten_fradrag,
                     utb_datter: self.res.utb_fritatt + self.res.utb_datter_sjablon,
                     utb_andre: self.res.utb_andre,
-                    fin: self.res.fin,
+                    fin: self.finansinntekt(),
+                    rente_skattefri: self.res.rente_skattefri,
                     rente_konsern: self.res.rente_konsern,
                     rente_til_konsern: self.res.rente_til_konsern,
                     rente: self.rentekost(),
@@ -1370,6 +1435,8 @@ impl Tilstand {
             && -s[&8000] == r.utb_fritatt + r.utb_datter_sjablon
             && -s[&8071] == r.utb_andre
             && -s[&8050] == r.fin
+            && -s[&8055] == r.rente_skattefri
+            && s[&1579] == b.skatt_til_gode
             && -s[&8030] == r.rente_konsern
             && s[&8130] == r.rente_til_konsern
             && s[&8150] == r.rente
@@ -1382,12 +1449,12 @@ impl Tilstand {
             && s[&8320] == r.utsatt
             && s[&8920] == 0
             && s[&8960] == 0;
-        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] + self.ub[&8320] == f.skattekostnad && self.ub[&8320] == f.utsatt && self.ub[&8920] == f.avsetning && self.ub[&7790] + self.ub[&7791] == f.drift && self.ub[&7791] == f.uten_fradrag && self.ub[&8150] + self.ub[&8155] == f.rente && self.ub[&8155] == f.rente_av_skatt);
+        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] + self.ub[&8320] == f.skattekostnad && self.ub[&8320] == f.utsatt && self.ub[&8920] == f.avsetning && self.ub[&7790] + self.ub[&7791] == f.drift && self.ub[&7791] == f.uten_fradrag && self.ub[&8150] + self.ub[&8155] == f.rente && self.ub[&8155] == f.rente_av_skatt && -(self.ub[&8050] + self.ub[&8055]) == f.fin && -self.ub[&8055] == f.rente_skattefri && self.ub[&1579] == 0);
         [
             ("Proevebalanse", sum(s, 0) == 0),
             ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
             ("HovedbokStemmer", hovedbok),
-            ("IngenNegativePoster", b.skattefordel >= 0 && b.laan >= 0 && b.andre_laan >= 0 && b.banklaan >= 0 && b.terminer >= 0 && b.paalopt >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && b.salgssum >= 0 && b.utlaan_datter >= 0 && b.utlaan_tilknyttet >= 0 && b.utlaan_andre >= 0 && self.fremfoert >= 0),
+            ("IngenNegativePoster", b.skattefordel >= 0 && b.skatt_til_gode >= 0 && b.laan >= 0 && b.andre_laan >= 0 && b.banklaan >= 0 && b.terminer >= 0 && b.paalopt >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && b.salgssum >= 0 && b.utlaan_datter >= 0 && b.utlaan_tilknyttet >= 0 && b.utlaan_andre >= 0 && self.fremfoert >= 0),
             ("MarkedTilLavesteVerdi", b.marked_ned >= 0 && b.marked_ned <= b.marked),
             ("EierposterHoeystTilKostpris", b.ned_datter >= 0 && b.ned_datter <= b.datter && b.ned_tilknyttet >= 0 && b.ned_tilknyttet <= b.tilknyttet && b.ned_andre >= 0 && b.ned_andre <= b.andre),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
@@ -1397,6 +1464,7 @@ impl Tilstand {
             ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),
             ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.skatt_ib && self.skatt_ib < 100 * KRONE)),
             ("AvsluttetAarErDisponert", disponert),
+            ("SkattTilGodeBareUtenGjeld", b.skatt == 0 || b.skatt_til_gode == 0),
             ("SkattefordelDekketAvUnderskudd", self.aar_nr == 0 || self.ub[&1070] * 100 <= 22 * self.fremfoert),
             ("BanklaanFordeltVedAarsslutt", self.aar_nr == 0 || (self.ub[&1580] == 0 && (self.ub[&2220] != 0 || self.ub[&2950] == 0))),
         ]
@@ -1442,6 +1510,7 @@ impl Tilstand {
             ("rentekostnad_til_foretak_i_samme_konsern", f.rente_til_konsern),
             ("rentekostnader", f.rente),
             ("renter_paa_skatt", f.rente_av_skatt),
+            ("renter_paa_tilbakebetalt_skatt", f.rente_skattefri),
             ("tap_ved_realisasjon_av_aksjer", f.tap),
             ("nedskrivning_av_finansielle_eiendeler", f.nedskrevet),
             ("reversering_av_nedskrivning", f.reversert),

@@ -152,8 +152,9 @@ fn foretak_xml(el: &mut El, f: &Foretak) {
 /// og det selskapet har ført til fradrag, er lik netto rentekostnader.
 ///
 /// Renter på skatt (`rente_av_skatt`) gir ikke fradrag (§ 6-40 femte ledd), og er ikke med i
-/// rentekostnadene her.
-fn rentebegrensning_xml(el: &mut El, r: &Aarsregnskap, rb: &Rentebegrensning, rente_av_skatt: f64) {
+/// rentekostnadene her. Renter på tilbakebetalt skatt (`rente_skattefri`) regnes ikke som
+/// inntekt (§ 5-60), og er ikke med i renteinntektene.
+fn rentebegrensning_xml(el: &mut El, r: &Aarsregnskap, rb: &Rentebegrensning, rente_av_skatt: f64, rente_skattefri: f64) {
     fn boolsk(el: &mut El, tag: &str, verdi: bool) {
         el.barn(tag).tekst("boolsk", if verdi { "true" } else { "false" });
     }
@@ -161,10 +162,10 @@ fn rentebegrensning_xml(el: &mut El, r: &Aarsregnskap, rb: &Rentebegrensning, re
         el.barn(tag).tekst("beloepSomHeltall", verdi.to_string());
     }
     // Samme tall som næringsspesifikasjonen har på rentekodene, uten rentene på skatt: de gir
-    // ikke fradrag, og er ikke med i netto rentekostnader.
+    // ikke fradrag eller er ikke inntekt, og er ikke med i netto rentekostnader.
     let res = &r.resultat;
     let kostnad = heltall(res.rentekostnad_til_foretak_i_samme_konsern) + heltall(res.rentekostnader) - heltall(rente_av_skatt);
-    let inntekt = heltall(res.renteinntekt_fra_foretak_i_samme_konsern) + heltall(res.andre_finansinntekter);
+    let inntekt = heltall(res.renteinntekt_fra_foretak_i_samme_konsern) + heltall(res.andre_finansinntekter) - heltall(rente_skattefri);
 
     boolsk(el, "harRentekostnadLavereEnnTerskelbeloepPerNorskDelAvKonsern", true);
     boolsk(el, "erKonsernIhtRegelverkForRentebegrensning", true);
@@ -260,7 +261,7 @@ fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: 
     if let Some(rb) = &konfig.rentebegrensning {
         // Delen heter «rentebegrensning» i skjemaet for 2025, og «rentebegrensningFastland» fra 2026.
         let del = if skjema == Skjema::Aar2025 { "rentebegrensning" } else { "rentebegrensningFastland" };
-        rentebegrensning_xml(rot.barn("begrensningAvRentefradragIKonsernOgMellomNaerstaaende").barn(del), r, rb, konfig.rentekostnad_paa_skatt);
+        rentebegrensning_xml(rot.barn("begrensningAvRentefradragIKonsernOgMellomNaerstaaende").barn(del), r, rb, konfig.rentekostnad_paa_skatt, konfig.renteinntekt_paa_skatt);
     }
     rot.skriv()
 }

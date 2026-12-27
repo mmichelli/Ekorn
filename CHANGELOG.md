@@ -455,6 +455,32 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Rentene på skatt er ikke med i netto rentekostnader i oversikten over rentene i konsernet,
   og gjennomgangen (`ekorn gjennomgang`) viser dem på en egen rad utenfor fradraget.
 
+### Forskuddsskatt som er større enn skatten
+
+- **Forskuddsskatt utover skatten i balansen kan føres.** Et selskap betaler forskuddsskatt
+  15. februar og 15. april, satt etter skatten ved forrige skattefastsetting. Fikk selskapet
+  skatt ett år og lite eller ingenting året etter, er forskuddsskatten større enn skatten i
+  balansen. Før var det utenfor det Ekorn førte, og året stoppet. Nå har spørsmålet om
+  betalingen et svar for forskuddsskatt: skatten gjør opp «betalbar skatt», og resten står som
+  skatt til gode. Det er ikke en kostnad.
+- **Pengene som kommer tilbake fra Skatteetaten, kan føres.** Spørsmålet om innbetalingen har et
+  svar for skatt selskapet hadde til gode, der du skriver rentene slik skatteoppgjøret viser
+  dem. Det som kommer tilbake uten rentene, skal være det selskapet har til gode. Er det noe
+  annet, har Skatteetaten fastsatt en annen skatt enn regnskapet har, og det er fortsatt
+  utenfor det Ekorn fører. Skatteoppgjøret er bilaget.
+- Rentene er inntekt i regnskapet, men ikke skattepliktig inntekt (skatteloven § 5-60). De står
+  i «andre finansinntekter», på en egen rad under «Skattemessig», og skattemeldingen trekker
+  dem fra igjen som «renteinntekt på tilbakebetalt skatt».
+- Står skatten fortsatt til gode 31.12, stopper året med en forklaring: skatt til gode over
+  årsskiftet fører ikke Ekorn. Det samme gjelder renter fordi skatten er satt ned ved en
+  endring.
+- Bokføringsmodellen har fått de tre hendelsene i alle tre utgavene, med kontoene 1579 og 8055
+  i hovedboken og SAF-T-fila, og modellsjekken har fått `MCSkattTilGode.cfg`.
+- `config.yaml` har fått `renteinntekt_paa_skatt` under `skattemelding`. Et tallgrunnlag der
+  den er negativ eller større enn andre finansinntekter, blir avvist før noe bygges.
+- Rentene er ikke med i netto rentekostnader i oversikten over rentene i konsernet, og
+  gjennomgangen (`ekorn gjennomgang`) viser dem på en egen rad utenfor renteinntektene.
+
 ### Kortsiktig lån fra selskap
 
 - **Et lån fra et annet selskap kan stå som kortsiktig gjeld.** Skal hele lånet betales tilbake

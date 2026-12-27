@@ -440,6 +440,9 @@ pub struct SkattemeldingKonfig {
     /// Den delen av rentekostnadene som er renter på skatt, og ikke gir fradrag i skattepliktig
     /// inntekt (skatteloven § 6-40 femte ledd): rentetillegg på restskatt og renter ved endring.
     pub rentekostnad_paa_skatt: f64,
+    /// Den delen av andre finansinntekter som er renter på skatt Skatteetaten har betalt
+    /// tilbake etter skatteoppgjøret, og ikke er skattepliktig inntekt (skatteloven § 5-60).
+    pub renteinntekt_paa_skatt: f64,
     pub boersnotert: bool,
     /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209). 0 når selskapet ikke
     /// eier aksjer, `None` når den ikke er oppgitt.
@@ -509,7 +512,7 @@ pub struct Rentebegrensning {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, rentekostnad_paa_skatt: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, gjeld_til_foretak_i_samme_konsern: None, eiere_er_personer: true, morselskap_forrige_aar: None, morselskap: None, rentebegrensning: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, rentekostnad_paa_skatt: 0.0, renteinntekt_paa_skatt: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, gjeld_til_foretak_i_samme_konsern: None, eiere_er_personer: true, morselskap_forrige_aar: None, morselskap: None, rentebegrensning: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -1061,6 +1064,7 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         utbytte_med_sjablon_fra_datterselskap: valgfritt_tall(hent(sm, "utbytte_med_sjablon_fra_datterselskap"), "skattemelding.utbytte_med_sjablon_fra_datterselskap")?,
         kostnader_uten_fradrag: valgfritt_tall(hent(sm, "kostnader_uten_fradrag"), "skattemelding.kostnader_uten_fradrag")?.unwrap_or(0.0),
         rentekostnad_paa_skatt: valgfritt_tall(hent(sm, "rentekostnad_paa_skatt"), "skattemelding.rentekostnad_paa_skatt")?.unwrap_or(0.0),
+        renteinntekt_paa_skatt: valgfritt_tall(hent(sm, "renteinntekt_paa_skatt"), "skattemelding.renteinntekt_paa_skatt")?.unwrap_or(0.0),
         boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
         formuesverdi_aksjer: match hent(sm, "formuesverdi_aksjer") {
             y if y.as_str() == Some(VENTER_PAA_TALL) => return Err(KonfigFeil { melding: tr!("Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>"), felt: "skattemelding.formuesverdi_aksjer".into() }),
@@ -1121,6 +1125,10 @@ pub fn les_skattemelding(rot: &Yaml) -> Result<(Aarsregnskap, SkattemeldingKonfi
     // Uten renter på skatt er det ingenting å holde opp mot rentekostnadene.
     if konfig.rentekostnad_paa_skatt != 0.0 {
         del_av(konfig.rentekostnad_paa_skatt, r.resultat.rentekostnader, "skattemelding.rentekostnad_paa_skatt", "finansposter.rentekostnader")?;
+    }
+    // Det samme gjelder renter på tilbakebetalt skatt og andre finansinntekter.
+    if konfig.renteinntekt_paa_skatt != 0.0 {
+        del_av(konfig.renteinntekt_paa_skatt, r.resultat.andre_finansinntekter, "skattemelding.renteinntekt_paa_skatt", "finansposter.andre_finansinntekter")?;
     }
     if let Some(med_sjablon) = konfig.utbytte_med_sjablon_fra_datterselskap {
         del_av(med_sjablon, r.resultat.utbytte_fra_datterselskap, "skattemelding.utbytte_med_sjablon_fra_datterselskap", "finansinntekter.utbytte_fra_datterselskap")?;

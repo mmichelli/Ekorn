@@ -78,6 +78,7 @@ Beregnet ==
      <<"renteinntekt_fra_foretak_i_samme_konsern", fjor.renteKonsern>>,
      <<"rentekostnader", fjor.rente>>,
      <<"renter_paa_skatt", fjor.renteAvSkatt>>,
+     <<"renter_paa_tilbakebetalt_skatt", fjor.renteSkattefri>>,
      <<"rentekostnad_til_foretak_i_samme_konsern", fjor.renteTilKonsern>>,
      <<"tap_ved_realisasjon_av_aksjer", fjor.tap>>,
      <<"nedskrivning_av_finansielle_eiendeler", fjor.nedskrevet>>,
