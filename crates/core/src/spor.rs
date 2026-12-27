@@ -10,7 +10,7 @@ use crate::modell::{Aapning, Bilag, Hendelse, Kategori, Tilstand};
 use crate::regnskap::{balansetall, er_kortsiktig, finn_seksjon, kr, les_tabeller, norm, tall, til_ore, Rader, BALANSELINJER, LAAN_KORTSIKTIG_RAD, SELSKAPSLAAN_KORTSIKTIG_RAD};
 use crate::tr;
 
-pub(crate) const RESULTATLINJER: [(&str, &str); 12] = [
+pub(crate) const RESULTATLINJER: [(&str, &str); 13] = [
     ("andre_driftskostnader", "andre driftskostnader"),
     ("utbytte_fra_datterselskap", "utbytte fra datterselskap"),
     ("utbytte_fra_andre_aksjer", "utbytte fra andre aksjer"),
@@ -18,6 +18,7 @@ pub(crate) const RESULTATLINJER: [(&str, &str); 12] = [
     ("andre_finansinntekter", "andre finansinntekter"),
     ("renteinntekt_fra_foretak_i_samme_konsern", "renteinntekt fra foretak i samme konsern"),
     ("reversering_av_nedskrivning", "reversering av nedskrivning"),
+    (KONSERNRENTE, "rentekostnad til foretak i samme konsern"),
     ("rentekostnader", "rentekostnader"),
     ("tap_ved_realisasjon_av_aksjer", "tap ved realisasjon"),
     ("nedskrivning_av_finansielle_eiendeler", "nedskrivning av finansielle eiendeler"),
@@ -143,6 +144,35 @@ impl Eierpost {
     }
 }
 
+/// Forholdet til et selskap som har lånt selskapet penger, ved utgangen av året.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Laangiverslag {
+    /// Et datterselskap: i samme konsern (rskl. § 1-3).
+    Datter,
+    /// I samme konsern fordi eieren har oppgitt det (`samme_konsern: true`): et søsterselskap
+    /// eller morselskapet.
+    Konsern,
+    /// Et tilknyttet selskap (rskl. § 1-4). Ikke i samme konsern.
+    Tilknyttet,
+    Andre,
+}
+
+impl Laangiverslag {
+    pub fn i_konsern(self) -> bool {
+        matches!(self, Self::Datter | Self::Konsern)
+    }
+}
+
+/// En långiver i `selskap.yaml`, med forholdet til selskapet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Laangiver {
+    pub navn: String,
+    pub slag: Laangiverslag,
+    /// Långiveren var et datterselskap til aksjene ble solgt i året. Ved utgangen av året er
+    /// den ikke i konsernet, men rentene fram til salget var renter til et konsernselskap.
+    pub solgt_i_aaret: bool,
+}
+
 /// Det modellen trenger fra `selskap.yaml`. Fødselsnummer leses aldri inn her.
 #[derive(Debug, Clone, Default)]
 pub struct Selskap {
@@ -163,6 +193,9 @@ pub struct Selskap {
     pub eierposter: Vec<Eierpost>,
     /// Selskapene som har lånt selskapet penger: (navn, org.nr.).
     pub laangivere: Vec<(String, String)>,
+    /// `samme_konsern` for hver av `laangivere`, når eieren har oppgitt det. Et søsterselskap
+    /// eller morselskapet står ikke blant eierpostene, så Ekorn kan ikke se det selv.
+    pub laangivere_samme_konsern: Vec<Option<bool>>,
     /// Selskapene selskapet har lånt penger til: (navn, org.nr.).
     pub laantakere: Vec<(String, String)>,
     /// Årene noen andre sender inn, og som eieren bare fører for å sammenligne. De kan ikke
@@ -325,6 +358,67 @@ fn sammenligningsaar(y: &Yaml) -> Result<Vec<i32>, String> {
 }
 
 impl Selskap {
+    /// Långiverne og forholdet til hver av dem ved utgangen av `aar`. Forholdet følger
+    /// eierposten med samme navn, slik det gjør for låntakerne: over 50 % er et datterselskap,
+    /// og 20 % eller mer et tilknyttet selskap. `samme_konsern` på långiveren går foran.
+    pub fn laangiverforhold(&self, aar: i32) -> Result<Vec<Laangiver>, String> {
+        let mut ut = Vec::new();
+        for (i, (navn, _)) in self.laangivere.iter().enumerate() {
+            let poster: Vec<&Eierpost> = self.eierposter.iter().filter(|p| norm(&p.selskap) == norm(navn)).collect();
+            let eid = poster.iter().find(|p| p.solgt_aar.is_none_or(|s| s > aar) && p.kjopt_aar.is_none_or(|k| k <= aar));
+            let eierforhold = match eid {
+                Some(p) => p.kategori()?,
+                None => Kategori::Andre,
+            };
+            let slag = match (self.laangivere_samme_konsern.get(i).copied().flatten(), eierforhold) {
+                (Some(false), Kategori::Datter) => Laangiverslag::Andre,
+                (_, Kategori::Datter) => Laangiverslag::Datter,
+                (Some(true), _) => Laangiverslag::Konsern,
+                (_, Kategori::Tilknyttet) => Laangiverslag::Tilknyttet,
+                (_, Kategori::Andre) => Laangiverslag::Andre,
+            };
+            let mut solgt_i_aaret = false;
+            for p in poster.iter().filter(|p| p.solgt_aar == Some(aar)) {
+                solgt_i_aaret |= !slag.i_konsern() && p.er_datter()?;
+            }
+            ut.push(Laangiver { navn: navn.clone(), slag, solgt_i_aaret });
+        }
+        Ok(ut)
+    }
+
+    /// Selskapene Ekorn kan se at selskapet er i konsern med i `aar`: datterselskap det eide i
+    /// året, långivere eieren har merket `samme_konsern`, og en eier som er et selskap med
+    /// over halvparten av aksjene. Lista er ikke uttømmende: et morselskaps andre
+    /// datterselskaper står ikke i `selskap.yaml`.
+    pub fn konsernselskaper(&self, aar: i32) -> Result<Vec<String>, String> {
+        let mut navn: Vec<&str> = Vec::new();
+        for p in &self.eierposter {
+            if p.kjopt_aar.is_none_or(|k| k <= aar) && p.solgt_aar.is_none_or(|s| s >= aar) && p.er_datter()? {
+                navn.push(&p.selskap);
+            }
+        }
+        let laangivere = self.laangiverforhold(aar)?;
+        navn.extend(laangivere.iter().filter(|l| l.slag.i_konsern()).map(|l| l.navn.as_str()));
+        let aksjer = self.aksjer_ved(&format!("{aar}-12-31"));
+        let i_alt: i64 = aksjer.iter().sum();
+        navn.extend(self.eiere.iter().zip(&aksjer).filter(|((_, org), n)| org.chars().filter(char::is_ascii_digit).count() == 9 && 2 * **n > i_alt).map(|((eier, _), _)| eier.as_str()));
+        let mut ut: Vec<String> = Vec::new();
+        for n in navn {
+            if !ut.iter().any(|u| norm(u) == norm(n)) {
+                ut.push(n.to_string());
+            }
+        }
+        Ok(ut)
+    }
+
+    /// Lånet fra selskap er gjeld til foretak i samme konsern: alle långiverne er i konsernet.
+    /// Lånene fra flere selskaper føres samlet, så er bare noen av dem i konsernet, kan gjelden
+    /// ikke skilles, og alt føres som gjeld til andre.
+    pub fn laan_fra_konsern(&self, aar: i32) -> Result<bool, String> {
+        let forhold = self.laangiverforhold(aar)?;
+        Ok(!forhold.is_empty() && forhold.iter().all(|l| l.slag.i_konsern()))
+    }
+
     /// Sier fra om felt i `aapningsbalanse` som ikke er regnet med, når balansen ikke går opp.
     pub fn ukjente_felt(&self) -> Option<String> {
         let ukjente = &self.ukjente_aapningsfelt;
@@ -593,6 +687,7 @@ impl Selskap {
             ukjente_aapningsfelt: a.as_hash().map(|h| h.keys().map(tekst).filter(|k| !AAPNINGSFELT.contains(&k.as_str())).collect()).unwrap_or_default(),
             eierposter,
             laangivere: rot["laangivere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
+            laangivere_samme_konsern: rot["laangivere"].as_vec().map(|v| v.iter().filter(|l| !tekst(&l["selskap"]).trim().is_empty()).map(|l| l["samme_konsern"].as_bool()).collect()).unwrap_or_default(),
             laantakere: rot["laantakere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
             bare_sammenligning: sammenligningsaar(&rot["bare_sammenligning"])?,
             boers,
@@ -627,6 +722,9 @@ pub struct Regnskap {
     pub ubetalte: Rader,
     /// «Lån fra selskap»: renter lagt til lånet står her, ikke i banken.
     pub selskapslaan: Rader,
+    /// Seksjonen heter «Lån fra selskap i samme konsern»: långiveren er i konsernet, så rentene
+    /// er rentekostnad til foretak i samme konsern, og gjelden er gjeld til konsernselskap.
+    pub selskapslaan_konsern: bool,
     /// «Lån i banken»: rentene og gebyrene banken har belastet, og de påløpte rentene, står
     /// her, ikke i banken.
     pub banklaan: Rader,
@@ -845,7 +943,7 @@ pub fn les_regnskap(tekst: &str) -> Result<Regnskap, String> {
     if resultat.is_empty() || balanse.is_empty() {
         return Err(tr!("regnskap.md mangler tabellene for resultatregnskap eller balanse."));
     }
-    Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), selskapslaan: finn_seksjon(&tab, "lån fra selskap"), banklaan: finn_seksjon(&tab, "lån i banken"), skattefordel: finn_seksjon(&tab, "utsatt skattefordel"), fordringer: finn_seksjon(&tab, "fordringer"), utlaan: finn_seksjon(&tab, "lån til selskap"), nedskrivninger: finn_seksjon(&tab, "nedskrivning av aksjer"), logg: finn_seksjon(&tab, "transaksjonslogg"), boers: finn_seksjon(&tab, "børsnoterte aksjer"), beholdning: finn_seksjon(&tab, "beholdning 31.12"), partier: finn_seksjon(&tab, "partier 31.12") })
+    Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), selskapslaan: finn_seksjon(&tab, "lån fra selskap"), selskapslaan_konsern: tab.iter().any(|(n, _)| n.starts_with(&norm(KONSERNLAAN_SEKSJON))), banklaan: finn_seksjon(&tab, "lån i banken"), skattefordel: finn_seksjon(&tab, "utsatt skattefordel"), fordringer: finn_seksjon(&tab, "fordringer"), utlaan: finn_seksjon(&tab, "lån til selskap"), nedskrivninger: finn_seksjon(&tab, "nedskrivning av aksjer"), logg: finn_seksjon(&tab, "transaksjonslogg"), boers: finn_seksjon(&tab, "børsnoterte aksjer"), beholdning: finn_seksjon(&tab, "beholdning 31.12"), partier: finn_seksjon(&tab, "partier 31.12") })
 }
 
 /// Åpningsbalansen 01.01: fjorårskolonnen i regnskap.md hvis den har tall, ellers selskap.yaml.
@@ -996,7 +1094,7 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
         return Ok(if inn { UtlaanNedbetalt { belop: b, kategori } } else { LaanGitt { belop: b, kategori } });
     }
     if k.contains("renter på lån fra selskap") {
-        return krev(false, RenterSelskapslaan { belop: b });
+        return krev(false, RenterSelskapslaan { belop: b, konsern: k.contains("samme konsern") });
     }
     // Lånet i banken: penger inn er et nytt lån, og penger ut er en betaling på lånet, med
     // avdrag, renter og gebyrer i samme beløp. Fordelingen står under «Lån i banken».
@@ -1156,7 +1254,7 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
     }
     // Renter långiveren har lagt til lånet, er ikke en banklinje. De står under «Lån fra selskap».
     if let Some(belop) = renter_lagt_til(r).filter(|b| *b != 0) {
-        spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Renter for {aar} lagt til lånet fra selskap"), bilag: format!("Renteoppgaven fra långiveren for {aar}"), hendelse: Hendelse::RenterLagtTilLaan { belop } });
+        spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Renter for {aar} lagt til lånet fra selskap"), bilag: format!("Renteoppgaven fra långiveren for {aar}"), hendelse: Hendelse::RenterLagtTilLaan { belop, konsern: r.selskapslaan_konsern } });
     }
     // Rentene og gebyrene banken har belastet lånet, og de påløpte rentene 31.12, er ikke
     // banklinjer. De står under «Lån i banken», og årsoppgaven fra banken er bilaget.
@@ -1308,6 +1406,12 @@ pub(crate) const RENTER_BANKLAAN_RAD: &str = "renter og gebyrer belastet lånet"
 /// Raden under «Lån i banken» for rentene som er påløpt og ikke forfalt 31.12.
 pub(crate) const PAALOEPT_RAD: &str = "påløpte renter 31.12";
 
+/// Feltet for renter på lån fra et selskap i samme konsern, i resultatet og i `config.yaml`.
+pub(crate) const KONSERNRENTE: &str = "rentekostnad_til_foretak_i_samme_konsern";
+
+/// Overskriften på seksjonen om lånet fra selskap når långiveren er i samme konsern. Den
+/// begynner som den vanlige, «Lån fra selskap», så radene leses likt.
+pub(crate) const KONSERNLAAN_SEKSJON: &str = "Lån fra selskap i samme konsern";
 /// Raden under «Lån fra selskap» for renter lagt til lånet i året.
 pub(crate) const RENTER_LAGT_TIL_RAD: &str = "renter lagt til lånet";
 /// Radene under «Lån fra selskap» for det som er gjort opp mot utbytte og mot salgssum
@@ -1475,6 +1579,9 @@ pub struct Sjekk {
     pub laan_kortsiktig: bool,
     /// Lånet fra et annet selskap er kortsiktig («Lån fra selskap (kortsiktig)» i balansen).
     pub selskapslaan_kortsiktig: bool,
+    /// Lånet fra et annet selskap er gjeld til foretak i samme konsern («Lån fra selskap i
+    /// samme konsern»).
+    pub selskapslaan_konsern: bool,
     /// Alle avvikene kommer av at skatten er regnet i øre, som før Ekorn 1.7.0.
     skatt_i_oere: bool,
 }
@@ -1607,5 +1714,5 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
         avvik.push(tr!("Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det Ekorn kan føre.", saldo = kr(siste.bal.bank)));
     }
     let (laan_kortsiktig, selskapslaan_kortsiktig) = (er_kortsiktig(&r.balanse, 1, LAAN_KORTSIKTIG_RAD), er_kortsiktig(&r.balanse, 1, SELSKAPSLAAN_KORTSIKTIG_RAD));
-    Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader, laan_kortsiktig, selskapslaan_kortsiktig, skatt_i_oere })
+    Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader, laan_kortsiktig, selskapslaan_kortsiktig, selskapslaan_konsern: r.selskapslaan_konsern, skatt_i_oere })
 }

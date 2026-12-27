@@ -442,6 +442,50 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   som årets. Spørsmålene om lånene sier det, og ber eieren avklare med regnskapsføreren når
   lånet sto på en annen linje i fjorårets årsregnskap.
 
+### Lån fra selskap i samme konsern
+
+- **Ny regel i bokføringsmodellen: renter på lån fra et selskap i samme konsern står på egen
+  linje.** Et holdingselskap låner ofte penger av sitt eget datterselskap. Rentene sto som andre
+  rentekostnader, og gjelden som gjeld til andre. Regnskapsloven § 6-1 har en egen linje for
+  rentekostnad til foretak i samme konsern, Skatteetaten har egne koder for gjelden og rentene,
+  og notene skal si hvor mye av gjelden som gjelder slike selskaper (§ 7-36 femte ledd). Nå
+  fører Ekorn rentene på konto 8130, «Rentekostnad til foretak i samme konsern», når långiveren
+  er et datterselskap: en eierpost med samme navn og over 50 % eierandel. Er långiveren i samme
+  konsern uten at selskapet eier den, for eksempel et søsterselskap eller et morselskap, skriver
+  du `samme_konsern: true` på långiveren i `selskap.yaml`. Fradraget i skatten er det samme, og
+  grensen på 5 millioner kroner i netto rentekostnader teller begge linjene. Regelen står i
+  tabellen, i `tla/Ekorn.tla` (`RenterSelskapslaan` og `RenterLagtTilLaan` har fått feltet
+  `konsern`, resultatet feltet `renteTilKonsern`, og `SelskapslaanBareRenterIResultat` gjelder
+  begge linjene) og i `modell.rs`, og er modellsjekket i `tla/MCSelskapslaan.cfg` og
+  `tla/MCMotregning.cfg`.
+- `regnskap.md` har raden «Rentekostnad til foretak i samme konsern» når den har et beløp i år
+  eller i fjor, seksjonen heter «Lån fra selskap i samme konsern», og noten om lånet sier at
+  hele beløpet er gjeld til foretak i samme konsern. `ekorn sjekk` og `scripts/tla_sjekk.py`
+  leser forholdet derfra. Årsregnskapet har rentene i feltet for rentekostnad til foretak i
+  samme konsern, næringsspesifikasjonen og SAF-T-fila har kode 8130 for rentene og 2260 for
+  gjelden, eller 2920 når lånet er kortsiktig. `config.yaml` har fått
+  `rentekostnad_til_foretak_i_samme_konsern` og `gjeld_til_foretak_i_samme_konsern`.
+- Er långiveren et tilknyttet selskap, sier noten at gjelden er gjeld til tilknyttet selskap.
+  Rentene står som andre rentekostnader, for loven har ingen egen linje for dem.
+- Ekorn fører lånene fra flere selskaper samlet. Er bare noen av långiverne i konsernet, føres
+  alt som gjeld og renter til andre, og regnskapet får en merknad om at fordelingen må avklares
+  med regnskapsføreren. Det samme gjelder det året aksjene i et datterselskap som er långiver,
+  selges: forholdet 31.12 avgjør.
+- **Et selskap i konsern med netto rentekostnader får en merknad om grensen for
+  rentefradraget.** For selskap i konsern gjelder grensen konsernet samlet: 25 millioner kroner
+  i netto rentekostnader for den norske delen (skatteloven § 6-41 fjerde ledd). Ekorn ser bare
+  dette selskapets renter, og stopper som før først når selskapet alene er over 5 millioner
+  kroner. Har selskapet et datterselskap, en långiver med `samme_konsern: true`, eller en eier
+  som er et selskap med over halvparten av aksjene, sier regnskapet nå fra om at de andre
+  selskapenes lån kan ha betydning for fradraget.
+- Skjemaet for selskapet beholder `samme_konsern` på långiveren når det lagres på nytt med
+  samme långiver.
+- Gjennomgangen sier fra når `regnskap.md` og `selskap.yaml` er uenige om långiveren er i
+  konsernet. Et år som er ført før denne versjonen, stopper ikke i kontrollen av den grunn.
+- Det første året i Ekorn kan fjorårets rentekostnad til foretak i samme konsern oppgis sammen
+  med de andre tallene fra fjorårets resultat, når selskapet skyldte et konsernselskap penger
+  01.01.
+
 ### Motregning mot lån fra selskap
 
 - **Ny regel i bokføringsmodellen: utbytte eller salgssum selskapet har til gode hos

@@ -120,7 +120,7 @@ Teksten under er et utkast til noter til årsregnskapet. Les den gjennom: den by
 Selskapet har ikke hatt ansatte i 2025, og har ikke betalt lønn eller annen godtgjørelse til daglig leder eller styret.
 
 **Note 3 Lån og sikkerhetsstillelse**
-Selskapet skylder Fjordheim Teknologi AS 825 000 kr per 31.12.2025. Lånet skal ikke betales tilbake innen ett år, og står som langsiktig gjeld. Renter for 2025 på 25 000 kr er lagt til lånet. 200 000 kr av lånet er gjort opp ved motregning mot utbytte selskapet hadde til gode hos långiveren. Selskapet har ikke gitt lån til eller stilt sikkerhet for daglig leder, styremedlemmer eller aksjonærer.
+Selskapet skylder Fjordheim Teknologi AS 825 000 kr per 31.12.2025. Lånet skal ikke betales tilbake innen ett år, og står som langsiktig gjeld. Fjordheim Teknologi AS er et tilknyttet selskap, så hele beløpet er gjeld til tilknyttet selskap. Renter for 2025 på 25 000 kr er lagt til lånet. 200 000 kr av lånet er gjort opp ved motregning mot utbytte selskapet hadde til gode hos långiveren. Selskapet har ikke gitt lån til eller stilt sikkerhet for daglig leder, styremedlemmer eller aksjonærer.
 
 **Note 4 Aksjer i andre selskap**
 Selskapet eier per 31.12.2025:

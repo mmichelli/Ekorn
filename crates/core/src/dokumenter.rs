@@ -309,6 +309,7 @@ pub fn moetedato_i(protokoll: &str) -> Option<String> {
 /// Linjene for lån til datterselskap og tilknyttet selskap er bare med når de har et beløp.
 const UTLAANSLINJER: [&str; 3] = ["laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "renteinntekt_fra_foretak_i_samme_konsern"];
 
+
 /// Linjene for utsatt skattefordel og endringen i den er bare med når de har et beløp.
 const SKATTEFORDELSLINJER: [&str; 2] = ["utsatt_skattefordel", "endring_utsatt_skatt"];
 
@@ -333,6 +334,8 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         ("  utbytte_fra_andre_aksjer: ", Some("utbytte_fra_andre_aksjer")),
         ("  renteinntekt_fra_foretak_i_samme_konsern: ", Some("renteinntekt_fra_foretak_i_samme_konsern")),
         ("  andre_finansinntekter: ", Some("andre_finansinntekter")),
+        // Renter til et selskap i samme konsern: linjen er bare med når den har et beløp.
+        ("  rentekostnad_til_foretak_i_samme_konsern: ", Some(crate::spor::KONSERNRENTE)),
         ("  rentekostnader: ", Some("rentekostnader")),
         ("  andre_finanskostnader: 0", None),
         ("  gevinst_ved_realisasjon_av_aksjer: ", Some("gevinst_ved_realisasjon_av_aksjer")),
@@ -343,7 +346,7 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         // Den delen av skattekostnaden som er endring i utsatt skattefordel.
         ("endring_utsatt_skattefordel: ", Some("endring_utsatt_skatt")),
     ];
-    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x)) && f(x) == 0);
+    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x) || x == crate::spor::KONSERNRENTE) && f(x) == 0);
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
@@ -598,6 +601,11 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     }
     if g.sjekk.aapning.laan > 0 || g.sjekk.spor.iter().any(|p| matches!(p.hendelse, Hendelse::InnskuddEier { .. })) {
         ut += &format!("  laan_fra_aksjonaer: {}\n", k(g.tall("laan_fra_aksjonaer")));
+    }
+    // Lånet fra et selskap i samme konsern, enten det er lang- eller kortsiktig: gjeld til
+    // konsernselskap har egne koder i næringsspesifikasjonen.
+    if g.sjekk.selskapslaan_konsern && g.tall("andre_langsiktige_laan") != 0 {
+        ut += &format!("  gjeld_til_foretak_i_samme_konsern: {}\n", k(g.tall("andre_langsiktige_laan")));
     }
 
     // Aksjonærene. Hvert utbytte vedtatt i året fordeles etter antall aksjer (aksjeloven § 4-1).

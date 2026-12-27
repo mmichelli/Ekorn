@@ -20,8 +20,8 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
 | Penger inn fra et annet selskap, bekreftet som lån | Andre langsiktige lån (gjeld) |
 | Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld), ikke egenkapital |
-| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
-| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost |
+| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader. Er långiveren i samme konsern som selskapet (et datterselskap, eller `samme_konsern: true` i `selskap.yaml`), er det rentekostnad til foretak i samme konsern (rskl. § 6-1) |
+| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, eller rentekostnad til foretak i samme konsern når långiveren er i konsernet, med andre langsiktige lån som motpost |
 | Penger ut til et annet selskap, bekreftet som lån | Fordring: lån til foretak i samme konsern, lån til tilknyttet selskap eller andre langsiktige fordringer, etter forholdet til låntakeren |
 | Penger inn fra låntakeren, bekreftet som nedbetaling, opp til utestående lån | Reduserer fordringen, ikke en inntekt |
 | Renter på lån selskapet har gitt, betalt inn på kontoen | Finansinntekt: renteinntekt fra foretak i samme konsern fra et datterselskap, ellers andre finansinntekter |
@@ -207,6 +207,12 @@ Har selskapet lånt penger av et annet selskap, for eksempel til å kjøpe aksje
 Ofte betales ikke rentene, men legges til lånet. Da står de ikke i bankeksporten. Ved årets slutt spør Ekorn hvor mye renter som er lagt til, og hva saldoen er 31.12 ifølge oppgaven fra långiveren. Rentene føres som rentekostnader med lånet som motpost, og saldoen skal stemme med det Ekorn kommer fram til. Oppgaven og låneavtalen er påkrevde bilag.
 
 Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn.
+
+Ofte er långiveren et selskap holdingselskapet selv eier. Er långiveren et datterselskap, altså en eierpost med samme navn og over 50 % eierandel, er den i samme konsern som selskapet. Da står rentene på egen linje i resultatet, «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1), gjelden får koden for gjeld til selskap i samme konsern hos Skatteetaten, og noten om lånet sier at hele beløpet er gjeld til foretak i samme konsern (§ 7-36 femte ledd). Fradraget i skatten er det samme. Er långiveren i samme konsern uten at selskapet eier den, for eksempel et søsterselskap eller et morselskap, skriver du `samme_konsern: true` på långiveren i `selskap.yaml`. Er långiveren et tilknyttet selskap, føres rentene som andre rentekostnader, og noten sier at gjelden er gjeld til tilknyttet selskap.
+
+For et selskap i konsern gjelder grensen for rentefradraget konsernet samlet: 25 millioner kroner i netto rentekostnader for den norske delen av konsernet (skatteloven § 6-41 fjerde ledd). Ekorn ser bare dette selskapets renter. Har selskapet netto rentekostnader og et datterselskap, en långiver i samme konsern eller en eier som er et selskap med over halvparten av aksjene, står det derfor en merknad i regnskapet om å avklare det med regnskapsføreren når selskapene i konsernet har store lån.
+
+Ekorn fører lånene fra flere selskaper samlet. Er bare noen av långiverne i konsernet, føres alt som gjeld og renter til andre, og Ekorn sier fra om at fordelingen må avklares med regnskapsføreren. Det samme gjelder det året aksjene i et datterselskap som er långiver, selges: forholdet 31.12 avgjør, så rentene for hele året står som andre rentekostnader, med en merknad.
 
 Ved årets slutt spør Ekorn når lånet skal betales tilbake. Et lån som løper lenger enn ett år, står som andre langsiktige lån, også når det betales ned med avdrag: loven sier at første års avdrag kan klassifiseres som kortsiktig (regnskapsloven § 5-13 tredje ledd), ikke at det skal det. Skal hele lånet betales tilbake innen ett år, eller kan långiveren kreve det tilbake når som helst, står det som «Lån fra selskap (kortsiktig)» under kortsiktig gjeld, og sendes inn som annen kortsiktig gjeld. Det siste gjelder ofte et løpende mellomværende med et selskap du selv eier. Rentene og motregningen føres på samme måte uansett.
 

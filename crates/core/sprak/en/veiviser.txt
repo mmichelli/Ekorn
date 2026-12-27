@@ -2711,3 +2711,24 @@ en: The text suggests a gift or a fine. That is an expense in the accounts, but 
 
 nb: en gave eller en bot, som normalt ikke gir fradrag
 en: a gift or a fine, which normally gives no deduction
+
+nb: Rentekostnad til foretak i samme konsern
+en: Interest expense to group companies
+
+nb: Renter på lån fra selskap i samme konsern
+en: Interest on loan from a company in the same group
+
+nb: Renter lagt til lånet fra selskap i samme konsern
+en: Interest added to the loan from a company in the same group
+
+nb: Føres som «rentekostnad til foretak i samme konsern», og gir fradrag i skatten.
+en: Entered as “interest expense to group companies”, and deductible for tax.
+
+nb: {laangiver} er i samme konsern som selskapet, men ikke alle långiverne er det. Ekorn fører lånene fra flere selskaper samlet, og kan ikke skille gjelden og rentene til {laangiver} fra resten. Alt er derfor ført som gjeld og rentekostnader til andre. Renter til et selskap i samme konsern skal stå på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1), og notene skal si hvor mye av gjelden som gjelder slike selskaper (§ 7-36 femte ledd). Avklar det med regnskapsføreren.
+en: {laangiver} is in the same group as the company, but not all the lenders are. Ekorn books loans from several companies as one, and cannot tell the debt and the interest owed to {laangiver} from the rest. Everything is therefore booked as debt and interest owed to others. Interest to a company in the same group belongs on the line “Rentekostnad til foretak i samme konsern” (the Accounting Act, section 6-1), and the notes must say how much of the debt is owed to such companies (section 7-36, fifth paragraph). Settle it with your accountant.
+
+nb: Aksjene i {laangiver} er solgt i {aar}, og selskapet har lånt penger av {laangiver}. Fram til salget var {laangiver} et datterselskap. Er det renter på lånet i {aar}, skulle rentene fram til salget stått på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1). Ekorn fører alle rentene i {aar} som andre rentekostnader. Avklar det med regnskapsføreren.
+en: The shares in {laangiver} were sold in {aar}, and the company has borrowed money from {laangiver}. Until the sale {laangiver} was a subsidiary. If the loan carried interest in {aar}, the interest up to the sale belonged on the line “Rentekostnad til foretak i samme konsern” (the Accounting Act, section 6-1). Ekorn books all the interest in {aar} as other interest expense. Settle it with your accountant.
+
+nb: Selskapet er i konsern med {konsern}, og har {renter} i netto rentekostnader i {aar}. For selskap i konsern gjelder grensen for rentefradraget konsernet samlet: er netto rentekostnader i den norske delen av konsernet over 25 millioner kroner til sammen, kan fradraget avskjæres (skatteloven § 6-41 fjerde ledd). Ekorn ser bare dette selskapets renter, og fører fullt fradrag. Har selskapene i konsernet store lån, avklar det med regnskapsføreren.
+en: The company is in a group with {konsern}, and has {renter} in net interest expense in {aar}. For a company in a group, the limit on the interest deduction counts the group as a whole: if net interest expense in the Norwegian part of the group is over 25 million kroner in total, the deduction may be cut (the Tax Act, section 6-41, fourth paragraph). Ekorn sees only this company's interest, and books the full deduction. If the companies in the group have large loans, settle it with your accountant.

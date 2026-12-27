@@ -1114,6 +1114,51 @@ def test_laan_fra_selskap_som_er_blitt_kortsiktig() -> None:
     assert feil, "en åpningsbalanse som ikke stemmer, skal fanges"
 
 
+SELSKAP_KONSERN = SELSKAP_KORTSIKTIG.replace(
+    'selskap: "Fjordheim Teknologi AS"\n    org_nummer: "987654321"\n    eierandel_prosent: 10',
+    'selskap: "Datter Drift AS"\n    org_nummer: "911111128"\n    eierandel_prosent: 100',
+).replace('selskap: "Långiver Eiendom AS"', 'selskap: "Datter Drift AS"')
+
+
+def _konsernlaan(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året med lån fra et datterselskap: rentene står på linjen for
+    rentekostnad til foretak i samme konsern."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.konsernlaan.2025.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_KONSERN, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_renter_til_selskap_i_samme_konsern() -> None:
+    assert "Datter Drift AS" in SELSKAP_KONSERN and "Fjordheim" not in SELSKAP_KONSERN
+    ut = _konsernlaan()
+    assert ut["avvik"] == [], ut["avvik"]
+    # 5 000 kr betalt fra kontoen og 25 000 kr lagt til lånet: alt på konto 8130.
+    assert ut["res"]["beregnet"]["rentekostnad_til_foretak_i_samme_konsern"] == 3000000, ut["res"]["beregnet"]
+    assert ut["res"]["beregnet"]["rentekostnader"] == 0, ut["res"]["beregnet"]
+    assert ut["res"]["ub"][8130] == 3000000 and ut["res"]["ub"][8150] == 0, ut["res"]["ub"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2025) == [], t.kontroller_saft(sti, 2025)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            xml = sti.read_text(encoding="utf-8")
+            gjeld = xml.split("<AccountID>2290</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>langsiktigGjeld</GroupingCategory>" in gjeld and "<GroupingCode>2260</GroupingCode>" in gjeld, gjeld
+            rente = xml.split("<AccountID>8130</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>finanskostnad</GroupingCategory>" in rente and "<GroupingCode>8130</GroupingCode>" in rente, rente
+    # Rentene flyttet til linjen for andre rentekostnader, mens loggen og overskriften
+    # sier konsern, fanges.
+    feil = _konsernlaan([("| Rentekostnad til foretak i samme konsern | 30 000 | 0 |", "| Rentekostnad til foretak i samme konsern | 0 | 0 |"),
+                         ("| Rentekostnader | 0 | 0 |", "| Rentekostnader | 30 000 | 0 |")])["avvik"]
+    assert any("rentekostnad" in a.lower() for a in feil), feil
+
+
 def _overkurs(selskap: str = SELSKAP_OVERKURS, endringer: list[tuple[str, str]] = ()) -> dict:
     """Kjører sporsjekken på året der overkurs er betalt tilbake, mot selskap.yaml."""
     tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.overkurs.2026.md").read_text(encoding="utf-8")
@@ -1361,7 +1406,8 @@ def main() -> int:
                test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse,
                test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent,
                test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap,
-               test_laan_fra_selskap_som_er_blitt_kortsiktig]
+               test_laan_fra_selskap_som_er_blitt_kortsiktig,
+               test_renter_til_selskap_i_samme_konsern]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

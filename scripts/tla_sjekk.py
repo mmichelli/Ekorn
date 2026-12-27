@@ -78,6 +78,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     8078: ("Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
     8079: ("Reversering av nedskrivning av finansielle eiendeler", "finansinntekt", "8079"),
     8115: ("Nedskrivning av finansielle eiendeler", "finanskostnad", "8115"),
+    8130: ("Rentekostnad til foretak i samme konsern", "finanskostnad", "8130"),
     8150: ("Rentekostnader", "finanskostnad", "8150"),
     8178: ("Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     8300: ("Skattekostnad", "skattekostnad", "8300"),
@@ -292,6 +293,7 @@ RESULTATLINJER = {
     "andre_finansinntekter": "andre finansinntekter",
     "renteinntekt_fra_foretak_i_samme_konsern": "renteinntekt fra foretak i samme konsern",
     "rentekostnader": "rentekostnader",
+    "rentekostnad_til_foretak_i_samme_konsern": "rentekostnad til foretak i samme konsern",
     "tap_ved_realisasjon_av_aksjer": "tap ved realisasjon",
     "reversering_av_nedskrivning": "reversering av nedskrivning",
     "nedskrivning_av_finansielle_eiendeler": "nedskrivning av finansielle eiendeler",
@@ -362,6 +364,8 @@ def les_regnskap(sti: Path) -> dict:
         "logg": finn_seksjon(tab, "transaksjonslogg"),
         "laan_kortsiktig": er_kortsiktig(balanse, "laan_fra_aksjonaer"),
         "selskapslaan_kortsiktig": er_kortsiktig(balanse, "andre_langsiktige_laan"),
+        # Overskriften sier om långiveren er i samme konsern som selskapet.
+        "selskapslaan_konsern": any(norm(n).startswith("lån fra selskap i samme konsern") for n in tab),
     }
 
 
@@ -714,7 +718,7 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
             return {"type": "utlaan_nedbetalt" if inn else "laan_gitt", "belop": b,
                     "kategori": kat}
     if "renter på lån fra selskap" in k:
-        return krev(False, "renter_selskapslaan")
+        return {**krev(False, "renter_selskapslaan"), "konsern": "samme konsern" in k}
     # Lånet i banken: penger inn er et nytt lån, og penger ut er en betaling på lånet, med
     # avdrag, renter og gebyrer i samme beløp. Fordelingen står under «Lån i banken».
     if "lån i banken" in k:
@@ -854,6 +858,7 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
     renter = tall(r["selskapslaan"], 1, "renter lagt til lånet")
     if renter:
         hendelser.append({"type": "renter_lagt_til_laan", "belop": renter,
+                          "konsern": bool(r.get("selskapslaan_konsern")),
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Renter for {aar} lagt til lånet fra selskap",
                           "bilag": f"Renteoppgaven fra långiveren for {aar}"})
@@ -1147,7 +1152,7 @@ def tla_verdi(v) -> str:
 
 
 MODELLFELT = ("type", "belop", "tilGode", "andel", "kost", "nedskrevet", "overkurs", "kategori",
-              "ubetalt", "avsetning")
+              "ubetalt", "avsetning", "konsern")
 
 
 def tla_record(d: dict, felt=None) -> str:
@@ -1474,9 +1479,12 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
             kategori, kode = {(False, True): ("langsiktigGjeld", "2250"), (False, False): ("langsiktigGjeld", "2290"),
                               (True, True): ("kortsiktigGjeld", "2910"), (True, False): ("kortsiktigGjeld", "2990")}[
                 (bool(r.get("laan_kortsiktig")), personlige)]
-        if k == 2290 and r.get("selskapslaan_kortsiktig"):
-            # Et lån fra et annet selskap som skal betales tilbake innen ett år.
-            kategori, kode = "kortsiktigGjeld", "2990"
+        if k == 2290:
+            # Lån fra et annet selskap: kortsiktig når det skal betales tilbake innen ett år,
+            # og gjeld til selskap i samme konsern når långiveren er i konsernet (som saft.rs).
+            kategori, kode = {(False, False): ("langsiktigGjeld", "2290"), (False, True): ("langsiktigGjeld", "2260"),
+                              (True, False): ("kortsiktigGjeld", "2990"), (True, True): ("kortsiktigGjeld", "2920")}[
+                (bool(r.get("selskapslaan_kortsiktig")), bool(r.get("selskapslaan_konsern")))]
         ut += ["<Account>", el("AccountID", k), el("AccountDescription", navn),
                el("GroupingCategory", kategori), el("GroupingCode", kode),
                el("AccountType", "GL"),
