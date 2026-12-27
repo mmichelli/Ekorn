@@ -279,8 +279,8 @@ en: Talk to your accountant about what the payment was.
 nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
 en: Tax payable on the balance sheet is {skatt}, and the amount is {belop}. Advance tax, and tax beyond what was provided for, are outside what Ekorn can do. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
 
-nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
-en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
+nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill came to more than was set aside, choose the answer for that: {lev} then settles the debt, and the rest is an expense this year. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
 
 nb: Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører.
 en: Ekorn can't enter this choice with the books as they are now. Choose another answer. If the answer is right, check with your accountant.
@@ -2876,3 +2876,9 @@ en: Interest Skatteetaten has added to the tax (rentetillegg), leave empty if no
 
 nb: Kravet fra Skatteetaten, som viser skatten og forsinkelsesrentene
 en: The demand from the Norwegian Tax Administration (Skatteetaten), showing the tax and the late-payment interest
+
+nb: Betaling av en regning fra i fjor, som ble større enn det som sto ubetalt
+en: Payment of a bill from last year that came to more than was unpaid
+
+nb: {lev} gjør opp «leverandørgjeld». Resten, {rest}, er en kostnad i år.
+en: {lev} settles "accounts payable". The rest, {rest}, is an expense this year.
