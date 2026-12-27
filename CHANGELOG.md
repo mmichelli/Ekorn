@@ -415,6 +415,33 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   blir avvist før noe bygges. Det samme gjelder `utbytte_med_sjablon_fra_datterselskap` mot
   utbyttet fra datterselskap og tilknyttet selskap.
 
+### Kortsiktig lån fra selskap
+
+- **Et lån fra et annet selskap kan stå som kortsiktig gjeld.** Skal hele lånet betales tilbake
+  innen ett år, eller kan långiveren kreve det tilbake når som helst, stoppet Ekorn året. Det
+  gjelder ofte et løpende mellomværende med et selskap eieren selv eier. Nå spør veiviseren ved
+  årets slutt når lånet skal betales tilbake, som den alt gjør for lånet fra aksjonær. Et
+  kortsiktig lån står som «Lån fra selskap (kortsiktig)» under kortsiktig gjeld i `regnskap.md`,
+  som annen kortsiktig gjeld i årsregnskapet og i næringsspesifikasjonen (kode 2990), og med
+  samme kode i SAF-T-fila. Et lån med avdrag står som langsiktig i sin helhet (regnskapsloven
+  § 5-13 tredje ledd). Kontoen i hovedboken er 2290 som før, og bokføringsmodellen er uendret:
+  det er plassen i balansen som er ny. Svaret som stoppet året, er borte.
+- **Fjorårets tall står der fjorårets regnskap hadde lånet** (regnskapsloven § 6-6). Før viste
+  Ekorn fjorårets tall på årets linje, også det året et lån fra aksjonær gikk fra langsiktig til
+  kortsiktig. Da avvek sammenligningstallene i årsregnskapet fra det som ble sendt inn året før.
+  Nå har balansen to rader det året et lån skifter plass, for lånet fra aksjonær og for lånet
+  fra et annet selskap, og `config.yaml` har fjorårets tall på fjorårets linje. `ekorn sjekk`,
+  låsen og `scripts/tla_sjekk.py` leser lånet som ett tall, hvilken rad det enn står på.
+- **Næringsspesifikasjonen bruker samme koder for lån fra aksjonær som SAF-T-fila.** Et
+  kortsiktig lån fra en personlig eier sto som annen kortsiktig gjeld (2990). Kodelista har en
+  egen kode for gjeld til personlige eiere, også den kortsiktige (2910), og den brukes nå. Er en
+  av eierne et selskap, sto et lån fra aksjonær likevel som gjeld til personlige eiere (2250).
+  Nå står det som annen gjeld (2290 eller 2990), sammen med lån fra andre selskaper. Summene
+  for langsiktig og kortsiktig gjeld er de samme som før.
+- Det første året i Ekorn finnes ikke fjorårets regnskap, og fjorårets tall vises på samme linje
+  som årets. Spørsmålene om lånene sier det, og ber eieren avklare med regnskapsføreren når
+  lånet sto på en annen linje i fjorårets årsregnskap.
+
 ### Motregning mot lån fra selskap
 
 - **Ny regel i bokføringsmodellen: utbytte eller salgssum selskapet har til gode hos

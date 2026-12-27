@@ -448,6 +448,9 @@ pub struct SkattemeldingKonfig {
     /// Lånet fra aksjonær per 31.12, enten det er lang- eller kortsiktig, når selskapet hadde
     /// et slikt lån i løpet av året. 0 når det er betalt tilbake, `None` uten lån.
     pub laan_fra_aksjonaer: Option<f64>,
+    /// Alle aksjonærene er personer: ingen av dem står med org_nummer. Gjeld til personlige
+    /// eiere har egne koder i næringsspesifikasjonen.
+    pub eiere_er_personer: bool,
     /// Overstyrer den beregnede netto formuesverdien bak aksjene.
     pub samlet_verdi_bak_aksjene: Option<f64>,
     /// Valgfri, komplett kodefordeling for næringsspesifikasjonen.
@@ -456,7 +459,7 @@ pub struct SkattemeldingKonfig {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, eiere_er_personer: true, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -969,6 +972,7 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         foreslaatt_utbytte: tall(hent(sm, "foreslaatt_utbytte"), "skattemelding.foreslaatt_utbytte")?,
         utbytte_ikke_forfalt: tall(hent(sm, "utbytte_ikke_forfalt"), "skattemelding.utbytte_ikke_forfalt")?,
         laan_fra_aksjonaer: valgfritt_tall(hent(sm, "laan_fra_aksjonaer"), "skattemelding.laan_fra_aksjonaer")?,
+        eiere_er_personer: hent(rot, "aksjonaerer").as_vec().is_none_or(|eiere| eiere.iter().all(|a| tekst(hent(a, "org_nummer")).trim().is_empty())),
         samlet_verdi_bak_aksjene: valgfritt_tall(hent(sm, "samlet_verdi_bak_aksjene"), "skattemelding.samlet_verdi_bak_aksjene")?,
         naeringsspesifikasjonsposter: les_naeringsposter(rot)?,
     })

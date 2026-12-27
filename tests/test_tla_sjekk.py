@@ -1053,6 +1053,67 @@ def test_motregning_mot_laan_fra_selskap() -> None:
     assert any("Motregningen er større" in a for a in feil), feil
 
 
+SELSKAP_KORTSIKTIG = """
+selskap:
+  navn: "Eksempel Holding AS"
+  org_nummer: "123456789"
+  stiftelsesaar: 2022
+  aksjekapital: 30000
+aksjonaerer:
+  - navn: "Kari Nordmann"
+    antall_aksjer: 1000
+aapningsbalanse:
+  bankinnskudd: 20000
+  annen_egenkapital: -10000
+  andre_langsiktige_laan: 1000000
+eierposter:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+    eierandel_prosent: 10
+    kostpris: 1000000
+laangivere:
+  - selskap: "Långiver Eiendom AS"
+    org_nummer: "911111128"
+"""
+
+
+def _kortsiktig(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der lånet fra selskap ble kortsiktig: årets tall står på
+    raden under kortsiktig gjeld, og fjorårets på raden under langsiktig."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.selskapslaan-kortsiktig.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_KORTSIKTIG, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_laan_fra_selskap_som_er_blitt_kortsiktig() -> None:
+    ut = _kortsiktig()
+    assert ut["avvik"] == [], ut["avvik"]
+    # Lånet er ett felt, hvilken rad det enn står på: 1 025 000 inn i året og 1 050 000 ut.
+    assert ut["res"]["beregnet"]["andre_langsiktige_laan"] == 105000000, ut["res"]["beregnet"]
+    assert ut["res"]["ib"][2290] == -102500000 and ut["res"]["ub"][2290] == -105000000, ut["res"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2026) == [], t.kontroller_saft(sti, 2026)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            konto = sti.read_text(encoding="utf-8").split("<AccountID>2290</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCategory>kortsiktigGjeld</GroupingCategory>" in konto and "<GroupingCode>2990</GroupingCode>" in konto, konto
+    # Et tall som ikke stemmer på raden under kortsiktig gjeld, fanges.
+    rad = "| Lån fra selskap (kortsiktig) | 1 050 000 | 0 |"
+    feil = _kortsiktig([(rad, rad.replace("1 050 000", "1 050 001"))])["avvik"]
+    assert any("lån" in a.lower() for a in feil), feil
+    # Og fjorårets tall på raden under langsiktig gjeld er åpningsbalansen.
+    rad = "| Andre langsiktige lån | 0 | 1 025 000 |"
+    feil = _kortsiktig([(rad, rad.replace("1 025 000", "1 020 000"))])["avvik"]
+    assert feil, "en åpningsbalanse som ikke stemmer, skal fanges"
+
+
 def _overkurs(selskap: str = SELSKAP_OVERKURS, endringer: list[tuple[str, str]] = ()) -> dict:
     """Kjører sporsjekken på året der overkurs er betalt tilbake, mot selskap.yaml."""
     tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.overkurs.2026.md").read_text(encoding="utf-8")
@@ -1299,7 +1360,8 @@ def main() -> int:
                test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
                test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse,
                test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent,
-               test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap]
+               test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap,
+               test_laan_fra_selskap_som_er_blitt_kortsiktig]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

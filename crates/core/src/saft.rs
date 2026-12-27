@@ -193,6 +193,9 @@ pub fn bygg(s: &Sjekk, selskap: &Selskap, versjon: &str, i_dag: &str) -> Result<
                 (true, true) => ("kortsiktigGjeld", "2910"),
                 (true, false) => ("kortsiktigGjeld", "2990"),
             }
+        } else if *k == 2290 && s.selskapslaan_kortsiktig {
+            // Et lån fra et annet selskap som skal betales tilbake innen ett år.
+            ("kortsiktigGjeld", "2990")
         } else {
             (*kategori, kode)
         };

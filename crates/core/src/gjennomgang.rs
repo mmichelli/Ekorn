@@ -184,8 +184,9 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Aksjekapital", "aksjekapital"),
                 ("Overkursfond", "overkursfond"),
                 ("Annen egenkapital", "annen_egenkapital"),
-                ("Lån fra aksjonær", "laan_fra_aksjonaer"),
-                ("Andre langsiktige lån", "andre_langsiktige_laan"),
+                // Lånene heter det de heter i balansen, etter om de er langsiktige eller kortsiktige.
+                (if sjekk.laan_kortsiktig { crate::regnskap::LAAN_KORTSIKTIG_RAD } else { "Lån fra aksjonær" }, "laan_fra_aksjonaer"),
+                (if sjekk.selskapslaan_kortsiktig { crate::regnskap::SELSKAPSLAAN_KORTSIKTIG_RAD } else { "Andre langsiktige lån" }, "andre_langsiktige_laan"),
             ])
             // Lånet i banken og de påløpte rentene, når det finnes noe.
             .chain([("Gjeld til kredittinstitusjoner", "gjeld_til_kredittinstitusjoner"), ("Påløpte renter", "paaloepte_renter")].into_iter().filter(|(_, k)| tall(k) != 0))

@@ -7,7 +7,7 @@ use yaml_rust2::Yaml;
 
 use crate::megler::Parti;
 use crate::modell::{Aapning, Bilag, Hendelse, Kategori, Tilstand};
-use crate::regnskap::{finn_seksjon, kr, les_tabeller, norm, tall, til_ore, Rader, BALANSELINJER};
+use crate::regnskap::{balansetall, er_kortsiktig, finn_seksjon, kr, les_tabeller, norm, tall, til_ore, Rader, BALANSELINJER, LAAN_KORTSIKTIG_RAD, SELSKAPSLAAN_KORTSIKTIG_RAD};
 use crate::tr;
 
 pub(crate) const RESULTATLINJER: [(&str, &str); 12] = [
@@ -870,7 +870,7 @@ pub fn aapningsbalanse(r: &Regnskap, selskap: Option<&Selskap>) -> Result<(Aapni
             for rad in nedskrivningsrader(r)? {
                 *ned.nedskrevet(rad.kategori) += rad.inn;
             }
-            Aapning { ned_datter: ned.ned_datter, ned_tilknyttet: ned.ned_tilknyttet, ned_andre: ned.ned_andre, bank, megler: f("innskudd hos megler"), fordring: f("kortsiktige fordringer") - salgssum, salgssum, utlaan_datter: f("lån til foretak i samme konsern"), utlaan_tilknyttet: f("lån til tilknyttet selskap"), utlaan_andre: f("andre langsiktige fordringer"), skattefordel: f("utsatt skattefordel"), marked: tall(&r.boers, 1, "kostpris 01.01").unwrap_or(0), marked_ned: tall(&r.boers, 1, "nedskrevet 01.01").unwrap_or(0), datter: f("aksjer i datterselskap") + ned.ned_datter, tilknyttet: f(TILKNYTTET_RAD) + ned.ned_tilknyttet, andre: f("andre aksjer") + ned.ned_andre, aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), andre_laan: f("andre langsiktige lån"), banklaan: f("gjeld til kredittinstitusjoner"), paalopt: f("påløpte renter"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0, ..Default::default() }
+            Aapning { ned_datter: ned.ned_datter, ned_tilknyttet: ned.ned_tilknyttet, ned_andre: ned.ned_andre, bank, megler: f("innskudd hos megler"), fordring: f("kortsiktige fordringer") - salgssum, salgssum, utlaan_datter: f("lån til foretak i samme konsern"), utlaan_tilknyttet: f("lån til tilknyttet selskap"), utlaan_andre: f("andre langsiktige fordringer"), skattefordel: f("utsatt skattefordel"), marked: tall(&r.boers, 1, "kostpris 01.01").unwrap_or(0), marked_ned: tall(&r.boers, 1, "nedskrevet 01.01").unwrap_or(0), datter: f("aksjer i datterselskap") + ned.ned_datter, tilknyttet: f(TILKNYTTET_RAD) + ned.ned_tilknyttet, andre: f("andre aksjer") + ned.ned_andre, aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: balansetall(&r.balanse, 2, "laan_fra_aksjonaer", "lån fra aksjonær").unwrap_or(0), andre_laan: balansetall(&r.balanse, 2, "andre_langsiktige_laan", "andre langsiktige lån").unwrap_or(0), banklaan: f("gjeld til kredittinstitusjoner"), paalopt: f("påløpte renter"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0, ..Default::default() }
         }
         _ => {
             let Some(s) = selskap else { return Err(tr!("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml finnes ikke. Åpningsbalansen kan ikke fastslås.")) };
@@ -1338,7 +1338,7 @@ pub fn renter_lagt_til(r: &Regnskap) -> Option<i64> {
 pub fn rapportert(r: &Regnskap) -> Vec<(&'static str, i64)> {
     let mut ut: Vec<(&'static str, Option<i64>)> = Vec::new();
     ut.extend(RESULTATLINJER.iter().map(|(f, p)| (*f, tall(&r.resultat, 1, p))));
-    ut.extend(BALANSELINJER.iter().map(|(f, p)| (*f, tall(&r.balanse, 1, p))));
+    ut.extend(BALANSELINJER.iter().map(|(f, p)| (*f, balansetall(&r.balanse, 1, f, p))));
     let (s, u) = (&r.skatt, &r.utbytte);
     ut.push(("skattepliktig_utbytte", tall(s, 1, "skattepliktig del av utbyttet")));
     ut.push(("skattepliktig_inntekt_foer_fradrag", tall(s, 1, "skattepliktig inntekt før fradrag")));
@@ -1473,6 +1473,8 @@ pub struct Sjekk {
     pub merknader: Vec<String>,
     /// Lånet fra aksjonær er kortsiktig («Lån fra aksjonær (kortsiktig)» i balansen).
     pub laan_kortsiktig: bool,
+    /// Lånet fra et annet selskap er kortsiktig («Lån fra selskap (kortsiktig)» i balansen).
+    pub selskapslaan_kortsiktig: bool,
     /// Alle avvikene kommer av at skatten er regnet i øre, som før Ekorn 1.7.0.
     skatt_i_oere: bool,
 }
@@ -1604,6 +1606,6 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
         skatt_i_oere = false;
         avvik.push(tr!("Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det Ekorn kan føre.", saldo = kr(siste.bal.bank)));
     }
-    let laan_kortsiktig = regnskap_md.contains("| Lån fra aksjonær (kortsiktig) |");
-    Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader, laan_kortsiktig, skatt_i_oere })
+    let (laan_kortsiktig, selskapslaan_kortsiktig) = (er_kortsiktig(&r.balanse, 1, LAAN_KORTSIKTIG_RAD), er_kortsiktig(&r.balanse, 1, SELSKAPSLAAN_KORTSIKTIG_RAD));
+    Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader, laan_kortsiktig, selskapslaan_kortsiktig, skatt_i_oere })
 }

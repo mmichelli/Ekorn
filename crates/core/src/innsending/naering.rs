@@ -16,8 +16,15 @@ use crate::tr;
 type Poster = Vec<(String, Vec<(f64, String)>)>;
 
 /// Kodefordelingen Ekorn bruker når configen ikke har sin egen.
-pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
+pub(crate) fn standardposter(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Vec<NaeringsPost> {
     let (res, b) = (&r.resultat, &r.balanse);
+    // Kodelista har egne koder for gjeld til personlige eiere: 2250 for den langsiktige og 2910
+    // for den kortsiktige. Er en av eierne et selskap, er lånet fra aksjonær annen gjeld (2290
+    // eller 2990), fordi Ekorn ikke vet om eieren er i samme konsern. SAF-T-fila følger samme
+    // regel. Et kortsiktig lån fra aksjonær står i annen kortsiktig gjeld i balansen, og saldoen
+    // på lånet står i tallgrunnlaget: det som ikke er langsiktig, er kortsiktig.
+    let eier_kort = konfig.laan_fra_aksjonaer.map_or(0.0, |saldo| (saldo - b.laan_fra_aksjonaer).clamp(0.0, b.annen_kortsiktig_gjeld.max(0.0)));
+    let (til_personer_lang, til_personer_kort) = if konfig.eiere_er_personer { (b.laan_fra_aksjonaer, eier_kort) } else { (0.0, 0.0) };
     let post = |kategori: &str, kode: &str, beloep: f64| NaeringsPost { kategori: kategori.to_string(), kode: kode.to_string(), beloep };
     let poster = vec![
         post("salgsinntekt", "3200", res.salgsinntekter),
@@ -55,15 +62,18 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("egenkapital", "2000", b.aksjekapital),
         post("egenkapital", "2020", b.overkursfond),
         post("egenkapital", if b.annen_egenkapital >= 0.0 { "2050" } else { "2080" }, b.annen_egenkapital.abs()),
-        post("langsiktigGjeld", "2250", b.laan_fra_aksjonaer),
+        post("langsiktigGjeld", "2250", til_personer_lang),
         post("langsiktigGjeld", "2220", b.gjeld_til_kredittinstitusjoner),
-        post("langsiktigGjeld", "2290", b.andre_langsiktige_laan),
+        // Hver kode kan bare stå én gang, så et lån fra en eier som er et selskap står sammen
+        // med lånet fra et annet selskap.
+        post("langsiktigGjeld", "2290", b.andre_langsiktige_laan + b.laan_fra_aksjonaer - til_personer_lang),
         post("kortsiktigGjeld", "2400", b.leverandoergjeld),
         post("kortsiktigGjeld", "2500", b.betalbar_skatt),
         post("kortsiktigGjeld", "2600", b.skyldige_offentlige_avgifter),
         post("kortsiktigGjeld", "2800", b.avsatt_utbytte),
         post("kortsiktigGjeld", "2950", b.paaloepte_renter),
-        post("kortsiktigGjeld", "2990", b.annen_kortsiktig_gjeld),
+        post("kortsiktigGjeld", "2910", til_personer_kort),
+        post("kortsiktigGjeld", "2990", b.annen_kortsiktig_gjeld - til_personer_kort),
     ];
     poster.into_iter().filter(|p| p.beloep != 0.0).collect()
 }
@@ -71,7 +81,7 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
 /// Postene per kategori. En egen kodefordeling i configen må summere til regnskapet.
 fn poster_per_kategori(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Result<Poster, String> {
     let egne = !konfig.naeringsspesifikasjonsposter.is_empty();
-    let poster = if egne { konfig.naeringsspesifikasjonsposter.clone() } else { standardposter(r) };
+    let poster = if egne { konfig.naeringsspesifikasjonsposter.clone() } else { standardposter(r, konfig) };
     let mut per: Poster = NAERINGSKATEGORIER.iter().map(|k| (k.to_string(), Vec::new())).collect();
     for p in poster {
         let plass = per.iter_mut().find(|(k, _)| *k == p.kategori).ok_or_else(|| tr!("Ukjent næringsspesifikasjonskategori: {kategori}", kategori = p.kategori))?;
