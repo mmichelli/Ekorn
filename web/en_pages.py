@@ -55,8 +55,8 @@ def check():
         ("Does the company own shares in other companies, and does it have a bank account?",
          "A passive holding company consists of shares in other companies and money in the bank.",
          "If the answer is yes, go on. If it is no, the company is not a holding company in the sense {N} gives the word."),
-        ("Does the company have employees, or does it pay salaries?",
-         "Salaries bring employer’s national insurance contributions, tax deductions and reports of their own to the authorities, and none of that is on the fixed list of events {N} can book.",
+        ("Does the company have employees or an auditor, or does it pay salaries?",
+         "Salaries bring employer’s national insurance contributions, tax deductions and reports of their own to the authorities, and none of that is on the fixed list of events {N} can book. If the company has an auditor, its annual accounts must be filed as audited, and {N} files them only as unaudited. Most small holding companies have opted out of an audit, and the Central Coordinating Register (Enhetsregisteret) shows whether yours has.",
          "If the answer is yes, {N} does not fit. If it is no, go on."),
         ("Does the company sell anything or send invoices, or is it registered for VAT?",
          "Then it is an operating company. {N} has no accounts for sales or VAT, and never will.",
@@ -70,8 +70,8 @@ def check():
         ("Does the company own anything besides shares, units in Norwegian equity funds, loans to other companies and money in the bank?",
          "Property, bonds, funds other than Norwegian equity funds and other investments cannot be booked. {N} knows shareholdings in subsidiaries, associated companies and other companies, listed shares and units in Norwegian equity funds held in an account with a broker, loans the company has given to another company, and money in the bank.",
          "If the answer is yes, you should use an accountant. If it is no, go on."),
-        ("Has the share capital been reduced this year, has the company been part of a merger or a demerger, or does it own an unlisted shareholding in a foreign company?",
-         "An increase in share capital in which the shareholders pay in money for new shares is something {N} books, and so is a repayment of paid-in share premium. A reduction of the share capital, a merger, a demerger and a contribution in anything other than money it does not book. Listed shares in other EEA countries are booked from the account with the broker, but an unlisted shareholding in a foreign company can fall outside the participation exemption (fritaksmetoden), the rule that exempts a company’s income from shares from tax. Where a company is resident is not in the bank file, so the guide asks you at the end of the year and stops when the answer is yes.",
+        ("Has the share capital been reduced this year, has the company been part of a merger or a demerger, or does it own shares in a company outside the EEA, or unlisted shares in any foreign company?",
+         "An increase in share capital in which the shareholders pay in money for new shares is something {N} books, and so is a repayment of paid-in share premium. A reduction of the share capital, a merger, a demerger and a contribution in anything other than money it does not book. Listed shares in other EEA countries are booked from the account with the broker, but shares in a company outside the EEA, an American one for instance, and unlisted shares in any foreign company can fall outside the participation exemption (fritaksmetoden), the rule that exempts a company’s income from shares from tax. Where a company is resident is not in the bank file, so the guide asks you at the end of the year and stops when the answer is yes.",
          "If the answer is yes, you should use an accountant. If it is no, the company fits."),
     ]
     items = "".join(f'<li><h3>{q}</h3><p>{why}</p><p class="yes">{yes}</p></li>' for q, why, yes in qs)

@@ -213,8 +213,8 @@ def check():
         ("Eier selskapet aksjer i andre selskaper, og har det en bankkonto?",
          "Et passivt holdingselskap består av aksjer i andre selskaper og et innskudd i banken.",
          "Er svaret ja, går du videre. Er det nei, er det ikke et holdingselskap slik {N} bruker ordet."),
-        ("Har selskapet ansatte, eller betaler det ut lønn?",
-         "Lønn fører med seg arbeidsgiveravgift, skattetrekk og egne meldinger til myndighetene, og ingenting av det finnes i den faste lista over hendelser {N} kan føre.",
+        ("Har selskapet ansatte eller revisor, eller betaler det ut lønn?",
+         "Lønn fører med seg arbeidsgiveravgift, skattetrekk og egne meldinger til myndighetene, og ingenting av det finnes i den faste lista over hendelser {N} kan føre. Har selskapet revisor, skal årsregnskapet leveres som revidert, og {N} leverer det bare som et regnskap uten revisjon. De fleste små holdingselskaper har valgt bort revisjon, og du ser i Enhetsregisteret om ditt har det.",
          "Er svaret ja, passer ikke {N}. Er det nei, går du videre."),
         ("Selger selskapet noe, sender det fakturaer, eller er det registrert for merverdiavgift?",
          "Da er det et driftsselskap. {N} har ingen kontoer for salg eller merverdiavgift, og kommer ikke til å få det.",
@@ -228,8 +228,8 @@ def check():
         ("Eier selskapet annet enn aksjer, andeler i norske aksjefond, lån til andre selskaper og bankinnskudd?",
          "Eiendom, obligasjoner, andre fond enn norske aksjefond og andre plasseringer kan ikke føres. {N} kjenner aksjeposter i datterselskap, tilknyttet selskap og andre selskaper, børsnoterte aksjer og andeler i norske aksjefond på en konto hos megler, lån selskapet har gitt et annet selskap, og penger i banken.",
          "Er svaret ja, bør du bruke regnskapsfører. Er det nei, går du videre."),
-        ("Er aksjekapitalen satt ned i år, har selskapet vært med i en fusjon eller fisjon, eller eier det en aksjepost utenfor børs i et utenlandsk selskap?",
-         "En kapitalforhøyelse der aksjonærene betaler inn penger for nye aksjer, fører {N}, og det samme gjelder tilbakebetaling av innbetalt overkurs. Kapitalnedsettelse, fusjon, fisjon og innskudd i annet enn penger fører den ikke. Børsnoterte aksjer i andre EØS-land fører den fra kontoen hos megleren, men en aksjepost utenfor børs i et utenlandsk selskap kan falle utenfor fritaksmetoden, skattefritaket for aksjeinntekter. Hvor et selskap hører hjemme, står ikke i bankfila, så veiviseren spør deg ved årets slutt og stopper når svaret er ja.",
+        ("Er aksjekapitalen satt ned i år, har selskapet vært med i en fusjon eller fisjon, eller eier det aksjer i et selskap utenfor EØS, eller utenfor børs i et utenlandsk selskap?",
+         "En kapitalforhøyelse der aksjonærene betaler inn penger for nye aksjer, fører {N}, og det samme gjelder tilbakebetaling av innbetalt overkurs. Kapitalnedsettelse, fusjon, fisjon og innskudd i annet enn penger fører den ikke. Børsnoterte aksjer i andre EØS-land fører den fra kontoen hos megleren, men aksjer i et selskap utenfor EØS, som et amerikansk, og en aksjepost utenfor børs i et utenlandsk selskap kan falle utenfor fritaksmetoden, skattefritaket for aksjeinntekter. Hvor et selskap hører hjemme, står ikke i bankfila, så veiviseren spør deg ved årets slutt og stopper når svaret er ja.",
          "Er svaret ja, bør du bruke regnskapsfører. Er det nei, passer selskapet."),
     ]
     items = "".join(f'<li><h3>{q}</h3><p>{why}</p><p class="yes">{yes}</p></li>' for q, why, yes in qs)
