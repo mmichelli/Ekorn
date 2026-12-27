@@ -371,10 +371,8 @@ fn skatt_som_ikke_kreves_har_vakter() {
     nektes(&steg(&med_skatt(500_000), H::SkattFastsattLavere { belop: 490_000 }), H::SkattIkkeKrevd { belop: 10_000 });
     let ute = steg(&fastsatt, H::SkattIkkeKrevd { belop: 6_300 });
     nektes(&ute, H::SkattFastsattTilbake { belop: 100 });
-    // Hele resten går ut, og aldri mer enn den fastsatte skatten, selv om mer står igjen i
-    // balansen fordi penger er kommet tilbake.
+    // Hele resten går ut, og aldri mer enn den fastsatte skatten.
     nektes(&med_skatt(6_300), H::SkattIkkeKrevd { belop: 6_299 });
-    nektes(&steg(&med_skatt(9_000), H::SkattFastsattTilbake { belop: 5_000 }), H::SkattIkkeKrevd { belop: 9_000 });
     nektes(&steg(&med_skatt(6_300), H::SkattIkkeKrevd { belop: 6_300 }), H::SkattFastsattHoyere { belop: 5_000 });
     // Etter en betaling er kravet det som står igjen: restskatt under 100 kr kreves ikke inn.
     let betalt = steg(&med_skatt(500_000), H::SkattBetalt { belop: 495_000 });
@@ -898,7 +896,7 @@ fn utlaan_i_aapningsbalansen() {
 /// rentefradraget prøves (skatteloven § 6-41).
 #[test]
 fn renter_paa_utlaan_teller_i_netto_rentekostnader() {
-    let over = kjor(&[H::Debetrente { belop: 600_000_000 }]);
+    let over = kjor(&[H::InnskuddEier { belop: 600_000_000 }, H::Debetrente { belop: 600_000_000 }]);
     assert!(over.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 0 }).is_none());
     let under = steg(&over, H::RenterUtlaan { belop: 200_000_000, kategori: Kategori::Datter });
     assert!(under.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 0 }).is_some());
@@ -1304,4 +1302,33 @@ fn motregning_har_vakter() {
     // Uten lån fra et selskap kan ingenting gjøres opp mot det.
     let uten = steg(&Tilstand::ny(&aapning()), H::UtbytteTilGode { belop: 800_000, andel: 1000 });
     assert!(uten.utfoer(&H::FordringMotregnet { belop: 100 }).is_none());
+}
+
+/// Penger tilbake på fjorårets skatt forutsetter at mer enn den fastsatte skatten er betalt.
+#[test]
+fn skatt_kommer_ikke_tilbake_foer_den_er_betalt() {
+    let h = H::SkattFastsattTilbake { belop: 60_000 };
+    assert!(med_skatt(100_000).utfoer(&h).is_none(), "ingenting er betalt");
+    let delvis = steg(&med_skatt(100_000), H::SkattBetalt { belop: 50_000 });
+    assert!(delvis.utfoer(&h).is_none(), "50 000 er betalt, og skatten ble fastsatt til 40 000: bare 10 000 kan komme tilbake");
+    let betalt = steg(&med_skatt(100_000), H::SkattBetalt { belop: 100_000 });
+    let etter = steg(&betalt, h);
+    assert_eq!((etter.bal.skatt, etter.brutt_invariant()), (0, None));
+    // Var en del betalt, kommer det over den fastsatte skatten tilbake, og resten går ut.
+    let etter = steg(&steg(&med_skatt(100_000), H::SkattBetalt { belop: 80_000 }), H::SkattFastsattTilbake { belop: 40_000 });
+    assert_eq!(etter.bal.skatt, 20_000);
+    assert!(etter.utfoer(&H::SkattFastsattLavere { belop: 20_000 }).is_some());
+}
+
+/// En konto i minus 31.12 er gjeld til banken, og det fører ikke modellen.
+#[test]
+fn aaret_avsluttes_ikke_med_minus_i_banken() {
+    let slutt = H::Aarsslutt { ubetalt: 0, avsetning: 0 };
+    let bank = Tilstand::ny(&aapning()).bal.bank;
+    let minus = steg(&Tilstand::ny(&aapning()), H::Driftskostnad { belop: bank + 1 });
+    assert!(minus.utfoer(&slutt).is_none());
+    // I minus en dag i året er greit, når pengene er tilbake før årets slutt.
+    let dekket = steg(&minus, H::InnskuddEier { belop: 1 });
+    assert_eq!(dekket.bal.bank, 0);
+    assert!(dekket.utfoer(&slutt).is_some());
 }

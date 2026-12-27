@@ -2548,12 +2548,11 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
         return Err(tr!("{dokument} for {aar} er alt sendt på ordentlig. En prøve mot testmiljøet ville byttet ut kvitteringen. Ingenting er sendt.", dokument = hva.vist(), aar));
     }
     let status = if prod { sendt_status(rot, aar, hva) } else { sendestatus(rot, aar, hva) };
+    if status == Sendestatus::Usikker {
+        return Err(tr!("{dokument} for {aar} kan ha kommet fram ved forrige forsøk. Ekorn sender ikke på nytt før du har sett etter. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet. Bare det siste forsøket teller, ikke en eldre innsending.", dokument = hva.vist(), aar, hva = hva.navn()));
+    }
     if hva == Sendes::Aarsregnskap && status != Sendestatus::IkkeSendt {
-        return Err(if status == Sendestatus::Usikker {
-            tr!("Det er usikkert om årsregnskapet for {aar} kom fram til signering i Altinn. Ekorn sender det ikke på nytt før du har sett etter, så du ikke får to til signering. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} aarsregnskap --funnet eller --ikke-funnet", aar)
-        } else {
-            tr!("Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.", aar)
-        });
+        return Err(tr!("Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.", aar));
     }
     let klar = send_klar(rot, aar, hva)?;
     let (avtrykk, org) = (klar.avtrykk(hva, miljo), klar.org_nummer);
@@ -2583,8 +2582,8 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
         }
     }
     linjer.extend(foert_for_haand(rot, aar));
-    if status == Sendestatus::Usikker {
-        linjer.push(tr!("Merk: det er usikkert om forrige innsending kom fram. Se i Altinn-innboksen før du sender på nytt."));
+    if hva == Sendes::Skattemelding && status != Sendestatus::IkkeSendt {
+        linjer.push(tr!("Merk: skattemeldingen du har lastet opp fra før, kan fortsatt vente i Altinn. Slett den der hvis du ikke har trykket «Send inn», så det er den nye du leverer."));
     }
     let (advarsel, spoersmaal, bekreftelse) = if prod {
         (Some(tr!("DETTE ER DEN EKTE INNSENDINGEN TIL MYNDIGHETENE ({mottaker}). Den kan ikke tas tilbake.", mottaker = hva.mottaker())), tr!("Skriv selskapets organisasjonsnummer ({org}) for å sende på ordentlig, eller noe annet for å avbryte:", org), org.clone())
@@ -2686,11 +2685,11 @@ fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, sett: &s
     let mut filer = Vec::new();
     let mut avvik = Vec::new();
     match utfall {
-        Err(_) if crate::sending::svar_mistet_paa_siste_kall(&k.journal) => {
+        Err(_) if crate::sending::uklart_siste_kall(&k.journal) => {
             // Siste kall kan ha kommet fram. Ekorn sier aldri «ikke levert» da.
             let steg = k.journal.last().map(|j| j.steg.clone()).unwrap_or_default();
-            avvik.push(tr!("Svaret på siste steg ({steg}) kom ikke fram, så Ekorn vet ikke om {mottaker} fikk det. Det kan ha kommet fram. Se i Altinn-innboksen ({innboks}) før du gjør noe mer, og si så fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet", steg, mottaker = hva.mottaker(), innboks = miljo.altinn_innboks(), aar, hva = hva.navn()));
-            if let Err(e) = tilstand::skriv_usikker(&mappe, hva.navn(), aar, miljo.navn(), &grunnlag, &tr!("Svaret på siste steg kom ikke fram.")) {
+            avvik.push(tr!("Fikk ikke et klart svar på siste steg ({steg}), så Ekorn vet ikke om {mottaker} fikk det. Det kan ha kommet fram. Se i Altinn-innboksen ({innboks}) før du gjør noe mer, og si så fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet", steg, mottaker = hva.mottaker(), innboks = miljo.altinn_innboks(), aar, hva = hva.navn()));
+            if let Err(e) = tilstand::skriv_usikker(&mappe, hva.navn(), aar, miljo.navn(), &grunnlag, &tr!("Fikk ikke et klart svar på siste steg.")) {
                 avvik.push(e);
             }
         }
@@ -2760,7 +2759,7 @@ pub fn avklar_usikker(rot: &Path, aar: i32, hva: Sendes, funnet: bool) -> Result
             return Err(grunn);
         }
         let mappe = rot.join(aar.to_string()).join("innsending");
-        tilstand::ledig(&mappe, aar)?;
+        tilstand::merk_avbrutt(&mappe, aar)?;
         let fil = tilstand::usikker_fil(&mappe, hva.navn());
         let Some(usikker) = tilstand::les_json(&fil) else {
             return Err(tr!("{hva} for {aar} er ikke merket som usikker. Ingenting er endret.", hva = hva.navn(), aar));

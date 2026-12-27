@@ -97,7 +97,6 @@ AARSSLUTT_TEKST = [
     "Overføring av årsresultat til annen egenkapital",
 ]
 
-# Hvorfor modellen kan nekte en hendelse (vaktene i tla/Ekorn.tla).
 # Hendelsene som er en linje i bankeksporten. Resten føres i årsoppgjøret.
 BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
                  "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad",
@@ -125,6 +124,7 @@ MEGLERHENDELSER = {"kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_m
 KOSTPRIS_UT = ("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjene "
                "som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved "
                "salg» under «Nedskrivning av aksjer»).")
+# Hvorfor modellen kan nekte en hendelse (vaktene i tla/Ekorn.tla).
 HVORFOR = {
     "kapitalforhoyelse": "En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen "
                          "kan ikke være overkurs.",
@@ -134,14 +134,12 @@ HVORFOR = {
                               "ikke betales tilbake før året er avsluttet.",
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
-    "utbytte_vedtatt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
+    "utbytte_vedtatt": "Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente "
                        "balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
-    "utbytte_vedtatt_ubetalt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
+    "utbytte_vedtatt_ubetalt": "Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente "
                                "balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
-    "utbytte_mottatt": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
-                       "20 % eller mer både over og på/under 90 %. Det skal flagges.",
-    "utbytte_til_gode": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
-                        "20 % eller mer både over og på/under 90 %. Det skal flagges.",
+    "utbytte_mottatt": "Eierandelen er ugyldig: den skal være over 0 og høyst 100 %.",
+    "utbytte_til_gode": "Eierandelen er ugyldig: den skal være over 0 og høyst 100 %.",
     "fordring_innbetalt": "Innbetalingen er større enn utbyttet selskapet har til gode.",
     "fordring_motregnet": "Motregningen er større enn utbyttet selskapet har til gode, eller "
                           "større enn lånet fra selskap.",
@@ -164,9 +162,10 @@ HVORFOR = {
     "skatt_fastsatt_hoyere": "Skatt for fjoråret føres bare som fastsatt høyere når det var "
                              "avsatt skatt ved inngangen til året, den er gjort opp, og "
                              "selskapet ikke har skatt til gode.",
-    "skatt_fastsatt_tilbake": "Skatt for fjoråret føres bare som fastsatt lavere når den "
-                              "fastsatte skatten fortsatt er over 0, det som går ut ikke er mer "
-                              "enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.",
+    "skatt_fastsatt_tilbake": "Penger tilbake på fjorårets skatt føres bare når selskapet har "
+                              "betalt mer enn den fastsatte skatten, den fastsatte skatten er over "
+                              "0, og selskapet ikke har skatt til gode. Kontroller at betalingene "
+                              "av skatten er ført, og står før tilbakebetalingen.",
     "skatt_fastsatt_mot_til_gode": "Skatt for fjoråret føres bare som fastsatt høyere uten en "
                                    "betaling når det var avsatt skatt ved inngangen til året, og "
                                    "det som manglet, ikke er mer enn skatten selskapet har til gode.",
@@ -198,7 +197,8 @@ HVORFOR = {
     "nedskrivning_marked": "Aksjene kan ikke skrives ned til under null.",
     "reversering_marked": "Det kan ikke føres tilbake mer enn det som er skrevet ned.",
     "aarsslutt": "Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt "
-                 "i året) gir negativ fri egenkapital (aksjeloven § 8-1), eller netto "
+                 "i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører "
+                 "ikke Ekorn), eller netto "
                  "rentekostnader er over 5 millioner kroner, der rentefradraget kan "
                  "avskjæres (skatteloven § 6-41), eller det som er betalt på lånet i banken, "
                  "er ikke fordelt på avdrag og renter («Lån i banken»), eller utsatt "
@@ -1245,7 +1245,16 @@ def tla_record(d: dict, felt=None) -> str:
     return "[" + ", ".join(f"{k} |-> {tla_verdi(d[k])}" for k in nokler) + "]"
 
 
+def egenskaper_i_modellen() -> tuple[list[str], list[str]]:
+    """Alt tla/Ekorn.tla sier skal gjelde: i hver tilstand, og for hvert steg."""
+    tekst = (TLA_MAPPE / "Ekorn.tla").read_text(encoding="utf-8")
+    navn = re.findall(r"^([A-Z]\w*) ==\s*(\S+)", tekst[tekst.index("(* Egenskaper."):], re.MULTILINE)
+    return ([n for n, start in navn if not start.startswith("[][")],
+            [n for n, start in navn if start.startswith("[][")])
+
+
 def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
+    invarianter, egenskaper = egenskaper_i_modellen()
     for f in ("Ekorn.tla", "Spor.tla"):
         shutil.copy(TLA_MAPPE / f, mappe / f)
     hendelser = ",\n    ".join(tla_record(h, MODELLFELT) for h in spor)
@@ -1264,13 +1273,8 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "    Aapning <- d_Aapning\n"
         "    Hendelser <- d_Hendelser\n"
         "    Spor <- d_Spor\n"
-        "INVARIANTS\n"
-        "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
-        "    IngenNegativePoster\n    SkattTilGodeBareUtenGjeld\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n"
-        "    VedtattHarDekning\n    UtdelingHarDekning\n"
-        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    FastsattSkattErOverNull\n    KildeskattUnderUtbytte\n"
-        "    AvsluttetAarErDisponert\n    BanklaanFordeltVedAarsslutt\n"
-        "    SkattefordelDekketAvUnderskudd\n    SporResultat\n",
+        + "".join(f"{hode}\n" + "".join(f"    {navn}\n" for navn in liste) for hode, liste in (
+            ("INVARIANTS", invarianter + ["SporResultat"]), ("PROPERTIES", egenskaper))),
         encoding="utf-8")
 
 
@@ -1322,7 +1326,7 @@ def tolk_tlc(utdata: str, spor: list[dict]) -> dict:
     """Returnerer {'ok': bool, 'feil': [...], og ved ok: beregnet, journal, ib, ub}."""
     steg = [int(x) for x in re.findall(r"^/\\ i = (\d+)", utdata, re.MULTILINE)]
     siste = steg[-1] if steg else 1
-    m = re.search(r"Invariant (\w+) is violated", utdata)
+    m = re.search(r"(?:Invariant|Action property) (\w+) is violated", utdata)
     if m:
         hvor = ("i åpningsbalansen" if siste <= 1 else
                 f"etter hendelse {siste - 1}: {beskriv(spor[siste - 2])}")
@@ -1337,7 +1341,12 @@ def tolk_tlc(utdata: str, spor: list[dict]) -> dict:
         hvorfor = HVORFOR.get(h["type"], "Hendelsen er ikke tillatt i denne tilstanden.")
         # Tilstanden hendelsen ble nektet i, er den siste TLC skrev ut.
         til_gode = re.findall(r"skattTilGode \|-> (\d+)", utdata)
-        if h["type"] == "aarsslutt" and til_gode and int(til_gode[-1]) > 0:
+        bank = re.findall(r"\bbank \|-> (-?\d+)", utdata)
+        if h["type"] == "aarsslutt" and bank and int(bank[-1]) < 0:
+            hvorfor = (f"Bankinnskuddet er i minus 31.12 ({kr(int(bank[-1]))}). En konto i minus er "
+                       "gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det "
+                       "Ekorn kan føre.")
+        elif h["type"] == "aarsslutt" and til_gode and int(til_gode[-1]) > 0:
             hvorfor = ("Året kan ikke avsluttes: selskapet har skatt til gode 31.12, og Ekorn "
                        "fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet "
                        "tilbake i året («Skatt til gode» i transaksjonsloggen). Kommer de ikke "

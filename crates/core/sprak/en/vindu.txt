@@ -974,8 +974,8 @@ en: Being sent now
 nb: Usikker
 en: Uncertain
 
-nb: Ekorn fikk ikke svar, så innsendingen kan ha kommet fram likevel. Se etter den i Altinn-innboksen før du sender på nytt, og velg under hva du fant.
-en: Ekorn got no response, so the submission may have arrived anyway. Look for it in your Altinn inbox before you send again, then choose below what you found.
+nb: Ekorn fikk ikke et klart svar, så innsendingen kan ha kommet fram likevel. Se etter den i Altinn-innboksen, og velg under hva du fant. Bare det siste forsøket teller, ikke en eldre innsending.
+en: Ekorn got no clear response, so the submission may have arrived anyway. Look for it in your Altinn inbox, then choose below what you found. Only the latest attempt counts, not an older submission.
 
 nb: Åpne Altinn-innboksen
 en: Open the Altinn inbox

@@ -1,6 +1,6 @@
 //! Den låste bokføringsmodellen som tilstandsmaskin. Dette er Rust-utgaven av
 //! `tla/Ekorn.tla`: samme tilstand, samme vakter, samme bilag. Endres en regel
-//! her, skal den endres der, og sporsjekken (`docs/tla.md`) holder de to like.
+//! her, skal den endres der, og `scripts/rust_mot_tla.sh` (`docs/tla.md`) sammenligner de to.
 //!
 //! Alle beløp er i øre. En hendelse modellen ikke tillater gir `None`: det er
 //! det CLAUDE.md kaller «flagg og spør».
@@ -1078,6 +1078,10 @@ impl Tilstand {
                 if belop <= 0 || res.ikke_krevd != 0 || bal.skatt_til_gode != 0 || res.skatt_fastsatt > 0 || self.fastsatt_fjor() - belop <= 0 {
                     return None;
                 }
+                // Penger kommer tilbake bare når mer enn den fastsatte skatten er betalt.
+                if bal.skatt > self.fastsatt_fjor() - belop {
+                    return None;
+                }
                 bal.bank += belop;
                 res.skatt_fastsatt -= belop;
             }
@@ -1385,6 +1389,10 @@ impl Tilstand {
                 if u < 0 || avsetning < 0 {
                     return None;
                 }
+                // En konto i minus er gjeld til banken (kassekreditt, overtrekk), utenfor modellen.
+                if self.bal.bank < 0 {
+                    return None;
+                }
                 // Det som er betalt på lånet i banken, skal være fordelt på avdrag og renter, og
                 // uten lån står ingen renter som påløpt.
                 if self.bal.terminer != 0 || (self.bal.banklaan == 0 && self.bal.paalopt != 0) {
@@ -1536,6 +1544,8 @@ impl Tilstand {
             ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),
             ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.fastsatt_fjor() && r.ikke_krevd < 100 * KRONE)),
             ("FastsattSkattErOverNull", r.skatt_fastsatt == 0 || (self.skatt_ib > 0 && self.skatt_ib + r.skatt_fastsatt > 0)),
+            ("SkattHoeystFastsatt", b.skatt <= self.fastsatt_fjor()),
+            ("BankenIkkeIMinusVedAarsslutt", self.aar_nr == 0 || self.ub[&1920] >= 0),
             ("AvsluttetAarErDisponert", disponert),
             ("SkattTilGodeBareUtenGjeld", b.skatt == 0 || b.skatt_til_gode == 0),
             ("SkattefordelDekketAvUnderskudd", self.aar_nr == 0 || self.ub[&1070] * 100 <= 22 * self.fremfoert),

@@ -1858,6 +1858,9 @@ en: The tax expense is reduced by {fastsatt}, because last year's tax came to le
 nb: Skatt for fjoråret føres bare som fastsatt høyere når det var avsatt skatt ved inngangen til året, den er gjort opp, og selskapet ikke har skatt til gode.
 en: Last year's tax is only booked as assessed higher when tax was set aside at the start of the year, it is settled, and the company has no tax refund due.
 
+nb: Penger tilbake på fjorårets skatt føres bare når selskapet har betalt mer enn den fastsatte skatten, den fastsatte skatten er over 0, og selskapet ikke har skatt til gode. Kontroller at betalingene av skatten er ført, og står før tilbakebetalingen.
+en: Money back on last year's tax is only booked when the company has paid more than the assessed tax, the assessed tax is above 0, and the company has no tax refund due. Check that the tax payments are booked, and come before the refund.
+
 nb: Skatt for fjoråret føres bare som fastsatt lavere når den fastsatte skatten fortsatt er over 0, det som går ut ikke er mer enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.
 en: Last year's tax is only booked as assessed lower when the assessed tax is still above 0, what is taken out is no more than tax payable in the balance sheet, and the company has no tax refund due.
 

@@ -10,38 +10,45 @@
 (***************************************************************************)
 EXTENDS Ekorn
 
-CONSTANTS MaksAar, MaksSteg, MedSelskapslaan
+CONSTANTS MaksAar, MaksSteg
 
 VARIABLE steg   \* hendelser hittil i inneværende år, for å begrense søket
 
 Belop == {1, 10}
 
-MCAndreLaan == IF MedSelskapslaan THEN 1 ELSE 0
+\* Hvert oppsett nedenfor sier bare hva som ikke er null.
+NullAapning ==
+    [bank |-> 0, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
+     marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
+     utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
+     aksjekapital |-> 0, overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> 0,
+     banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 MCHendelser ==
          [type : {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning",
                   "utbytte_vedtatt", "renteinntekt", "debetrente", "driftskostnad",
                   "skatt_betalt", "skatt_ikke_krevd", "leverandor_betalt"},
           belop : Belop]
-    \* Lån fra selskap prøves i en egen, kortere sjekk (MCSelskapslaan.cfg): med alle
-    \* hendelsene i ett søk blir det for stort for tiden CI har.
-    \cup (IF MedSelskapslaan
-          THEN [type : {"laan_fra_selskap", "nedbetaling_selskapslaan"}, belop : {1, 10}]
-               \* Rentene, til en långiver i samme konsern og til en annen.
-               \cup [type : {"renter_selskapslaan", "renter_lagt_til_laan"}, belop : {1, 10},
-                     konsern : BOOLEAN]
-          ELSE {})
     \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {1000, 2000, 9000, 9001}]
     \cup [type : {"kjop"}, belop : {10}, kategori : Kategorier]
     \cup [type : {"salg"}, belop : {1, 10}, kost : {10}, kategori : Kategorier]
     \cup [type : {"aarsslutt"}, ubetalt : {0, 1}, avsetning : {0, 10}]
 
-\* Nystiftet selskap: aksjekapitalen står i banken. I sjekken av lån fra selskap har
-\* selskapet også lånt 1 av et annet selskap, så nedbetalingen kan treffe taket.
-MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-              nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0, aksjekapital |-> 30,
-              overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> MCAndreLaan, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
-              avsatt |-> 0, fremfoert |-> 0]
+\* Nystiftet selskap: aksjekapitalen står i banken.
+MCAapning == [NullAapning EXCEPT !.bank = 30, !.aksjekapital = 30]
+
+\* Lån fra selskap prøves i en egen, kortere sjekk (MCSelskapslaan.cfg), ved siden av
+\* hendelsene over: med alt i ett søk blir det for stort for tiden CI har. Selskapet har
+\* lånt 1 av et annet selskap fra før, så nedbetalingen kan treffe taket. Rentene går til
+\* en långiver i samme konsern og til en annen.
+MCSelskapslaanHendelser ==
+         MCHendelser
+    \cup [type : {"laan_fra_selskap", "nedbetaling_selskapslaan"}, belop : {1, 10}]
+    \cup [type : {"renter_selskapslaan", "renter_lagt_til_laan"}, belop : {1, 10},
+          konsern : BOOLEAN]
+
+MCSelskapslaanAapning == [MCAapning EXCEPT !.bank = 31, !.andreLaan = 1]
 
 \* Utbytte til eierne har en egen sjekk (MCUtbytte.cfg): alle måtene et utbytte kan
 \* vedtas, avsettes og betales på, over to år. Et avsatt utbytte på 10 står ubetalt
@@ -53,10 +60,8 @@ MCUtbytteHendelser ==
     \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {9001}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 1, 10}]
 
-MCUtbytteAapning == [bank |-> 62, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0, aksjekapital |-> 30,
-                     overkurs |-> 10, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
-                     avsatt |-> 10, fremfoert |-> 0]
+MCUtbytteAapning == [NullAapning EXCEPT !.bank = 62, !.aksjekapital = 30,
+                                        !.overkurs = 10, !.annenEK = 12, !.avsatt = 10]
 
 \* Børsnoterte aksjer har en egen sjekk (MCMarked.cfg). Selskapet har 10 hos megleren og
 \* aksjer med kostpris 14 som er skrevet ned med 4. Da når kjøp og gebyr taket på
@@ -71,11 +76,9 @@ MCMarkedHendelser ==
     \cup [type : {"salg_marked"}, belop : {1, 10}, kost : {4, 10}, nedskrevet : {0, 4}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCMarkedAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                    nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 14, markedNed |-> 4, megler |-> 10, fordring |-> 0, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
-                    aksjekapital |-> 30,
-                    overkurs |-> 0, annenEK |-> 10, laan |-> 0, andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0,
-                    skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+MCMarkedAapning == [NullAapning EXCEPT !.bank = 20, !.marked = 14, !.markedNed = 4,
+                                       !.megler = 10, !.aksjekapital = 30,
+                                       !.annenEK = 10]
 
 \* Utbytte selskapet har til gode har en egen sjekk (MCFordring.cfg). Selskapet har en
 \* fordring på 10 fra før. Da kan den betales i to deler, betalingen når taket, og et
@@ -88,10 +91,8 @@ MCFordringHendelser ==
     \cup [type : {"driftskostnad"}, belop : {10}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCFordringAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
-                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10, salgssum |-> 0, utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
-                      aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                      andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+MCFordringAapning == [NullAapning EXCEPT !.bank = 20, !.andre = 10, !.fordring = 10,
+                                         !.aksjekapital = 30, !.annenEK = 10]
 
 \* Lån til andre selskaper har en egen sjekk (MCUtlaan.cfg). Selskapet har lånt 10 til
 \* et datterselskap fra før. Da kan lånet betales ned i to deler, nedbetalingen når taket
@@ -105,11 +106,8 @@ MCUtlaanHendelser ==
     \cup [type : {"driftskostnad"}, belop : {10}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCUtlaanAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-> 0,
-                    nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                    utlaanDatter |-> 10, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
-                    aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                    andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+MCUtlaanAapning == [NullAapning EXCEPT !.bank = 20, !.datter = 10, !.utlaanDatter = 10,
+                                       !.aksjekapital = 30, !.annenEK = 10]
 
 \* Salgssum selskapet har til gode har en egen sjekk (MCSalgssum.cfg). Selskapet eier
 \* andre aksjer til kostpris 10, og har en salgssum på 10 til gode fra før. Da kan den
@@ -123,11 +121,8 @@ MCSalgssumHendelser ==
     \cup [type : {"driftskostnad"}, belop : {10}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCSalgssumAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
-                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0, marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 10,
-                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
-                      aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                      andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+MCSalgssumAapning == [NullAapning EXCEPT !.bank = 20, !.andre = 10, !.salgssum = 10,
+                                         !.aksjekapital = 30, !.annenEK = 10]
 
 \* Aksjer i andre selskaper som skrives ned og føres tilbake. To linjer har aksjer,
 \* den ene er skrevet ned fra før, og et salg prøver å ta ut mer kostpris enn det
@@ -141,12 +136,9 @@ MCNedskrivningHendelser ==
     \cup [type : {"renteinntekt"}, belop : {10}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCNedskrivningAapning == [bank |-> 20, datter |-> 10, tilknyttet |-> 0, andre |-> 14,
-                          nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 4,
-                          marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                          utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
-                          aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                          andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+MCNedskrivningAapning == [NullAapning EXCEPT !.bank = 20, !.datter = 10, !.andre = 14,
+                                             !.nedAndre = 4, !.aksjekapital = 30,
+                                             !.annenEK = 10]
 
 \* Kapitalforhøyelse (MCKapital.cfg): aksjeinnskudd med og uten overkurs, og med en overkurs
 \* som er for stor. Selskapet har overkurs, annen egenkapital og et lån fra aksjonær fra før,
@@ -157,12 +149,8 @@ MCKapitalHendelser ==
     \cup [type : {"utbytte_vedtatt", "driftskostnad"}, belop : {40}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCKapitalAapning == [bank |-> 60, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                     nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
-                     marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                     utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
-                     aksjekapital |-> 30, overkurs |-> 10, annenEK |-> 10, laan |-> 10,
-                     andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+MCKapitalAapning == [NullAapning EXCEPT !.bank = 60, !.aksjekapital = 30,
+                                        !.overkurs = 10, !.annenEK = 10, !.laan = 10]
 
 \* Tilbakebetaling av innbetalt overkurs (MCOverkurs.cfg): hele overkursen og en del av den,
 \* før og etter en kapitalforhøyelse, ved siden av et utbytte, og etter et tap som gir et
@@ -173,12 +161,8 @@ MCOverkursHendelser ==
     \cup [type : {"utbytte_vedtatt", "driftskostnad", "renteinntekt"}, belop : {10}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCOverkursAapning == [bank |-> 54, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
-                      marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
-                      aksjekapital |-> 30, overkurs |-> 14, annenEK |-> 10, laan |-> 0,
-                      andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+MCOverkursAapning == [NullAapning EXCEPT !.bank = 54, !.aksjekapital = 30,
+                                         !.overkurs = 14, !.annenEK = 10]
 
 \* Lån i banken (MCBanklaan.cfg). Selskapet skylder banken 10 fra før, med 1 i påløpte
 \* renter. Betalingene står for seg til årsoppgaven fordeler dem: rentene kan være mindre
@@ -193,13 +177,8 @@ MCBanklaanHendelser ==
     \cup [type : {"renteinntekt"}, belop : {10}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCBanklaanAapning == [bank |-> 51, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                      nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
-                      marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                      utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0, skattefordel |-> 0,
-                      aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                      andreLaan |-> 0, banklaan |-> 10, paalopt |-> 1, lev |-> 0, skatt |-> 0,
-                      avsatt |-> 0, fremfoert |-> 0]
+MCBanklaanAapning == [NullAapning EXCEPT !.bank = 51, !.aksjekapital = 30,
+                                         !.annenEK = 10, !.banklaan = 10, !.paalopt = 1]
 
 \* Utsatt skattefordel (MCSkattefordel.cfg). Selskapet har 100 i underskudd til
 \* fremføring og 22 i utsatt skattefordel. En kostnad øker underskuddet, og en
@@ -212,14 +191,9 @@ MCSkattefordelHendelser ==
     \cup [type : {"renteinntekt"}, belop : {50, 150}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCSkattefordelAapning == [bank |-> 90, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                          nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
-                          marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                          utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
-                          skattefordel |-> 22,
-                          aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 82, laan |-> 0,
-                          andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
-                          avsatt |-> 0, fremfoert |-> 100]
+MCSkattefordelAapning == [NullAapning EXCEPT !.bank = 90, !.skattefordel = 22,
+                                             !.aksjekapital = 30, !.annenEK = 82,
+                                             !.fremfoert = 100]
 
 \* Motregning mot lånet fra selskap (MCMotregning.cfg). Selskapet skylder et annet selskap
 \* 20 og har 10 til gode i utbytte fra før. Da kan utbyttet gjøres opp mot lånet i to
@@ -237,14 +211,9 @@ MCMotregningHendelser ==
     \cup [type : {"renter_lagt_til_laan"}, belop : {10}, konsern : {TRUE}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
-MCMotregningAapning == [bank |-> 30, datter |-> 0, tilknyttet |-> 0, andre |-> 20,
-                        nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
-                        marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10, salgssum |-> 0,
-                        utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
-                        skattefordel |-> 0,
-                        aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
-                        andreLaan |-> 20, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
-                        avsatt |-> 0, fremfoert |-> 0]
+MCMotregningAapning == [NullAapning EXCEPT !.bank = 30, !.andre = 20, !.fordring = 10,
+                                           !.aksjekapital = 30, !.annenEK = 10,
+                                           !.andreLaan = 20]
 
 \* Kostnader uten fradrag (MCUtenFradrag.cfg). Kronen er 4, så 1 er en kvart krone og 2
 \* en halv: linja i resultatet og tillegget rundes hver for seg, og avrundingen treffes
@@ -256,14 +225,8 @@ MCUtenFradragHendelser ==
     \cup [type : {"renteinntekt"}, belop : {40}]
     \cup [type : {"aarsslutt"}, ubetalt : {0, 2}, avsetning : {0}]
 
-MCUtenFradragAapning == [bank |-> 60, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                         nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
-                         marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, salgssum |-> 0,
-                         utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
-                         skattefordel |-> 0,
-                         aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 30, laan |-> 0,
-                         andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
-                         avsatt |-> 0, fremfoert |-> 0]
+MCUtenFradragAapning == [NullAapning EXCEPT !.bank = 60, !.aksjekapital = 30,
+                                            !.annenEK = 30]
 
 \* Renter på skatt (MCRenteAvSkatt.cfg). Selskapet skylder 20 i skatt ved inngangen, og
 \* betaler den med og uten renter. Kronen er 4, så 1 er en kvart krone og 2 en halv:
@@ -293,7 +256,7 @@ MCSkattTilGodeHendelser ==
     \cup [type : {"renteinntekt"}, belop : {1, 40}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0}]
 
-MCSkattTilGodeAapning == [MCUtenFradragAapning EXCEPT !.bank = 80, !.skatt = 20]
+MCSkattTilGodeAapning == MCRenteAvSkattAapning
 
 \* Fjorårets skatt fastsatt annerledes enn avsatt. Selskapet skylder 20 (5 kr) ved
 \* inngangen til året. Skatten kan betales, betales for mye og komme tilbake, og

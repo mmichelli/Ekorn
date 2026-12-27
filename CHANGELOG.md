@@ -519,6 +519,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   under 100 kr skiller den fra det som er betalt.
 - Skatt som ikke kreves inn, står i skattemeldingen på kode 8324 (for mye avsatt skatt), og
   ikke lenger som et fradrag i årets betalbare skatt på 8300.
+- **Penger tilbake på fjorårets skatt** føres bare når selskapet har betalt mer enn den fastsatte
+  skatten. Står tilbakebetalingen før betalingen, stopper året og sier det.
 - **Skatt til gode som ikke kommer tilbake:** Skatteetaten betaler heller ikke tilbake under
   100 kr. Har selskapet skatt til gode 31.12, spør veiviseren hva skatteoppgjøret viste, og et
   slikt beløp blir skattekostnad. Det samme gjelder når skatten ble fastsatt så mye høyere at
@@ -746,6 +748,18 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   Et testnummer kan ikke sendes til myndighetene på ordentlig.
 - **Protokollen** peker ikke lenger på en frist som kan ha gått ut. Den sier hvordan et møte kan
   holdes uten å møtes fysisk (aksjeloven § 5-7), og sier fra når regnskapet er skrevet etter møtet.
+
+### Innsendingen
+
+- **Et uklart svar på det siste steget er nå usikkert, ikke «ikke levert».** Feilet det siste kallet
+  hos Skatteetaten eller Altinn (HTTP 5xx), eller kunne svaret ikke leses, sa Ekorn at dokumentet
+  ikke var levert og ba deg sende på nytt, selv om det kunne ha kommet fram. Nå ber Ekorn deg se
+  etter i Altinn-innboksen først, som når svaret ble helt borte.
+- **Ingenting sendes på nytt mens det er usikkert om det kom fram.** Det gjaldt før bare
+  årsregnskapet i terminalen. Du sier fra hva du fant, med `--funnet` eller `--ikke-funnet`.
+- **Sender du skattemeldingen en gang til,** minner Ekorn om den forrige, som kan vente i Altinn.
+- **Ble en innsending avbrutt,** holder det å svare én gang på om du fant den. Før ble det første
+  svaret avvist.
 
 ### Skattemeldingen
 

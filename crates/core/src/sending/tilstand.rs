@@ -145,16 +145,22 @@ impl Drop for Sendelaas {
     }
 }
 
-/// Sier fra når en innsending pågår, eller gjør en `.sender` etter et avbrutt forsøk om til
-/// «usikker» for dokumentet den gjaldt. `Ok` betyr at ingen innsending pågår.
-pub fn ledig(innsending: &Path, aar: i32) -> Result<(), String> {
-    let Some(p) = pagaar(innsending) else { return Ok(()) };
+/// Gjør en `.sender` etter et avbrutt forsøk om til «usikker» for dokumentet den gjaldt, og gir
+/// forsøket tilbake. `Ok(None)` når ingenting ble avbrutt, `Err` når en innsending pågår nå.
+pub fn merk_avbrutt(innsending: &Path, aar: i32) -> Result<Option<Pagaar>, String> {
+    let Some(p) = pagaar(innsending) else { return Ok(None) };
     let fil = format!("{aar}/innsending/{SENDELAAS}");
     if !p.foreldet() {
         return Err(tr!("En innsending for {aar} pågår ({hva}, startet {tid}). Bare én innsending om gangen: vent til den er ferdig. Ingenting er sendt eller endret.", aar, hva = p.hva, tid = p.tid));
     }
     skriv_usikker(innsending, &p.hva, aar, &p.miljo, &p.grunnlag, &tr!("Innsendingen ble avbrutt underveis."))?;
     std::fs::remove_file(innsending.join(SENDELAAS)).map_err(|e| format!("{fil}: {e}"))?;
+    Ok(Some(p))
+}
+
+/// `Ok` betyr at ingen innsending pågår eller nettopp ble funnet avbrutt.
+pub fn ledig(innsending: &Path, aar: i32) -> Result<(), String> {
+    let Some(p) = merk_avbrutt(innsending, aar)? else { return Ok(()) };
     Err(tr!("Forrige innsending av {hva} for {aar} (startet {tid}) ble avbrutt underveis, så det er usikkert om den kom fram. Ingenting er sendt nå. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet", hva = p.hva, aar, tid = p.tid))
 }
 
