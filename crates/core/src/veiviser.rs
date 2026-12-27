@@ -703,7 +703,8 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         RenterSelskapslaan { .. } => (tr!("Renteoppgaven eller fakturaen fra långiveren"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk ut, men ikke at de var renter på lånet. Oppgaven fra långiveren viser det."), true),
         // Låneavtalen kreves én gang, i steget om lånet ved årets slutt. Rentene som er
         // lagt til lånet, er ikke en banklinje: oppgaven fra långiveren kreves der.
-        LaanFraSelskap { .. } | NedbetalingSelskapslaan { .. } | RenterLagtTilLaan { .. } => return None,
+        // Avtalen om motregningen kreves der også.
+        LaanFraSelskap { .. } | NedbetalingSelskapslaan { .. } | RenterLagtTilLaan { .. } | FordringMotregnet { .. } | SalgssumMotregnet { .. } => return None,
         // Låneavtalen og årsoppgaven fra banken kreves én gang, i steget om lånet ved årets slutt.
         BanklaanOpptatt { .. } | BanklaanBetalt { .. } | RenterBanklaan { .. } | RenterPaaloept { .. } => return None,
         // Beregningen står i regnskap.md, og underskuddet er dokumentert med skattemeldingen.
@@ -757,6 +758,11 @@ fn har(tekst: &str, ord: &[&str]) -> bool {
     ord.iter().any(|o| tekst.contains(o))
 }
 
+/// Som `har`, men bare hele ord: «gave» finnes ikke i «årsoppgave».
+fn har_ord(tekst: &str, ord: &[&str]) -> bool {
+    tekst.split(|c: char| !c.is_alphanumeric()).any(|t| ord.contains(&t))
+}
+
 const ORD_GEBYR: [&str; 9] = ["gebyr", "kontohold", "årsavgift", "aarsavgift", "årspris", "månedspris", "kortavgift", "omkostning", "nettbank"];
 const ORD_TERMIN: [&str; 4] = ["termin", "avdrag", "nedbetalingslån", "innfri"];
 const ORD_KAPITAL: [&str; 7] = ["kapitalforhøyelse", "kapitalforhoyelse", "aksjeinnskudd", "emisjon", "tilskudd", "kapitalinnskudd", "innbetalt kapital"];
@@ -778,6 +784,8 @@ const ORD_LOENN: [&str; 6] = ["lønn", "loenn", "styrehonorar", "styregodtgjøre
 /// Fond og konto hos en megler: utenfor det Ekorn fører, men lett å svare «kjøp av aksjer» på.
 const ORD_FOND: [&str; 5] = ["fond", "nordnet", "megler", "investeringskonto", "verdipapirkonto"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
+/// Hele ord for gaver og bøter: kostnader som normalt ikke gir fradrag.
+const ORD_GAVE_BOT: [&str; 8] = ["gave", "gaver", "gavekort", "bot", "bøter", "boter", "forelegg", "overtredelsesgebyr"];
 /// Ord for en betaling som kommer etter at et salg av aksjer er ført.
 const ORD_ETTEROPPGJOER: [&str; 6] = ["earn-out", "earnout", "earn out", "tilleggsvederlag", "etteroppgjør", "etteroppgjor"];
 
@@ -882,6 +890,22 @@ const UTLAANSKATEGORIER: [Kategori; 3] = [Kategori::Datter, Kategori::Tilknyttet
 /// (skatteforvaltningsforskriften § 8-11-1 første ledd).
 const KONTROLLERTE_TRANSAKSJONER: i64 = 10_000_000 * crate::modell::KRONE;
 const KONTROLLERT_MELLOMVAERENDE: i64 = 25_000_000 * crate::modell::KRONE;
+
+/// Det regnskap.md viser om lånet fra et annet selskap, utover det som står i balansen: rentene
+/// som er lagt til lånet, og det som er gjort opp mot utbytte eller salgssum selskapet hadde
+/// til gode hos långiveren (motregning). Ingen av delene er banklinjer.
+#[derive(Default, Clone, Copy)]
+struct Selskapslaansdel {
+    renter: i64,
+    motregnet_utbytte: i64,
+    motregnet_salgssum: i64,
+}
+
+impl Selskapslaansdel {
+    fn motregnet(&self) -> i64 {
+        self.motregnet_utbytte + self.motregnet_salgssum
+    }
+}
 
 /// Det regnskap.md viser om lånet i banken, utover det som står i balansen.
 #[derive(Default)]
@@ -1077,6 +1101,8 @@ fn betegnelse(h: &Hendelse) -> String {
         NedbetalingSelskapslaan { .. } => tr!("Lån fra selskap (nedbetaling)"),
         RenterSelskapslaan { .. } => tr!("Renter på lån fra selskap"),
         RenterLagtTilLaan { .. } => tr!("Renter lagt til lånet fra selskap"),
+        FordringMotregnet { .. } => tr!("Utbytte til gode gjort opp mot lånet fra selskap"),
+        SalgssumMotregnet { .. } => tr!("Salgssum til gode gjort opp mot lånet fra selskap"),
         BanklaanOpptatt { .. } => tr!("Lån i banken (nytt lån)"),
         BanklaanBetalt { .. } => tr!("Lån i banken (betaling)"),
         RenterBanklaan { .. } => tr!("Renter og gebyrer på lånet i banken"),
@@ -1740,6 +1766,10 @@ impl Regler<'_> {
                     }
                 } else if har(&tekst, &ORD_FOND) {
                     hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt."));
+                } else if har_ord(&tekst, &ORD_GAVE_BOT) {
+                    hjelp.push(tr!("Teksten tyder på en gave eller en bot. Det er en kostnad i regnskapet, men gir normalt ikke fradrag i skatten: fradrag gis for kostnader som er pådratt for å skaffe skattepliktig inntekt (skatteloven § 6-1). Velg kostnaden som ikke gir fradrag. Er du i tvil, spør regnskapsfører."));
+                    lov.push("sktl 6-1".into());
+                    tyder = Some(("kostnad_uten_fradrag".into(), tr!("en gave eller en bot, som normalt ikke gir fradrag")));
                 } else if let Some(laan) = &laan_med_eierpost {
                     hjelp.push(laan.clone());
                     tyder = Some(("annet_ut".into(), tr!("et lån mellom selskapet og et selskap det eier aksjer i")));
@@ -2713,6 +2743,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             // Utbytte til gode på aksjer hos megleren fører ikke Ekorn: der stopper året.
             .chain(med_megler.then(|| tr!("– Et selskap dere har aksjer i hos megleren, vedtok i {aar} et utbytte som ikke var kommet inn på kontoen hos megleren 31.12.", aar)))
             .chain((til_gode_fra_foer > 0).then(|| tr!("Selskapet har {fordring} i utbytte til gode fra tidligere år som ikke er betalt inn. Det står fortsatt i balansen, og skal ikke oppgis en gang til.", fordring = kr(til_gode_fra_foer))))
+            // Et utbytte eller et salg som er gjort opp mot lånet fra et annet selskap, står ikke i banken.
+            .chain((vv.selskapslaansteg && !utdelere.is_empty()).then(|| {
+                tr!("Har {laangiver} vedtatt et utbytte til selskapet, eller kjøpt aksjer av selskapet, og er det gjort opp mot lånet i stedet for å bli betalt (motregning)? Det fører Ekorn: velg svaret for utbytte eller salg som ikke var kommet inn på kontoen 31.12, så spør Ekorn om motregningen etterpå.", laangiver = laangivere(&g.selskap).unwrap_or_else(|| tr!("långiveren")))
+            }))
             .collect(),
             svarvalg,
         )
@@ -2848,43 +2882,6 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             }
         }
         vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
-    }
-
-    // Salgssum selskapet har til gode 31.12. Ekorn fører den som en kortsiktig fordring til
-    // pålydende, og spør om det som gjør at den ikke kan stå slik.
-    if tilstand.bal.salgssum > 0 {
-        vv.salgssumsteg = true;
-        vv.steg_i_alt += 1;
-        let til_gode = kr(tilstand.bal.salgssum);
-        let s = Spoersmaal {
-            lov: vec!["asl 8-7".into(), "sktl 10-11".into(), "rskl 5-2".into(), "sktl 9-2".into(), "bokfl 10".into()],
-            ..enkelt(
-                "salgssum",
-                tr!("Salgssummen selskapet har til gode"),
-                tr!("Selskapet har {til_gode} til gode 31.12.{aar} for aksjer det har solgt. Gjelder noe av dette?", til_gode = til_gode.clone(), aar),
-                vec![
-                    tr!("Ekorn fører salgssummen som en kortsiktig fordring til pålydende: hele beløpet skal betales innen ett år, uten renter. Salget er ført det året aksjene gikk over til kjøperen (skatteloven § 9-2), og gevinsten er skattefri etter fritaksmetoden."),
-                    tr!("Kreditt til en aksjonær eller en aksjonærs nærstående er noe annet: selskapet kan bare gi den innenfor det som kan deles ut som utbytte og mot betryggende sikkerhet (aksjeloven § 8-7), og for en personlig aksjonær regnes kreditten som utbytte (skatteloven § 10-11 fjerde ledd)."),
-                ],
-                vec![
-                    valg("ok", &tr!("Nei, ingenting av dette: kjøperen er en uavhengig part, og skal betale alt innen ett år uten renter"), &tr!("Da står {til_gode} som «kortsiktige fordringer» per 31.12.{aar}.", til_gode = til_gode.clone(), aar)),
-                    utenfor("naerstaaende", &tr!("Kjøperen er en aksjonær i selskapet, noen i en aksjonærs nære familie, et selskap de har bestemmende innflytelse over, eller et selskap i samme konsern"), &tr!("Kreditt til en aksjonær eller en aksjonærs nærstående kan bare gis innenfor det selskapet kan dele ut som utbytte, og mot betryggende sikkerhet (aksjeloven § 8-7). For en personlig aksjonær regnes kreditten som utbytte (skatteloven § 10-11 fjerde ledd). Det avgjør ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
-                    utenfor("langsiktig", &tr!("Noe av salgssummen forfaller senere enn ett år etter 31.12.{aar}, eller det er avtalt renter på den", aar), &tr!("Da er det et lån til kjøperen, med renter som er inntekt, og det fører ikke Ekorn for en salgssum. Året stopper, og en regnskapsfører må føre det.")),
-                    utenfor("betinget", &tr!("Noe av salgssummen avhenger av noe som skjer senere, eller kan bli justert"), &tr!("Da er ikke salgssummen endelig, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
-                    utenfor("tap", &tr!("Det er usikkert om kjøperen betaler hele beløpet"), &tr!("En fordring skal ikke stå høyere enn det selskapet venter å få inn (regnskapsloven § 5-2). Nedskrivning av en fordring fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
-                ],
-            )
-        };
-        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
-        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
-            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
-            vv.utenfor_svar = Some(s.id.clone());
-            vv.merknader = merknader.vist;
-            return Ok(vv);
-        }
-        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
 
     // Et datterselskap eller tilknyttet selskap som er solgt ned i året, står bare på samme
@@ -3265,12 +3262,27 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
 
-    // Lånet fra et annet selskap: rentene som er lagt til, og saldoen ifølge långiveren.
-    let mut renter_lagt_til = 0;
+    // Lånet fra et annet selskap: rentene som er lagt til, det som er gjort opp mot utbytte
+    // eller salgssum selskapet har til gode hos långiveren (motregning), og saldoen ifølge
+    // långiveren. Alle tre står på oppgaven fra långiveren, og ingen av dem i banken.
+    let mut laansdel = Selskapslaansdel::default();
     if vv.selskapslaansteg {
         let laangiver = laangivere(&g.selskap).unwrap_or_else(|| tr!("långiveren"));
+        let til_gode = [("motregnet_utbytte", tilstand.bal.fordring), ("motregnet_salgssum", tilstand.bal.salgssum)];
         let mut oppgi = valg("oppgi", &tr!("Oppgi rentene og saldoen"), &tr!("Rentene føres som rentekostnad, og lånet øker like mye. Saldoen kontrolleres mot det Ekorn kommer fram til."));
-        oppgi.felt = vec![belopsfelt("renter", &tr!("Renter lagt til lånet i {aar} (0 hvis ingen)", aar)), belopsfelt("saldo", &tr!("Saldo på lånet 31.12.{aar} ifølge långiveren", aar))];
+        oppgi.felt = vec![belopsfelt("renter", &tr!("Renter lagt til lånet i {aar} (0 hvis ingen)", aar))];
+        if til_gode[0].1 > 0 {
+            oppgi.felt.push(Felt { valgfritt: true, ..belopsfelt("motregnet_utbytte", &tr!("Utbytte fra {laangiver} gjort opp mot lånet, av {til_gode} til gode (la stå tomt hvis ikke)", laangiver = laangiver.clone(), til_gode = kr(til_gode[0].1))) });
+        }
+        if til_gode[1].1 > 0 {
+            oppgi.felt.push(Felt { valgfritt: true, ..belopsfelt("motregnet_salgssum", &tr!("Salgssum fra {laangiver} gjort opp mot lånet, av {til_gode} til gode (la stå tomt hvis ikke)", laangiver = laangiver.clone(), til_gode = kr(til_gode[1].1))) });
+        }
+        oppgi.felt.push(belopsfelt("saldo", &tr!("Saldo på lånet 31.12.{aar} ifølge långiveren", aar)));
+        let om_motregning = if til_gode.iter().any(|(_, b)| *b > 0) {
+            tr!("Selskapet har {til_gode} til gode i utbytte eller salgssum. Er det {laangiver} som skylder pengene, og er de gjort opp mot lånet i stedet for å bli betalt (motregning), oppgi hvor mye. Da går lånet og det selskapet har til gode ned like mye, og ingenting føres som ny inntekt: utbyttet eller salget er alt ført. Motregning gjelder bare det {laangiver} selv skylder selskapet. Avtalen eller erklæringen om motregning er bilaget, og saldoen fra långiveren skal være etter motregningen.", til_gode = kr(til_gode[0].1 + til_gode[1].1), laangiver = laangiver.clone())
+        } else {
+            tr!("Har {laangiver} kjøpt aksjer av selskapet, eller vedtatt et utbytte til selskapet, og er det gjort opp mot lånet i stedet for å bli betalt (motregning)? Da står verken salget eller utbyttet i bankeksporten. Ta tilbake svaret på «Det Ekorn ikke fører», og velg der at utbyttet eller salgssummen ikke var kommet inn på kontoen 31.12: da føres inntekten, og motregningen oppgis her.", laangiver = laangiver.clone())
+        };
         let s = Spoersmaal {
             lov: vec!["bokfl 10".into(), "sktl 6-41".into()],
             ..enkelt(
@@ -3280,10 +3292,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 vec![
                     tr!("Renter som ikke betales fra kontoen, men legges til lånet, står ikke i bankeksporten. Långiveren sender en oppgave over renter og saldo ved årets slutt, og den er bilaget."),
                     tr!("Rentene er en kostnad for selskapet og gir fradrag i skatten. Er netto rentekostnader over 5 millioner kroner, kan fradraget avskjæres (skatteloven § 6-41). Det fører ikke Ekorn."),
+                    om_motregning,
                 ],
                 vec![
                     oppgi,
-                    utenfor("motregning", &tr!("Lånet er gjort opp, helt eller delvis, uten at pengene gikk over kontoen, for eksempel ved at långiveren kjøpte aksjer av selskapet"), &tr!("Et oppgjør ved motregning står ikke i bankeksporten, og et salg av aksjer til långiveren som gjøres opp mot lånet, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
+                    utenfor("motregning", &tr!("Lånet er gjort opp, helt eller delvis, på en annen måte uten at pengene gikk over kontoen: ettergivelse, omgjøring til aksjer, eller motregning mot noe annet enn utbytte eller salgssum selskapet hadde til gode"), &tr!("Et slikt oppgjør står ikke i bankeksporten, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
                     utenfor("kortsiktig", &tr!("Lånet skal betales tilbake innen ett år, eller kan kreves tilbake når som helst"), &tr!("Et slikt lån står under kortsiktig gjeld, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
                     utenfor("annet", &tr!("Noe annet: lånet er i en annen valuta, eller har andre vilkår enn rente og nedbetaling"), &tr!("Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")),
                 ],
@@ -3304,20 +3317,55 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let Some(saldo) = svar.belop("saldo") else {
             spoer!(Spoersmaal { feil: Some(tr!("Skriv saldoen på lånet som et beløp i kroner, for eksempel 1025000.")), ..s })
         };
-        let etter = if renter > 0 {
-            match tilstand.utfoer(&Hendelse::RenterLagtTilLaan { belop: renter }) {
-                Some((neste, _)) => neste,
-                None => spoer!(Spoersmaal { feil: Some(tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører.")), ..s }),
+        // Et tomt felt er ingen motregning.
+        let mut motregnet = [0i64; 2];
+        for (i, (felt, kan)) in til_gode.iter().enumerate() {
+            if *kan == 0 || svar.felt.get(*felt).is_none_or(|f| f.trim().is_empty()) {
+                continue;
             }
-        } else {
-            tilstand.clone()
-        };
+            let Some(belop) = svar.belop(felt).filter(|b| *b >= 0) else {
+                spoer!(Spoersmaal { feil: Some(tr!("Skriv det som er gjort opp mot lånet som et beløp i kroner, eller la feltet stå tomt.")), ..s })
+            };
+            if belop > *kan {
+                spoer!(Spoersmaal { feil: Some(tr!("Du oppga {belop} gjort opp mot lånet, men selskapet har bare {kan} til gode. Motregningen kan ikke være større enn det som står til gode.", belop = kr(belop), kan = kr(*kan))), ..s })
+            }
+            motregnet[i] = belop;
+        }
+        // Rentene legges til før motregningen: da kan hele lånet, med årets renter, gjøres opp.
+        let laan_med_renter = tilstand.bal.andre_laan + renter;
+        if motregnet[0] + motregnet[1] > laan_med_renter {
+            spoer!(Spoersmaal { feil: Some(tr!("Du oppga {belop} gjort opp mot lånet, men lånet er bare {laan} med årets renter. Det selskapet har til gode utover lånet, er ikke gjort opp ved motregning.", belop = kr(motregnet[0] + motregnet[1]), laan = kr(laan_med_renter))), ..s })
+        }
+        let mut etter = tilstand.clone();
+        for (belop, h) in [(renter, Hendelse::RenterLagtTilLaan { belop: renter }), (motregnet[0], Hendelse::FordringMotregnet { belop: motregnet[0] }), (motregnet[1], Hendelse::SalgssumMotregnet { belop: motregnet[1] })] {
+            if belop > 0 {
+                etter = match etter.utfoer(&h) {
+                    Some((neste, _)) => neste,
+                    None => spoer!(Spoersmaal { feil: Some(tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører.")), ..s }),
+                };
+            }
+        }
         if saldo != etter.bal.andre_laan {
             // Tallet som ville gått gjennom oppgis ikke: da kontrollerte svaret ingenting.
-            spoer!(Spoersmaal { feil: Some(tr!("Saldoen {saldo} stemmer ikke med lånet 01.01 ({aapning}), linjene om lånet i bankeksporten og rentene du har oppgitt ({renter}). Les tallene en gang til på oppgaven fra långiveren. Er de riktige, mangler en linje om lånet i bankeksporten, en linje er ført som noe annet, eller lånet er gjort opp uten at pengene gikk over kontoen (velg det svaret).", saldo = kr(saldo), aapning = kr(aapning.andre_laan), renter = kr(renter))), ..s })
+            let mut feil = tr!("Saldoen {saldo} stemmer ikke med lånet 01.01 ({aapning}), linjene om lånet i bankeksporten og rentene du har oppgitt ({renter}). Les tallene en gang til på oppgaven fra långiveren. Er de riktige, mangler en linje om lånet i bankeksporten, en linje er ført som noe annet, eller lånet er gjort opp uten at pengene gikk over kontoen (velg det svaret).", saldo = kr(saldo), aapning = kr(aapning.andre_laan), renter = kr(renter));
+            if motregnet[0] + motregnet[1] > 0 {
+                feil = format!("{feil} {}", tr!("Motregningen du oppga ({belop}), er regnet med.", belop = kr(motregnet[0] + motregnet[1])));
+            } else if til_gode.iter().any(|(_, b)| *b > 0) {
+                feil = format!("{feil} {}", tr!("Er noe av det selskapet har til gode, gjort opp mot lånet (motregning), oppgi beløpet i feltet for det."));
+            }
+            spoer!(Spoersmaal { feil: Some(feil), ..s })
         }
         tilstand = etter;
-        renter_lagt_til = renter;
+        laansdel = Selskapslaansdel { renter, motregnet_utbytte: motregnet[0], motregnet_salgssum: motregnet[1] };
+        if laansdel.motregnet() > 0 {
+            vv.bilag.push(Bilagskrav {
+                id: "motregning".into(),
+                gjelder: format!("Motregning mot lånet fra {laangiver} ({})", kr(laansdel.motregnet())),
+                dokument: tr!("Avtalen eller erklæringen om motregning"),
+                hvorfor: tr!("Motregningen står ikke i banken. Avtalen eller erklæringen viser hva som er gjort opp mot lånet, og når (bokføringsloven § 10)."),
+                paakrevd: true,
+            });
+        }
         vv.bilag.push(Bilagskrav {
             id: "selskapslaan".into(),
             gjelder: format!("Lån fra {laangiver} 31.12.{aar} ({}), renter lagt til lånet ({})", kr(saldo), kr(renter)),
@@ -3332,8 +3380,49 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             hvorfor: tr!("Avtalen viser at pengene er et lån, og vilkårene: rente, og når lånet skal betales tilbake (bokføringsloven § 10). Én avtale dekker alle linjene om lånet."),
             paakrevd: true,
         });
-        let utfall = tr!("Renter lagt til lånet: {renter}. Saldo 31.12: {saldo}, og stemmer med långiveren.", renter = kr(renter), saldo = kr(saldo));
+        let mut utfall = tr!("Renter lagt til lånet: {renter}. Saldo 31.12: {saldo}, og stemmer med långiveren.", renter = kr(renter), saldo = kr(saldo));
+        if laansdel.motregnet() > 0 {
+            utfall = format!("{utfall} {}", tr!("Gjort opp mot lånet ved motregning: {belop}.", belop = kr(laansdel.motregnet())));
+        }
         vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: tr!("Ditt svar, kontrollert mot lånet."), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+    }
+
+    // Salgssum selskapet har til gode 31.12, etter det som er gjort opp mot lånet over. Ekorn
+    // fører den som en kortsiktig fordring til pålydende, og spør om det som gjør at den ikke
+    // kan stå slik.
+    if tilstand.bal.salgssum > 0 {
+        vv.salgssumsteg = true;
+        vv.steg_i_alt += 1;
+        let til_gode = kr(tilstand.bal.salgssum);
+        let s = Spoersmaal {
+            lov: vec!["asl 8-7".into(), "sktl 10-11".into(), "rskl 5-2".into(), "sktl 9-2".into(), "bokfl 10".into()],
+            ..enkelt(
+                "salgssum",
+                tr!("Salgssummen selskapet har til gode"),
+                tr!("Selskapet har {til_gode} til gode 31.12.{aar} for aksjer det har solgt. Gjelder noe av dette?", til_gode = til_gode.clone(), aar),
+                vec![
+                    tr!("Ekorn fører salgssummen som en kortsiktig fordring til pålydende: hele beløpet skal betales innen ett år, uten renter. Salget er ført det året aksjene gikk over til kjøperen (skatteloven § 9-2), og gevinsten er skattefri etter fritaksmetoden."),
+                    tr!("Kreditt til en aksjonær eller en aksjonærs nærstående er noe annet: selskapet kan bare gi den innenfor det som kan deles ut som utbytte og mot betryggende sikkerhet (aksjeloven § 8-7), og for en personlig aksjonær regnes kreditten som utbytte (skatteloven § 10-11 fjerde ledd)."),
+                ],
+                vec![
+                    valg("ok", &tr!("Nei, ingenting av dette: kjøperen er en uavhengig part, og skal betale alt innen ett år uten renter"), &tr!("Da står {til_gode} som «kortsiktige fordringer» per 31.12.{aar}.", til_gode = til_gode.clone(), aar)),
+                    utenfor("naerstaaende", &tr!("Kjøperen er en aksjonær i selskapet, noen i en aksjonærs nære familie, et selskap de har bestemmende innflytelse over, eller et selskap i samme konsern"), &tr!("Kreditt til en aksjonær eller en aksjonærs nærstående kan bare gis innenfor det selskapet kan dele ut som utbytte, og mot betryggende sikkerhet (aksjeloven § 8-7). For en personlig aksjonær regnes kreditten som utbytte (skatteloven § 10-11 fjerde ledd). Det avgjør ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
+                    utenfor("langsiktig", &tr!("Noe av salgssummen forfaller senere enn ett år etter 31.12.{aar}, eller det er avtalt renter på den", aar), &tr!("Da er det et lån til kjøperen, med renter som er inntekt, og det fører ikke Ekorn for en salgssum. Året stopper, og en regnskapsfører må føre det.")),
+                    utenfor("betinget", &tr!("Noe av salgssummen avhenger av noe som skjer senere, eller kan bli justert"), &tr!("Da er ikke salgssummen endelig, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
+                    utenfor("tap", &tr!("Det er usikkert om kjøperen betaler hele beløpet"), &tr!("En fordring skal ikke stå høyere enn det selskapet venter å få inn (regnskapsloven § 5-2). Nedskrivning av en fordring fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
+                ],
+            )
+        };
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+            vv.utenfor_svar = Some(s.id.clone());
+            vv.merknader = merknader.vist;
+            return Ok(vv);
+        }
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
 
     // Lånet i banken: rentene og gebyrene banken har belastet, de påløpte rentene og
@@ -3890,7 +3979,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         merknader.legg(|| tr!("{kildeskatt} er trukket i kildeskatt i utlandet på årets utbytte. Den står i skattekostnaden, og gir verken fradrag i inntekten eller i norsk skatt (skatteloven § 16-20 første ledd). Har landet trukket mer enn skatteavtalen med Norge tillater, kan det overskytende søkes tilbake derfra. En slik tilbakebetaling fører Ekorn ikke: avklar den med regnskapsfører.", kildeskatt = kr(kildeskatt)));
     }
     let meglerdel = med_megler.then_some(Meglerdel { portefolje: &portefolje, verdier: &markedsverdier, fond: &fond, reversert: reversert_31_12, nedskrevet: nedskrevet_31_12 });
-    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig, renter_lagt_til, &banklaansdel, ikke_forfalt, &salg, meglerdel.as_ref(), &til_gode, &salgsdel, &utlaansdel, &nedskrivninger);
+    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig, laansdel, &banklaansdel, ikke_forfalt, &salg, meglerdel.as_ref(), &til_gode, &salgsdel, &utlaansdel, &nedskrivninger);
     // Det ferdige regnskapet må gå gjennom samme kontroll som `ekorn sjekk`.
     let sjekk = spor::sjekk(&md, Some(&g.selskap)).map_err(|e| tr!("Intern feil: regnskapet veiviseren skrev kan ikke leses ({feil}). Ingenting er skrevet.", feil = e))?;
     if !sjekk.avvik.is_empty() {
@@ -3917,7 +4006,7 @@ const UTEN_FRADRAG_SKATT: &str = "Driftskostnader uten fradrag (tvangsmulkt, geb
 const NEDSKRIVNING_SKATT: &str = "Nedskrivning (−) / reversering (+) av børsnoterte aksjer, uten virkning for skatten";
 
 #[allow(clippy::too_many_arguments)]
-fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], laan_kortsiktig: bool, renter_lagt_til: i64, banklaan: &Banklaansdel, ikke_forfalt: i64, salg: &[Salgslinje], megler: Option<&Meglerdel>, til_gode: &[TilGode], salgsdel: &Salgsdel, utlaan: &Utlaansdel, nedskrivninger: &[Nedskrivning]) -> String {
+fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], laan_kortsiktig: bool, laansdel: Selskapslaansdel, banklaan: &Banklaansdel, ikke_forfalt: i64, salg: &[Salgslinje], megler: Option<&Meglerdel>, til_gode: &[TilGode], salgsdel: &Salgsdel, utlaan: &Utlaansdel, nedskrivninger: &[Nedskrivning]) -> String {
     // Alt her står i regnskap.md, og er bokmål uansett språk: ingen tr! i denne funksjonen.
     let (aar, f, b) = (g.aar, &slutt.fjor, &slutt.bal);
     // Fjorårskolonnen: fjorårets regnskap når det finnes, ellers åpningsbalansen og svaret om fjoråret.
@@ -4130,16 +4219,23 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     for (navn, v) in [("Leverandørgjeld 01.01", aap.lev), ("Betalt i året", aap.lev - foer.bal.lev), ("Ubetalte regninger per 31.12", sum_ubetalt), ("**Leverandørgjeld 31.12**", b.lev)] {
         ut += &en(navn, v);
     }
-    // Renter lagt til lånet er ikke en banklinje: de står her (spor::RENTER_LAGT_TIL_RAD).
-    if aap.andre_laan != 0 || b.andre_laan != 0 {
+    // Renter lagt til lånet og motregning er ikke banklinjer: de står her
+    // (spor::RENTER_LAGT_TIL_RAD og spor::MOTREGNET_RADER).
+    if aap.andre_laan != 0 || b.andre_laan != 0 || laansdel.motregnet() != 0 {
         ut += "\n## Lån fra selskap\n";
         if !g.selskap.laangivere.is_empty() {
             ut += &format!("Långiver: {}.\n\n", g.selskap.laangivere.iter().map(|(n, o)| if o.is_empty() { n.clone() } else { format!("{n} (org.nr. {o})") }).collect::<Vec<_>>().join(", "));
         }
         ut += &hode1;
-        for (navn, v) in [("Lån fra selskap 01.01", aap.andre_laan), ("Innbetalt (+) / nedbetalt (−) i året", b.andre_laan - aap.andre_laan - renter_lagt_til), ("Renter lagt til lånet", renter_lagt_til), ("**Lån fra selskap 31.12**", b.andre_laan)] {
+        for (navn, v) in [("Lån fra selskap 01.01", aap.andre_laan), ("Innbetalt (+) / nedbetalt (−) i året", b.andre_laan - aap.andre_laan - laansdel.renter + laansdel.motregnet()), ("Renter lagt til lånet", laansdel.renter)] {
             ut += &en(navn, v);
         }
+        for (navn, v) in [("Motregnet mot utbytte til gode", laansdel.motregnet_utbytte), ("Motregnet mot salgssum til gode", laansdel.motregnet_salgssum)] {
+            if v != 0 {
+                ut += &en(navn, -v);
+            }
+        }
+        ut += &en("**Lån fra selskap 31.12**", b.andre_laan);
     }
     // Rentene og gebyrene banken har belastet lånet, og de påløpte rentene, er ikke banklinjer:
     // de leses herfra (spor::RENTER_BANKLAAN_RAD og spor::PAALOEPT_RAD). De tre siste radene
@@ -4179,7 +4275,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     }
     // Utbytte selskapet har til gode. Det som er vedtatt i året og ikke betalt, er ikke en
     // banklinje, og leses herfra (spor::bygg_spor), med eierandelen.
-    let (med_utbytte, med_salgssum) = (aap.fordring != 0 || b.fordring != 0, aap.salgssum != 0 || b.salgssum != 0 || salgsdel.ubetalt.is_some() || salgsdel.delvis != 0);
+    let (med_utbytte, med_salgssum) = (aap.fordring != 0 || b.fordring != 0 || !til_gode.is_empty(), aap.salgssum != 0 || b.salgssum != 0 || salgsdel.ubetalt.is_some() || salgsdel.delvis != 0);
     if med_utbytte || med_salgssum {
         let om_utbytte = "Utbytte som selskaper selskapet eier aksjer i, har vedtatt, og som ikke er betalt til selskapet. Utbyttet er inntekt det året det ble vedtatt.";
         let om_salgssum = "Salgssum for aksjer selskapet har solgt, som kjøperen ikke har betalt. Gevinsten eller tapet er ført det året aksjene ble solgt.";
@@ -4192,7 +4288,10 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
             ut += &en(&format!("Vedtatt og ikke betalt 31.12: {} (eierandel {} %)", t.selskap, prosent(t.andel)), t.belop);
         }
         let nytt: i64 = til_gode.iter().map(|t| t.belop).sum();
-        ut += &en("Betalt inn i året", aap.fordring + nytt - b.fordring);
+        if laansdel.motregnet_utbytte != 0 {
+            ut += &en("Gjort opp mot lånet fra selskap (motregning)", laansdel.motregnet_utbytte);
+        }
+        ut += &en("Betalt inn i året", aap.fordring + nytt - b.fordring - laansdel.motregnet_utbytte);
         ut += &en("**Utbytte til gode 31.12**", b.fordring);
     }
     // Salgssum selskapet har til gode. Et salg der ingenting er betalt, er ikke en banklinje, og
@@ -4207,7 +4306,10 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         if salgsdel.delvis != 0 {
             ut += &en("Til gode etter salg der en del er betalt i året", salgsdel.delvis);
         }
-        ut += &en("Salgssum betalt inn i året", aap.salgssum + nytt - b.salgssum);
+        if laansdel.motregnet_salgssum != 0 {
+            ut += &en("Salgssum gjort opp mot lånet fra selskap (motregning)", laansdel.motregnet_salgssum);
+        }
+        ut += &en("Salgssum betalt inn i året", aap.salgssum + nytt - b.salgssum - laansdel.motregnet_salgssum);
         ut += &en("**Salgssum til gode 31.12**", b.salgssum);
     }
     // Aksjer i andre selskaper som er skrevet ned. Nedskrivningen og tilbakeføringen er ikke
@@ -4262,7 +4364,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     for (dato, beskrivelse, belop, klass) in logg {
         ut += &format!("| {dato} | {beskrivelse} | {} | {klass} |\n", t(*belop));
     }
-    ut += &noter(g, slutt, laan_kortsiktig, renter_lagt_til, banklaan, salg, megler, med_utbytte, med_salgssum, utlaan, nedskrivninger);
+    ut += &noter(g, slutt, laan_kortsiktig, laansdel, banklaan, salg, megler, med_utbytte, med_salgssum, utlaan, nedskrivninger);
     ut += "\n## Merknader\n- Balansekontroll: sum eiendeler = sum EK og gjeld (✓)\n- Saldoen 31.12 er kontrollert mot banken.\n";
     if megler.is_some() {
         ut += "- Innskuddet hos megleren 31.12 er kontrollert mot megleren. Markedsverdien av aksjene 31.12 er oppgitt av eieren, fra oppgaven over beholdningen.\n";
@@ -4283,7 +4385,7 @@ fn laangivere(s: &Selskap) -> Option<String> {
     (!s.laangivere.is_empty()).then(|| s.laangivere.iter().map(|(navn, _)| navn.as_str()).collect::<Vec<_>>().join(", "))
 }
 
-fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool, renter_lagt_til: i64, banklaan: &Banklaansdel, salg: &[Salgslinje], megler: Option<&Meglerdel>, til_gode_i_aaret: bool, salgssum_til_gode: bool, utlaan: &Utlaansdel, nedskrivninger: &[Nedskrivning]) -> String {
+fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool, laansdel: Selskapslaansdel, banklaan: &Banklaansdel, salg: &[Salgslinje], megler: Option<&Meglerdel>, til_gode_i_aaret: bool, salgssum_til_gode: bool, utlaan: &Utlaansdel, nedskrivninger: &[Nedskrivning]) -> String {
     let (aar, b, f) = (g.aar, &slutt.bal, &slutt.fjor);
     let mut ut = String::from("\n## Noter\nTeksten under er et utkast til noter til årsregnskapet. Les den gjennom: den bygger på regnskapet og selskap.yaml, og Ekorn vet ikke alt om selskapet.\n");
     let mut nr = 0;
@@ -4324,10 +4426,24 @@ fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool, renter_lagt_til:
         let vilkaar = if laan_kortsiktig { "kan kreves tilbake når som helst eller skal betales innen ett år, og står som kortsiktig gjeld" } else { "skal ikke betales tilbake innen ett år, og står som langsiktig gjeld" };
         laan = format!("Selskapet skylder aksjonær {} per 31.12.{aar}. Lånet er rentefritt, {vilkaar}. {laan}", kr(b.laan));
     }
-    if b.andre_laan > 0 {
+    let om_motregning = if laansdel.motregnet() > 0 {
+        let hva = match (laansdel.motregnet_utbytte > 0, laansdel.motregnet_salgssum > 0) {
+            (true, true) => "utbytte og salgssum",
+            (true, false) => "utbytte",
+            _ => "salgssum",
+        };
+        format!(" {} av lånet er gjort opp ved motregning mot {hva} selskapet hadde til gode hos långiveren.", kr(laansdel.motregnet()))
+    } else {
+        String::new()
+    };
+    if b.andre_laan > 0 || laansdel.motregnet() > 0 {
         let laangiver = laangivere(&g.selskap).unwrap_or_else(|| "et annet selskap".to_string());
-        let renter = if renter_lagt_til > 0 { format!(" Renter for {aar} på {} er lagt til lånet.", kr(renter_lagt_til)) } else { String::new() };
-        laan = format!("Selskapet skylder {laangiver} {} per 31.12.{aar}. Lånet skal ikke betales tilbake innen ett år, og står som langsiktig gjeld.{renter} {laan}", kr(b.andre_laan));
+        let renter = if laansdel.renter > 0 { format!(" Renter for {aar} på {} er lagt til lånet.", kr(laansdel.renter)) } else { String::new() };
+        laan = if b.andre_laan > 0 {
+            format!("Selskapet skylder {laangiver} {} per 31.12.{aar}. Lånet skal ikke betales tilbake innen ett år, og står som langsiktig gjeld.{renter}{om_motregning} {laan}", kr(b.andre_laan))
+        } else {
+            format!("Lånet fra {laangiver} er gjort opp i {aar}.{renter}{om_motregning} {laan}")
+        };
     }
     note("Lån og sikkerhetsstillelse", laan);
     if b.banklaan > 0 {
@@ -4489,7 +4605,7 @@ pub fn steg_forklaring(vv: &Veiviser) -> String {
     let (i_alt, n) = (vv.steg_i_alt, vv.banklinjer);
     let (slutt, m) = (ARSSLUTT_STEG + usize::from(vv.laansteg) + usize::from(vv.skattesteg) + usize::from(vv.selskapslaansteg) + usize::from(vv.banklaansteg) + usize::from(vv.skattefordelsteg) + usize::from(vv.utlaansteg) + usize::from(vv.salgssumsteg) + usize::from(vv.verdifallsteg) + vv.meglersteg, vv.meglerlinjer);
     let fjor = i_alt.saturating_sub(n + m + slutt);
-    let deler: Vec<String> = [(vv.skattesteg, tr!("skatteoppgjøret for fjoråret")), (true, tr!("andre bankkontoer")), (true, tr!("det Ekorn ikke fører")), (vv.salgssumsteg, tr!("salgssummen selskapet har til gode")), (vv.verdifallsteg, tr!("verdien av aksjene")), (vv.meglersteg > 0, tr!("kontoen hos megleren")), (vv.laansteg, tr!("lånet fra deg")), (vv.selskapslaansteg, tr!("lånet fra selskapet")), (vv.banklaansteg, tr!("lånet i banken")), (vv.utlaansteg, tr!("lånet til selskapet")), (true, tr!("saldoen 31.12")), (true, tr!("ubetalte regninger")), (vv.skattefordelsteg, tr!("utsatt skattefordel"))].into_iter().filter(|(med, _)| *med).map(|(_, del)| del).collect();
+    let deler: Vec<String> = [(vv.skattesteg, tr!("skatteoppgjøret for fjoråret")), (true, tr!("andre bankkontoer")), (true, tr!("det Ekorn ikke fører")), (vv.verdifallsteg, tr!("verdien av aksjene")), (vv.meglersteg > 0, tr!("kontoen hos megleren")), (vv.laansteg, tr!("lånet fra deg")), (vv.selskapslaansteg, tr!("lånet fra selskapet")), (vv.salgssumsteg, tr!("salgssummen selskapet har til gode")), (vv.banklaansteg, tr!("lånet i banken")), (vv.utlaansteg, tr!("lånet til selskapet")), (true, tr!("saldoen 31.12")), (true, tr!("ubetalte regninger")), (vv.skattefordelsteg, tr!("utsatt skattefordel"))].into_iter().filter(|(med, _)| *med).map(|(_, del)| del).collect();
     let liste = tr!("{foran} og {siste}", foran = deler.join(", "), siste = tr!("utbytte"));
     let steg = match (fjor, n) {
         (0, n) if m > 0 => tr!("Veiviseren har {i_alt} steg: {n} fra bankeksporten, {m} fra megleren, og {slutt} til slutt ({liste}).", i_alt, n, m, slutt, liste),

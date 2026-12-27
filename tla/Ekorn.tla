@@ -322,6 +322,10 @@ Bilag(h) ==
             <<(8150 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "renter_lagt_til_laan" ->
             <<(8150 :> h.belop) @@ (2290 :> -h.belop)>>
+      [] h.type = "fordring_motregnet" ->
+            <<(2290 :> h.belop) @@ (1570 :> -h.belop)>>
+      [] h.type = "salgssum_motregnet" ->
+            <<(2290 :> h.belop) @@ (1575 :> -h.belop)>>
       [] h.type = "banklaan_opptatt" ->
             <<(1920 :> h.belop) @@ (2220 :> -h.belop)>>
       [] h.type = "banklaan_betalt" ->
@@ -733,6 +737,27 @@ RenterLagtTilLaan(h) ==
     /\ res' = [res EXCEPT !.rente = @ + h.belop]
     /\ Uendret
 
+\* Motregning mot lånet fra selskap. Långiveren skylder selskapet et utbytte den har
+\* vedtatt, eller salgssum for aksjer den har kjøpt, og kravet gjøres opp mot lånet i
+\* stedet for å bli betalt. Ingen banktransaksjon: avtalen om motregningen er
+\* bilaget. Fordringen og lånet går ned like mye, aldri mer enn noen av dem, og
+\* inntekten er ført da fordringen oppsto.
+FordringMotregnet(h) ==
+    /\ h.type = "fordring_motregnet"
+    /\ h.belop > 0
+    /\ h.belop <= bal.fordring
+    /\ h.belop <= bal.andreLaan
+    /\ bal' = [bal EXCEPT !.fordring = @ - h.belop, !.andreLaan = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+SalgssumMotregnet(h) ==
+    /\ h.type = "salgssum_motregnet"
+    /\ h.belop > 0
+    /\ h.belop <= bal.salgssum
+    /\ h.belop <= bal.andreLaan
+    /\ bal' = [bal EXCEPT !.salgssum = @ - h.belop, !.andreLaan = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
 \* Lån i banken (gjeld til kredittinstitusjoner). Et nytt lån er penger inn og
 \* gjeld: det rører verken resultat eller egenkapital.
 BanklaanOpptatt(h) ==
@@ -1035,6 +1060,8 @@ Modell(h) ==
     \/ NedbetalingSelskapslaan(h)
     \/ RenterSelskapslaan(h)
     \/ RenterLagtTilLaan(h)
+    \/ FordringMotregnet(h)
+    \/ SalgssumMotregnet(h)
     \/ BanklaanOpptatt(h)
     \/ BanklaanBetalt(h)
     \/ RenterBanklaan(h)
@@ -1235,14 +1262,31 @@ LaanRoererIkkeEK ==
 
 \* Betaling av skatt og leverandørgjeld er ikke en ny kostnad. (Skatt som ikke
 \* kreves inn, går ikke gjennom banken, og reduserer skattekostnaden.)
-\* Lån fra selskap: innbetaling og nedbetaling rører verken resultat eller
-\* egenkapital. Det eneste som endrer lånet ellers, er renter lagt til det, og
+\* Lån fra selskap: innbetaling, nedbetaling og motregning rører verken resultat
+\* eller egenkapital. Det eneste som endrer lånet ellers, er renter lagt til det, og
 \* de er en rentekostnad like stor som økningen, uten bevegelse i banken.
 SelskapslaanBareRenterIResultat ==
     [][bal'.andreLaan # bal.andreLaan =>
          \/ Egenkapital' = Egenkapital /\ res' = res
          \/ /\ bal'.bank = bal.bank
             /\ res' = [res EXCEPT !.rente = @ + (bal'.andreLaan - bal.andreLaan)]]_vars
+
+\* Lånet fra selskap går bare ned på to måter. Enten er det betalt fra kontoen, og
+\* da er det som står til gode, urørt. Eller det er gjort opp mot utbytte eller
+\* salgssum selskapet hadde til gode (motregning): da er banken urørt, og det som
+\* står til gode, går ned med det samme. Ingen av delene er inntekt eller kostnad.
+SelskapslaanNedBetaltEllerMotregnet ==
+    [][bal'.andreLaan < bal.andreLaan =>
+         LET ned == bal.andreLaan - bal'.andreLaan
+         IN  /\ res' = res
+             /\ Egenkapital' = Egenkapital
+             /\ \/ /\ bal'.bank = bal.bank - ned
+                   /\ bal'.fordring = bal.fordring
+                   /\ bal'.salgssum = bal.salgssum
+                \/ /\ bal'.bank = bal.bank
+                   /\ bal'.fordring <= bal.fordring
+                   /\ bal'.salgssum <= bal.salgssum
+                   /\ bal'.fordring + bal'.salgssum = bal.fordring + bal.salgssum - ned]_vars
 
 \* Lån i banken: et nytt lån og en betaling på lånet rører verken resultat eller
 \* egenkapital, for pengene flyttes mellom banken, lånet og det som er betalt og
@@ -1279,13 +1323,17 @@ BetalingErIkkeKostnad ==
     [][(bal'.bank < bal.bank /\ (bal'.skatt < bal.skatt \/ bal'.lev < bal.lev))
            => res' = res]_vars
 
-\* Når en fordring betales inn, er det verken inntekt eller kostnad: pengene i
-\* banken øker med det fordringen går ned.
+\* Når en fordring gjøres opp, er det verken inntekt eller kostnad. Enten øker
+\* pengene i banken med det fordringen går ned, eller så går lånet fra selskap ned
+\* med det samme (motregning) og banken er urørt.
 InnbetaltFordringErIkkeInntekt ==
     [][bal'.fordring < bal.fordring =>
          /\ res' = res
          /\ Egenkapital' = Egenkapital
-         /\ bal'.bank + bal'.fordring = bal.bank + bal.fordring]_vars
+         /\ \/ /\ bal'.andreLaan = bal.andreLaan
+               /\ bal'.bank + bal'.fordring = bal.bank + bal.fordring
+            \/ /\ bal'.bank = bal.bank
+               /\ bal'.andreLaan - bal'.fordring = bal.andreLaan - bal.fordring]_vars
 
 \* En fordring oppstår bare som inntekt: egenkapitalen øker med det samme, og
 \* banken er urørt.
@@ -1294,13 +1342,17 @@ FordringErInntekt ==
          /\ bal'.bank = bal.bank
          /\ Egenkapital' - Egenkapital = bal'.fordring - bal.fordring]_vars
 
-\* Når en salgssum betales inn, er det verken gevinst, inntekt eller kostnad:
-\* pengene i banken øker med det fordringen går ned.
+\* Når en salgssum gjøres opp, er det verken gevinst, inntekt eller kostnad. Enten
+\* øker pengene i banken med det fordringen går ned, eller så går lånet fra selskap
+\* ned med det samme (motregning) og banken er urørt.
 InnbetaltSalgssumErIkkeInntekt ==
     [][bal'.salgssum < bal.salgssum =>
          /\ res' = res
          /\ Egenkapital' = Egenkapital
-         /\ bal'.bank + bal'.salgssum = bal.bank + bal.salgssum]_vars
+         /\ \/ /\ bal'.andreLaan = bal.andreLaan
+               /\ bal'.bank + bal'.salgssum = bal.bank + bal.salgssum
+            \/ /\ bal'.bank = bal.bank
+               /\ bal'.andreLaan - bal'.salgssum = bal.andreLaan - bal.salgssum]_vars
 
 \* En salgssum til gode oppstår bare ved et salg: kostpris går ut av en eierpost,
 \* banken går ikke ned, og egenkapitalen endres med gevinsten eller tapet, det vil

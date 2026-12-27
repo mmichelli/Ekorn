@@ -1217,6 +1217,14 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
         };
         spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: tekst.clone(), bilag: "Avtalen om salget av aksjene".into(), hendelse: Hendelse::SalgPaaKreditt { belop, kost, kategori } });
     }
+    // Det som er gjort opp mot lånet fra selskap ved motregning, er ikke en banklinje. Det står
+    // under «Lån fra selskap», og kommer etter det som er blitt til gode i året.
+    for (rad, utbytte) in [(MOTREGNET_RADER[0], true), (MOTREGNET_RADER[1], false)] {
+        if let Some(belop) = tall(&r.selskapslaan, 1, rad).map(i64::abs).filter(|b| *b != 0) {
+            let (hva, hendelse) = if utbytte { ("Utbytte", Hendelse::FordringMotregnet { belop }) } else { ("Salgssum", Hendelse::SalgssumMotregnet { belop }) };
+            spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("{hva} til gode gjort opp mot lånet fra selskap"), bilag: "Avtalen om motregningen".into(), hendelse });
+        }
+    }
     // Aksjer som er skrevet ned, eller der nedskrivningen er ført tilbake, er ikke en banklinje.
     // Det står under «Nedskrivning av aksjer», én rad per selskap.
     for rad in nedskrivningsrader(r)? {
@@ -1302,6 +1310,9 @@ pub(crate) const PAALOEPT_RAD: &str = "påløpte renter 31.12";
 
 /// Raden under «Lån fra selskap» for renter lagt til lånet i året.
 pub(crate) const RENTER_LAGT_TIL_RAD: &str = "renter lagt til lånet";
+/// Radene under «Lån fra selskap» for det som er gjort opp mot utbytte og mot salgssum
+/// selskapet hadde til gode hos långiveren (motregning). Radene finnes bare når det er noe.
+pub(crate) const MOTREGNET_RADER: [&str; 2] = ["motregnet mot utbytte til gode", "motregnet mot salgssum til gode"];
 
 /// Raden under «Utbytte» for et vedtatt utbytte som ikke er forfalt 31.12.
 const IKKE_FORFALT_RAD: &str = "vedtatt tidligere, med betalingsdag etter 31.12";

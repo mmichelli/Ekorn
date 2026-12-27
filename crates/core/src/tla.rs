@@ -112,7 +112,7 @@ impl Tilfeldig {
         use Hendelse::*;
         const ANDELER: [i64; 8] = [0, 1, 1999, 2000, 9000, 9001, 10_000, 10_001];
         let belop = self.belop();
-        match self.neste(50) {
+        match self.neste(53) {
             0 => InnskuddEier { belop },
             1 => NedbetalingLaan { belop },
             2 => UtbetalingAvsetning { belop },
@@ -161,6 +161,8 @@ impl Tilfeldig {
             44 => RenterPaaloept { belop },
             // Oftest null eller et lite beløp, så året kan avsluttes, og av og til for mye.
             47 => KostnadUtenFradrag { belop },
+            50 => FordringMotregnet { belop },
+            51 => SalgssumMotregnet { belop },
             45 | 46 => UtsattSkattefordel { belop: [0, 0, 33, 100_000, belop][self.neste(5) as usize] },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
         }
@@ -234,7 +236,7 @@ mod tester {
     #[test]
     fn hendelsene_for_boersnoterte_aksjer_proeves_begge_veier() {
         let proevd: Vec<(&'static str, bool)> = (1..=20).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).map(|(h, ok)| (h.navn(), ok)).collect();
-        for navn in ["til_megler", "fra_megler", "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked", "rente_megler", "kostnad_megler", "nedskrivning_marked", "reversering_marked", "utbytte_til_gode", "fordring_innbetalt", "laan_gitt", "utlaan_nedbetalt", "renter_utlaan", "renter_lagt_til_utlaan", "salg_paa_kreditt", "salg_delvis_betalt", "salgssum_innbetalt", "nedskrivning_eierpost", "reversering_eierpost", "kapitalforhoyelse", "overkurs_tilbakebetalt", "banklaan_betalt", "renter_banklaan", "renter_paaloept", "utsatt_skattefordel"] {
+        for navn in ["til_megler", "fra_megler", "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked", "rente_megler", "kostnad_megler", "nedskrivning_marked", "reversering_marked", "utbytte_til_gode", "fordring_innbetalt", "laan_gitt", "utlaan_nedbetalt", "renter_utlaan", "renter_lagt_til_utlaan", "salg_paa_kreditt", "salg_delvis_betalt", "salgssum_innbetalt", "nedskrivning_eierpost", "reversering_eierpost", "kapitalforhoyelse", "overkurs_tilbakebetalt", "banklaan_betalt", "renter_banklaan", "renter_paaloept", "utsatt_skattefordel", "fordring_motregnet", "salgssum_motregnet"] {
             for utfall in [true, false] {
                 assert!(proevd.contains(&(navn, utfall)), "{navn} ble aldri {}", if utfall { "tillatt" } else { "nektet" });
             }

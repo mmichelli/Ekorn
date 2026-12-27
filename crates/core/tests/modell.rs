@@ -1252,3 +1252,44 @@ fn oere_i_kostnad_uten_fradrag_regnes_som_i_skattemeldingen() {
     // Driftskostnadene er 101,00 kr. 0,50 kr uten fradrag er 0 kr i skattemeldingen, så fradraget er 101 kr.
     assert_eq!(tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), 100_000 - 10_100);
 }
+
+/// Utbytte eller salgssum selskapet har til gode hos långiveren kan gjøres opp mot lånet
+/// (motregning). Fordringen og lånet går ned like mye, og verken banken eller resultatet
+/// rører seg: inntekten ble ført da utbyttet ble vedtatt eller aksjene solgt.
+#[test]
+fn motregning_mot_laan_fra_selskap_roerer_verken_bank_eller_resultat() {
+    let a = Aapning { andre_laan: 2_000_000, annen_ek: -500_000, ..aapning() };
+    assert_eq!(a.eiendeler(), a.egenkapital_og_gjeld());
+    let t = steg(&Tilstand::ny(&a), H::UtbytteTilGode { belop: 1_000_000, andel: 2500 });
+    let etter = steg(&t, H::FordringMotregnet { belop: 600_000 });
+    assert_eq!((etter.bal.fordring, etter.bal.andre_laan, etter.bal.bank), (400_000, 1_400_000, t.bal.bank));
+    assert_eq!(etter.res, t.res);
+    // Aksjer solgt til långiveren, med hele salgssummen gjort opp mot lånet.
+    let solgt = steg(&etter, H::SalgPaaKreditt { belop: 1_200_000, kost: 1_000_000, kategori: Kategori::Andre });
+    let oppgjort = steg(&solgt, H::SalgssumMotregnet { belop: 1_200_000 });
+    assert_eq!((oppgjort.bal.salgssum, oppgjort.bal.andre_laan, oppgjort.bal.bank), (0, 200_000, t.bal.bank));
+    assert_eq!(oppgjort.res, solgt.res);
+    assert_eq!(oppgjort.res.gevinst, 200_000);
+}
+
+#[test]
+fn motregning_har_vakter() {
+    let a = Aapning { andre_laan: 500_000, annen_ek: 1_000_000, ..aapning() };
+    assert_eq!(a.eiendeler(), a.egenkapital_og_gjeld());
+    // Uten noe til gode er det ingenting å motregne.
+    let ny = Tilstand::ny(&a);
+    assert!(ny.utfoer(&H::FordringMotregnet { belop: 100 }).is_none());
+    assert!(ny.utfoer(&H::SalgssumMotregnet { belop: 100 }).is_none());
+    // Ikke mer enn fordringen, og ikke mer enn lånet.
+    let t = steg(&ny, H::UtbytteTilGode { belop: 800_000, andel: 1000 });
+    for belop in [0, -1, 800_001, 500_001] {
+        assert!(t.utfoer(&H::FordringMotregnet { belop }).is_none(), "{belop}");
+    }
+    let t = steg(&ny, H::SalgPaaKreditt { belop: 800_000, kost: 700_000, kategori: Kategori::Andre });
+    for belop in [0, -1, 800_001, 500_001] {
+        assert!(t.utfoer(&H::SalgssumMotregnet { belop }).is_none(), "{belop}");
+    }
+    // Uten lån fra et selskap kan ingenting gjøres opp mot det.
+    let uten = steg(&Tilstand::ny(&aapning()), H::UtbytteTilGode { belop: 800_000, andel: 1000 });
+    assert!(uten.utfoer(&H::FordringMotregnet { belop: 100 }).is_none());
+}

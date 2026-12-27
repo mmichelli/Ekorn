@@ -138,6 +138,10 @@ HVORFOR = {
     "utbytte_til_gode": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
                         "20 % eller mer både over og på/under 90 %. Det skal flagges.",
     "fordring_innbetalt": "Innbetalingen er større enn utbyttet selskapet har til gode.",
+    "fordring_motregnet": "Motregningen er større enn utbyttet selskapet har til gode, eller "
+                          "større enn lånet fra selskap.",
+    "salgssum_motregnet": "Motregningen er større enn salgssummen selskapet har til gode, "
+                          "eller større enn lånet fra selskap.",
     "utlaan_nedbetalt": "Nedbetalingen er større enn det selskapet har lånt ut på den linjen "
                         "i balansen.",
     "salg": KOSTPRIS_UT,
@@ -895,6 +899,15 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
         hendelser.append({"type": "salg_paa_kreditt", "belop": salgssum, "kost": kost,
                           "kategori": slag, "dato": f"{aar}-12-31", "beskrivelse": rd[0],
                           "bilag": "Avtalen om salget av aksjene"})
+    # Det som er gjort opp mot lånet fra selskap ved motregning, er ikke en banklinje. Det står
+    # under «Lån fra selskap», og kommer etter det som er blitt til gode i året.
+    for rad_, typ, hva in ((MOTREGNET_RADER[0], "fordring_motregnet", "Utbytte"),
+                           (MOTREGNET_RADER[1], "salgssum_motregnet", "Salgssum")):
+        motregnet = abs(tall(r["selskapslaan"], 1, rad_) or 0)
+        if motregnet:
+            hendelser.append({"type": typ, "belop": motregnet, "dato": f"{aar}-12-31",
+                              "beskrivelse": f"{hva} til gode gjort opp mot lånet fra selskap",
+                              "bilag": "Avtalen om motregningen"})
     # Aksjer som er skrevet ned, eller der nedskrivningen er ført tilbake, er ikke en banklinje.
     # Det står under «Nedskrivning av aksjer», én rad per selskap.
     for rd in nedskrivningsrader(r):
@@ -945,6 +958,9 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
 TIL_GODE_RAD = "vedtatt og ikke betalt 31.12"
 # Raden under «Fordringer» for aksjer solgt i året uten at noe av salgssummen er betalt.
 SOLGT_RAD = "solgt og ikke betalt 31.12"
+# Radene under «Lån fra selskap» for det som er gjort opp mot utbytte og mot salgssum
+# selskapet hadde til gode hos långiveren (motregning).
+MOTREGNET_RADER = ("motregnet mot utbytte til gode", "motregnet mot salgssum til gode")
 
 
 def skatt_ikke_krevd(r: dict) -> int | None:

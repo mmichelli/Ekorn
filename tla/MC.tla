@@ -219,6 +219,28 @@ MCSkattefordelAapning == [bank |-> 90, datter |-> 0, tilknyttet |-> 0, andre |->
                           andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
                           avsatt |-> 0, fremfoert |-> 100]
 
+\* Motregning mot lånet fra selskap (MCMotregning.cfg). Selskapet skylder et annet selskap
+\* 20 og har 10 til gode i utbytte fra før. Da kan utbyttet gjøres opp mot lånet i to
+\* deler, motregningen når taket både i fordringen og i lånet, et nytt utbytte og et salg
+\* på kreditt kan komme og gjøres opp samme år, og det samme kravet kan i stedet bli
+\* betalt inn eller lånet betalt ned fra kontoen.
+MCMotregningHendelser ==
+         [type : {"utbytte_til_gode"}, belop : {40}, andel : {2000}]
+    \cup [type : {"salg_paa_kreditt"}, belop : {4, 20}, kost : {10}, kategori : {"andre"}]
+    \cup [type : {"fordring_motregnet", "salgssum_motregnet"}, belop : {4, 10, 40}]
+    \cup [type : {"fordring_innbetalt", "salgssum_innbetalt"}, belop : {4}]
+    \cup [type : {"nedbetaling_selskapslaan", "renter_lagt_til_laan"}, belop : {10}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCMotregningAapning == [bank |-> 30, datter |-> 0, tilknyttet |-> 0, andre |-> 20,
+                        nedDatter |-> 0, nedTilknyttet |-> 0, nedAndre |-> 0,
+                        marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10, salgssum |-> 0,
+                        utlaanDatter |-> 0, utlaanTilknyttet |-> 0, utlaanAndre |-> 0,
+                        skattefordel |-> 0,
+                        aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
+                        andreLaan |-> 20, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
+                        avsatt |-> 0, fremfoert |-> 0]
+
 \* Kostnader uten fradrag (MCUtenFradrag.cfg). Kronen er 4, så 1 er en kvart krone og 2
 \* en halv: linja i resultatet og tillegget rundes hver for seg, og avrundingen treffes
 \* begge veier. En renteinntekt gir skatt, så kostnaden med fradrag senker den og

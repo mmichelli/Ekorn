@@ -1276,11 +1276,53 @@ en: dividend
 nb: {foran} og {siste}
 en: {foran}, and {siste}
 
-nb: Lånet er gjort opp, helt eller delvis, uten at pengene gikk over kontoen, for eksempel ved at långiveren kjøpte aksjer av selskapet
-en: The loan has been settled, in full or in part, without the money going through the account, for example by the lender buying shares from the company
+nb: Lånet er gjort opp, helt eller delvis, på en annen måte uten at pengene gikk over kontoen: ettergivelse, omgjøring til aksjer, eller motregning mot noe annet enn utbytte eller salgssum selskapet hadde til gode
+en: The loan has been settled, in full or in part, in some other way without the money going through the account: it was waived, converted to shares, or set off against something other than a dividend or sale price the company was owed
 
-nb: Et oppgjør ved motregning står ikke i bankeksporten, og et salg av aksjer til långiveren som gjøres opp mot lånet, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
-en: A settlement by set-off isn't in the bank export, and Ekorn doesn't keep books for a sale of shares to the lender that is settled against the loan. The year stops, and an accountant has to do the books for it.
+nb: Har {laangiver} kjøpt aksjer av selskapet, eller vedtatt et utbytte til selskapet, og er det gjort opp mot lånet i stedet for å bli betalt (motregning)? Da står verken salget eller utbyttet i bankeksporten. Ta tilbake svaret på «Det Ekorn ikke fører», og velg der at utbyttet eller salgssummen ikke var kommet inn på kontoen 31.12: da føres inntekten, og motregningen oppgis her.
+en: Has {laangiver} bought shares from the company, or decided a dividend to the company, and was it settled against the loan instead of being paid (set-off)? Then neither the sale nor the dividend is in the bank export. Take back your answer to "What Ekorn does not handle", and choose there that the dividend or the sale price had not reached the account at 31.12: the income is then booked, and the set-off is entered here.
+
+nb: Har {laangiver} vedtatt et utbytte til selskapet, eller kjøpt aksjer av selskapet, og er det gjort opp mot lånet i stedet for å bli betalt (motregning)? Det fører Ekorn: velg svaret for utbytte eller salg som ikke var kommet inn på kontoen 31.12, så spør Ekorn om motregningen etterpå.
+en: Has {laangiver} decided a dividend to the company, or bought shares from the company, and was it settled against the loan instead of being paid (set-off)? Ekorn keeps books for that: choose the answer for a dividend or a sale that had not reached the account at 31.12, and Ekorn asks about the set-off afterwards.
+
+nb: Utbytte fra {laangiver} gjort opp mot lånet, av {til_gode} til gode (la stå tomt hvis ikke)
+en: Dividend from {laangiver} settled against the loan, out of {til_gode} owed (leave empty if none)
+
+nb: Salgssum fra {laangiver} gjort opp mot lånet, av {til_gode} til gode (la stå tomt hvis ikke)
+en: Sale price from {laangiver} settled against the loan, out of {til_gode} owed (leave empty if none)
+
+nb: Skriv det som er gjort opp mot lånet som et beløp i kroner, eller la feltet stå tomt.
+en: Enter what was settled against the loan as an amount in kroner, or leave the field empty.
+
+nb: Du oppga {belop} gjort opp mot lånet, men selskapet har bare {kan} til gode. Motregningen kan ikke være større enn det som står til gode.
+en: You entered {belop} settled against the loan, but the company is only owed {kan}. The set-off can't be larger than what the company is owed.
+
+nb: Du oppga {belop} gjort opp mot lånet, men lånet er bare {laan} med årets renter. Det selskapet har til gode utover lånet, er ikke gjort opp ved motregning.
+en: You entered {belop} settled against the loan, but the loan is only {laan} with this year's interest. What the company is owed beyond the loan has not been settled by set-off.
+
+nb: Er noe av det selskapet har til gode, gjort opp mot lånet (motregning), oppgi beløpet i feltet for det.
+en: If any of what the company is owed was settled against the loan (set-off), enter the amount in its field.
+
+nb: Gjort opp mot lånet ved motregning: {belop}.
+en: Settled against the loan by set-off: {belop}.
+
+nb: Motregningen du oppga ({belop}), er regnet med.
+en: The set-off you entered ({belop}) is included.
+
+nb: Selskapet har {til_gode} til gode i utbytte eller salgssum. Er det {laangiver} som skylder pengene, og er de gjort opp mot lånet i stedet for å bli betalt (motregning), oppgi hvor mye. Da går lånet og det selskapet har til gode ned like mye, og ingenting føres som ny inntekt: utbyttet eller salget er alt ført. Motregning gjelder bare det {laangiver} selv skylder selskapet. Avtalen eller erklæringen om motregning er bilaget, og saldoen fra långiveren skal være etter motregningen.
+en: The company is owed {til_gode} in dividends or sale price. If it is {laangiver} that owes the money, and it was settled against the loan instead of being paid (set-off), enter how much. The loan and what the company is owed then go down by the same amount, and nothing is booked as new income: the dividend or the sale is already booked. A set-off covers only what {laangiver} itself owes the company. The agreement or declaration of set-off is the supporting document, and the balance from the lender should be the one after the set-off.
+
+nb: Avtalen eller erklæringen om motregning
+en: The agreement or declaration of set-off
+
+nb: Motregningen står ikke i banken. Avtalen eller erklæringen viser hva som er gjort opp mot lånet, og når (bokføringsloven § 10).
+en: The set-off isn't in the bank. The agreement or declaration shows what was settled against the loan, and when (bokføringsloven § 10).
+
+nb: Utbytte til gode gjort opp mot lånet fra selskap
+en: Dividend owed settled against the loan from company
+
+nb: Salgssum til gode gjort opp mot lånet fra selskap
+en: Sale price owed settled against the loan from company
 
 nb: Bankeksporten har beløp som til sammen er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.
 en: The amounts in the bank export add up to more than Ekorn handles (13 digits in kroner). Check the file.
@@ -2639,3 +2681,9 @@ en: The text suggests a later payment for shares the company sold earlier. If th
 
 nb: en senere betaling for aksjer som er solgt før
 en: a later payment for shares that were sold earlier
+
+nb: Teksten tyder på en gave eller en bot. Det er en kostnad i regnskapet, men gir normalt ikke fradrag i skatten: fradrag gis for kostnader som er pådratt for å skaffe skattepliktig inntekt (skatteloven § 6-1). Velg kostnaden som ikke gir fradrag. Er du i tvil, spør regnskapsfører.
+en: The text suggests a gift or a fine. That is an expense in the accounts, but normally gives no tax deduction: a deduction is given for expenses incurred to earn taxable income (the Tax Act, section 6-1). Choose the expense that gives no deduction. If in doubt, ask your accountant.
+
+nb: en gave eller en bot, som normalt ikke gir fradrag
+en: a gift or a fine, which normally gives no deduction

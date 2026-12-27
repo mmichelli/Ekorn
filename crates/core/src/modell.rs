@@ -401,6 +401,11 @@ pub enum Hendelse {
     NedbetalingSelskapslaan { belop: i64 },
     /// Renter på lånet fra selskapet, betalt fra kontoen.
     RenterSelskapslaan { belop: i64 },
+    /// Utbytte selskapet hadde til gode hos långiveren, gjort opp mot lånet fra långiveren
+    /// (motregning). Ingen banktransaksjon: avtalen om motregningen er bilaget.
+    FordringMotregnet { belop: i64 },
+    /// Salgssum selskapet hadde til gode hos långiveren, gjort opp mot lånet (motregning).
+    SalgssumMotregnet { belop: i64 },
     /// Renter långiveren har lagt til lånet. Ingen banktransaksjon: oppgaven fra
     /// långiveren er bilaget.
     RenterLagtTilLaan { belop: i64 },
@@ -498,6 +503,8 @@ impl Hendelse {
             Self::NedbetalingSelskapslaan { .. } => "nedbetaling_selskapslaan",
             Self::RenterSelskapslaan { .. } => "renter_selskapslaan",
             Self::RenterLagtTilLaan { .. } => "renter_lagt_til_laan",
+            Self::FordringMotregnet { .. } => "fordring_motregnet",
+            Self::SalgssumMotregnet { .. } => "salgssum_motregnet",
             Self::BanklaanOpptatt { .. } => "banklaan_opptatt",
             Self::BanklaanBetalt { .. } => "banklaan_betalt",
             Self::RenterBanklaan { .. } => "renter_banklaan",
@@ -560,14 +567,14 @@ impl Hendelse {
             | Self::KildeskattMarked { belop }
             | Self::RenteMegler { belop }
             | Self::KostnadMegler { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::UtsattSkattefordel { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::UtsattSkattefordel { .. } | Self::FordringMotregnet { .. } | Self::SalgssumMotregnet { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } | Self::UtsattSkattefordel { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::UtsattSkattefordel { belop } | Self::FordringMotregnet { belop } | Self::SalgssumMotregnet { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
             _ => None,
         }
     }
@@ -770,6 +777,8 @@ impl Tilstand {
             NedbetalingSelskapslaan { belop } => vec![vec![(2290, belop), (1920, -belop)]],
             RenterSelskapslaan { belop } => vec![vec![(8150, belop), (1920, -belop)]],
             RenterLagtTilLaan { belop } => vec![vec![(8150, belop), (2290, -belop)]],
+            FordringMotregnet { belop } => vec![vec![(2290, belop), (1570, -belop)]],
+            SalgssumMotregnet { belop } => vec![vec![(2290, belop), (1575, -belop)]],
             BanklaanOpptatt { belop } => vec![vec![(1920, belop), (2220, -belop)]],
             BanklaanBetalt { belop } => vec![vec![(1580, belop), (1920, -belop)]],
             RenterBanklaan { belop } => vec![vec![(8150, belop), (2220, self.bal.terminer - belop), (1580, -self.bal.terminer)]],
@@ -1024,6 +1033,22 @@ impl Tilstand {
                 }
                 bal.andre_laan += belop;
                 res.rente += belop;
+            }
+            // Motregning: det selskapet har til gode hos långiveren og det selskapet skylder
+            // långiveren, går ned like mye. Inntekten er ført da fordringen oppsto.
+            FordringMotregnet { belop } => {
+                if belop <= 0 || belop > bal.fordring || belop > bal.andre_laan {
+                    return None;
+                }
+                bal.fordring -= belop;
+                bal.andre_laan -= belop;
+            }
+            SalgssumMotregnet { belop } => {
+                if belop <= 0 || belop > bal.salgssum || belop > bal.andre_laan {
+                    return None;
+                }
+                bal.salgssum -= belop;
+                bal.andre_laan -= belop;
             }
             BanklaanOpptatt { belop } => {
                 bal.bank += belop;

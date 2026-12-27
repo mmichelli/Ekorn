@@ -31,6 +31,7 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld). Rører verken resultat eller egenkapital |
 | Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
 | Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
+| Utbytte eller salgssum til gode hos långiveren, gjort opp mot lånet (motregning, ikke en banktransaksjon) | Reduserer fordringen og andre langsiktige lån like mye. Verken inntekt eller kostnad. Se «Lån fra selskap» under |
 | Penger ut til et annet selskap, bekreftet som lån | Fordring (anleggsmiddel), ikke en kostnad. Se «Lån til selskap» under |
 | Penger inn fra låntakeren, bekreftet som nedbetaling, opp til utestående lån til låntakeren | Reduserer fordringen. Ikke en inntekt |
 | Renter på lån selskapet har gitt, betalt inn på kontoen | Finansinntekt, fullt skattepliktig. Se «Lån til selskap» under |
@@ -183,7 +184,8 @@ Et holdingselskap kan ha lånt penger av et annet selskap, for eksempel til å k
 - **Spør brukeren** om hver banklinje til eller fra långiveren: nytt lån, nedbetaling eller renter. Beskrivelsen alene avgjør det ikke. Låneavtalen er påkrevd bilag.
 - **Renter som legges til lånet** i stedet for å betales, står ikke i bankeksporten. Spør etter oppgaven fra långiveren over renter og saldo 31.12, før rentene som rentekostnader med lånet som motpost, og kontroller at saldoen 31.12 stemmer med oppgaven. Oppgaven er påkrevd bilag.
 - Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader (rentekostnader minus renteinntekter) over 5 millioner kroner i året, kan fradraget avskjæres (skatteloven § 6-41, slå opp med `ekorn lov sktl 6-41`). Flagg og stopp.
-- **Flagg og stopp** når lånet er gjort opp helt eller delvis uten at pengene gikk over kontoen, for eksempel når selskapet selger en eierpost til långiveren og salget gjøres opp mot lånet (motregning). Verken salget eller nedbetalingen står da i bankeksporten.
+- **Motregning.** Har långiveren vedtatt et utbytte til selskapet, eller kjøpt aksjer av selskapet, og er kravet gjort opp mot lånet i stedet for å bli betalt, står verken inntekten eller nedbetalingen i bankeksporten. Før først utbyttet eller salget som noe selskapet har til gode («Fordringer»), og før deretter motregningen: fordringen og lånet går ned like mye, og ingenting er ny inntekt. Aldri mer enn det som står til gode, og aldri mer enn lånet med årets renter. Spør brukeren om beløpet, og om det er långiveren selv som skylder pengene. Avtalen eller erklæringen om motregning er påkrevd bilag, og saldoen i oppgaven fra långiveren skal være etter motregningen.
+- **Flagg og stopp** når lånet er gjort opp helt eller delvis på en annen måte uten at pengene gikk over kontoen: ettergivelse, omgjøring til aksjer, eller motregning mot noe annet enn utbytte eller salgssum selskapet har til gode.
 - **Flagg og spør** når lånet skal betales tilbake innen ett år eller kan kreves tilbake når som helst (kortsiktig gjeld), når det er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
 
 ### Lån til selskap
@@ -435,9 +437,11 @@ Långiver: <selskap> (org.nr. <org.nr.>).
 | Lån fra selskap 01.01 | <x> |
 | Innbetalt (+) / nedbetalt (−) i året | <x> |
 | Renter lagt til lånet | <x> |
+| Motregnet mot utbytte til gode | -<x> |
+| Motregnet mot salgssum til gode | -<x> |
 | **Lån fra selskap 31.12** | <x> |
 
-«Renter lagt til lånet» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Lån fra selskap 31.12 er `andre_langsiktige_laan` i balansen.
+«Renter lagt til lånet» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Det samme gjelder de to radene om motregning, som bare er med når noe er gjort opp mot lånet: de føres etter det som er blitt til gode i året, og beløpet står også under «Fordringer», på raden «Gjort opp mot lånet fra selskap (motregning)» eller «Salgssum gjort opp mot lånet fra selskap (motregning)». «Innbetalt (+) / nedbetalt (−) i året» er bare det som gikk over kontoen. Lån fra selskap 31.12 er `andre_langsiktige_laan` i balansen.
 
 ## Lån i banken
 Bare når selskapet har, eller har hatt i året, lån i en bank.
