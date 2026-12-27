@@ -487,19 +487,31 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     // Lånet i banken står i fila bare når selskapet har et.
     sett_eller_legg(&mut linjer, "aapningsbalanse", "gjeld_til_kredittinstitusjoner", "leverandoergjeld", (s.gjeld_til_kredittinstitusjoner != 0).then_some(s.gjeld_til_kredittinstitusjoner));
     sett_eller_legg(&mut linjer, "aapningsbalanse", "paaloepte_renter", "leverandoergjeld", (s.paaloepte_renter != 0).then_some(s.paaloepte_renter));
-    // Långiveren: lista byttes ut, forklaringene (kommentarene) beholdes.
+    // Långiveren: den første i lista byttes ut, forklaringene (kommentarene) beholdes.
     if let Some(start) = linjer.iter().position(|l| l == "laangivere:" || l.starts_with("laangivere: [")) {
         let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || (!l.starts_with(' ') && !l.starts_with('#'))).map_or(linjer.len(), |(i, _)| i);
-        let kommentarer: Vec<String> = linjer[start + 1..slutt].iter().filter(|l| l.trim_start().starts_with('#')).cloned().collect();
-        let ny: Vec<String> = if s.laangiver.trim().is_empty() {
-            std::iter::once("laangivere: []".to_string()).chain(kommentarer).collect()
+        let gamle = &linjer[start + 1..slutt];
+        let er_kommentar = |l: &&String| l.trim_start().starts_with('#');
+        let kommentarer: Vec<String> = gamle.iter().filter(er_kommentar).cloned().collect();
+        // Skjemaet har felt for én långiver, den første i lista. De andre har eieren skrevet
+        // selv, og de står igjen.
+        let poster: Vec<String> = gamle.iter().filter(|l| !er_kommentar(l)).skip_while(|l| !l.starts_with("  - ")).cloned().collect();
+        let andre: Vec<String> = poster.iter().skip(1).skip_while(|l| !l.starts_with("  - ")).cloned().collect();
+        let gammel_foerste = &poster[..poster.len() - andre.len()];
+        let foerste: Vec<String> = if s.laangiver.trim().is_empty() {
+            // Et tomt felt tar bort långiveren når den er den eneste. Med flere i fila rører
+            // skjemaet ikke lista: da ville en annen långiver rykke opp som den første, og bli
+            // tatt bort neste gang skjemaet lagres.
+            if andre.is_empty() { Vec::new() } else { gammel_foerste.to_vec() }
         } else {
             let selskap = format!("  - selskap: {}", sitat(s.laangiver.trim()));
             // Har eieren selv skrevet om långiveren er i samme konsern, står det igjen så
             // lenge långiveren er den samme.
-            let samme_konsern = linjer[start + 1..slutt].iter().skip_while(|l| **l != selskap).skip(1).take_while(|l| !l.starts_with("  - ")).find(|l| l.trim_start().starts_with("samme_konsern:")).cloned();
-            ["laangivere:".to_string(), selskap, format!("    org_nummer: {}", sitat(&uten_mellomrom(&s.laangiver_org_nummer)))].into_iter().chain(samme_konsern).chain(kommentarer).collect()
+            let samme_konsern = gammel_foerste.iter().skip_while(|l| **l != selskap).skip(1).find(|l| l.trim_start().starts_with("samme_konsern:")).cloned();
+            [selskap, format!("    org_nummer: {}", sitat(&uten_mellomrom(&s.laangiver_org_nummer)))].into_iter().chain(samme_konsern).collect()
         };
+        let overskrift = if foerste.is_empty() && andre.is_empty() { "laangivere: []" } else { "laangivere:" };
+        let ny: Vec<String> = std::iter::once(overskrift.to_string()).chain(foerste).chain(andre).chain(kommentarer).collect();
         linjer.splice(start..slutt, ny);
     }
     // Eierpostene: eksempelets post ut, forklaringene (kommentarene) beholdes.
