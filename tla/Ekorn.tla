@@ -104,7 +104,7 @@ RenteTerskel == 5000000
 NullRes == [drift |-> 0, utenFradrag |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
             fin |-> 0, renteSkattefri |-> 0, renteKonsern |-> 0, rente |-> 0, renteAvSkatt |-> 0, renteTilKonsern |-> 0,
             gevinst |-> 0, tap |-> 0,
-            vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
+            vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0, skattFastsatt |-> 0,
             nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0, utsatt |-> 0,
             forhoyet |-> 0, tilbakebetalt |-> 0]
 
@@ -112,7 +112,7 @@ NullFjor == [drift |-> 0, utenFradrag |-> 0, utbDatter |-> 0, utbAndre |-> 0, fi
              rente |-> 0, renteAvSkatt |-> 0, renteTilKonsern |-> 0,
              gevinst |-> 0, tap |-> 0, nedskrevet |-> 0, reversert |-> 0,
              sklUtbytte |-> 0, sklInntekt |-> 0,
-             anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, kildeskatt |-> 0,
+             anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, skattFastsatt |-> 0, kildeskatt |-> 0,
              utsatt |-> 0,
              aarsresultat |-> 0,
              vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, tilbakebetalt |-> 0,
@@ -175,11 +175,11 @@ ResultatHittil ==
     - res.rente - res.renteAvSkatt - res.renteTilKonsern
 
 \* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
-\* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt og en nedgang i
-\* utsatt skattefordel reduserer den.
+\* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt, en nedgang i
+\* utsatt skattefordel og fjorårets skatt fastsatt høyere enn avsatt reduserer den.
 Egenkapital ==
     bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil + res.ikkeKrevd
-    - res.kildeskatt - res.utsatt - res.vedtatt
+    - res.skattFastsatt - res.kildeskatt - res.utsatt - res.vedtatt
 
 Gjeld == bal.laan + bal.andreLaan + bal.banklaan + bal.paalopt + bal.lev + bal.skatt + bal.avsatt
 
@@ -239,7 +239,10 @@ Skattekostnad(u) ==
 \* Skattekostnaden i resultatregnskapet: årets skatt, kildeskatt trukket i
 \* utlandet og endringen i utsatt skattefordel, minus fjorårets skatt som ikke
 \* kreves inn. Permanente forskjeller: skattepliktig inntekt endres ikke.
-SumSkattekostnad(u) == Skattekostnad(u) + res.kildeskatt - res.ikkeKrevd + res.utsatt
+\* Fjorårets skatt fastsatt annerledes enn avsatt er også skattekostnad: positiv
+\* når den ble fastsatt høyere.
+SumSkattekostnad(u) ==
+    Skattekostnad(u) + res.kildeskatt - res.ikkeKrevd + res.skattFastsatt + res.utsatt
 
 Aarsresultat(u) == ResultatHittil - u - SumSkattekostnad(u)
 
@@ -353,6 +356,12 @@ Bilag(h) ==
             <<(1920 :> h.belop) @@ (1579 :> -h.belop)>>
       [] h.type = "rente_skatt_tilbake" ->
             <<(1920 :> h.belop) @@ (8055 :> -h.belop)>>
+      [] h.type = "skatt_fastsatt_hoyere" ->
+            <<(8300 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "skatt_fastsatt_tilbake" ->
+            <<(1920 :> h.belop) @@ (8300 :> -h.belop)>>
+      [] h.type = "skatt_fastsatt_lavere" ->
+            <<(2500 :> h.belop) @@ (8300 :> -h.belop)>>
       [] h.type = "skatt_ikke_krevd" ->
             <<(2500 :> h.belop) @@ (8300 :> -h.belop)>>
       [] h.type = "leverandor_betalt" ->
@@ -754,6 +763,53 @@ RenteSkattTilbake(h) ==
     /\ res' = [res EXCEPT !.renteSkattefri = @ + h.belop]
     /\ Uendret
 
+\* Skatten for fjoråret er fastsatt til et annet beløp enn det som var avsatt.
+\* Forskjellen er for lite eller for mye avsatt skatt, og føres mot skattekostnaden
+\* i året skatteoppgjøret kommer: skattepliktig inntekt endres ikke. Bare når det
+\* var avsatt skatt, og bare når den fastsatte skatten fortsatt er over 0: en skatt
+\* fastsatt til 0 der regnskapet hadde skatt, eller en skatt der regnskapet ikke
+\* hadde noen, kan bety et underskudd til fremføring modellen ikke kjenner.
+\* skattIB + res.skattFastsatt er skatten slik den er fastsatt, etter det som er
+\* ført. Endringen går bare én vei i året.
+FastsattFjor == skattIB + res.skattFastsatt
+
+\* Fastsatt høyere, og forskjellen er betalt. Det som var avsatt, gjøres opp
+\* først, og selskapet har ikke skatt til gode samtidig.
+SkattFastsattHoyere(h) ==
+    /\ h.type = "skatt_fastsatt_hoyere"
+    /\ h.belop > 0
+    /\ skattIB > 0
+    /\ bal.skatt = 0
+    /\ bal.skattTilGode = 0
+    /\ res.skattFastsatt >= 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
+    /\ res' = [res EXCEPT !.skattFastsatt = @ + h.belop]
+    /\ Uendret
+
+\* Fastsatt lavere, og Skatteetaten betaler tilbake det som var betalt for mye.
+\* Det selskapet hadde til gode fra før, er gjort opp først.
+SkattFastsattTilbake(h) ==
+    /\ h.type = "skatt_fastsatt_tilbake"
+    /\ h.belop > 0
+    /\ bal.skattTilGode = 0
+    /\ res.skattFastsatt <= 0
+    /\ FastsattFjor - h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
+    /\ res' = [res EXCEPT !.skattFastsatt = @ - h.belop]
+    /\ Uendret
+
+\* Fastsatt lavere, og det som står igjen i balansen, skal ikke betales. Ingen
+\* banktransaksjon: skatteoppgjøret er bilaget.
+SkattFastsattLavere(h) ==
+    /\ h.type = "skatt_fastsatt_lavere"
+    /\ h.belop > 0
+    /\ h.belop <= bal.skatt
+    /\ res.skattFastsatt <= 0
+    /\ FastsattFjor - h.belop > 0
+    /\ bal' = [bal EXCEPT !.skatt = @ - h.belop]
+    /\ res' = [res EXCEPT !.skattFastsatt = @ - h.belop]
+    /\ Uendret
+
 \* Betalbar skatt fra fjoråret som Skatteetaten ikke krever inn. Ingen
 \* banktransaksjon: skatteoppgjøret er bilaget. «Skatte- og avgiftskrav samt
 \* tilgodebeløp ... som alene utgjør under 100 kroner, betales eller
@@ -1111,6 +1167,7 @@ Aarsslutt(h) ==
                        anvendt |-> Anvendt(u),
                        skattekostnad |-> SumSkattekostnad(u),
                        skattIkkeKrevd |-> res.ikkeKrevd,
+                       skattFastsatt |-> res.skattFastsatt,
                        kildeskatt |-> res.kildeskatt,
                        utsatt |-> res.utsatt,
                        aarsresultat |-> Aarsresultat(u),
@@ -1143,6 +1200,9 @@ Modell(h) ==
     \/ SkattForMye(h)
     \/ SkattTilbake(h)
     \/ RenteSkattTilbake(h)
+    \/ SkattFastsattHoyere(h)
+    \/ SkattFastsattTilbake(h)
+    \/ SkattFastsattLavere(h)
     \/ Kjop(h)
     \/ Salg(h)
     \/ SalgPaaKreditt(h)
@@ -1246,7 +1306,7 @@ HovedbokStemmer ==
     /\ saldo[8178] = res.tap
     /\ -saldo[8079] = res.reversert
     /\ saldo[8115] = res.nedskrevet
-    /\ saldo[8300] = res.kildeskatt - res.ikkeKrevd
+    /\ saldo[8300] = res.kildeskatt - res.ikkeKrevd + res.skattFastsatt
     /\ saldo[8320] = res.utsatt
     /\ saldo[8920] = 0 /\ saldo[8960] = 0
 
@@ -1316,11 +1376,12 @@ UtdelingHarDekning ==
 \* Kildeskatten er trukket i utlandet uansett, og endringen i utsatt skattefordel
 \* er ikke skatt som betales.
 IngenSkattMedUnderskudd ==
-    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt > 0 => fremfoert = 0
+    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt - fjor.skattFastsatt > 0 => fremfoert = 0
 
 \* Norsk skatt forutsetter positiv skattepliktig inntekt.
 SkattKreverInntekt ==
-    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt > 0 => fjor.sklInntekt > fjor.anvendt
+    fjor.skattekostnad - fjor.kildeskatt - fjor.utsatt - fjor.skattFastsatt > 0
+        => fjor.sklInntekt > fjor.anvendt
 
 \* Kildeskatten er trukket av årets utbytte, og er aldri større enn det.
 KildeskattUnderUtbytte == res.kildeskatt >= 0 /\ res.kildeskatt <= res.utbAndre
@@ -1329,6 +1390,11 @@ KildeskattUnderUtbytte == res.kildeskatt >= 0 /\ res.kildeskatt <= res.utbAndre
 \* under 100 kr.
 IkkeKrevdUnder100 ==
     res.ikkeKrevd > 0 => (res.ikkeKrevd <= skattIB /\ skattIB < 100 * Krone)
+
+\* Fjorårets skatt føres bare som fastsatt annerledes når det var avsatt skatt, og
+\* den fastsatte skatten er over 0.
+FastsattSkattErOverNull ==
+    res.skattFastsatt # 0 => (skattIB > 0 /\ FastsattFjor > 0)
 
 \* Utsatt skattefordel går ikke gjennom banken, og endringen i den er
 \* skattekostnad, krone for krone: ingen annen post i resultatet røres, så
@@ -1391,6 +1457,20 @@ RenteSkattefriErIkkeInntekt ==
              /\ fremfoert' = fremfoert
              /\ ResultatHittil' = ResultatHittil + d
              /\ SklInntekt(0)' - SklInntekt(0) \in (-Krone)..Krone]_vars
+
+\* Fjorårets skatt fastsatt annerledes enn avsatt er skattekostnad, krone for
+\* krone: ingen annen post i resultatet røres, så skattepliktig inntekt og
+\* underskuddet til fremføring er de samme som uten. Egenkapitalen endres med det
+\* samme, og pengene går enten gjennom banken eller mot betalbar skatt i balansen.
+\* Årsavslutningen nullstiller året, og er ikke en slik endring.
+FastsattSkattErSkattekostnad ==
+    [][(res'.skattFastsatt # res.skattFastsatt /\ aarNr' = aarNr) =>
+         LET d == res'.skattFastsatt - res.skattFastsatt
+         IN  /\ res' = [res EXCEPT !.skattFastsatt = @ + d]
+             /\ fremfoert' = fremfoert
+             /\ bal'.skattTilGode = bal.skattTilGode
+             /\ bal'.bank - bal'.skatt = bal.bank - bal.skatt - d
+             /\ Egenkapital' = Egenkapital - d]_vars
 
 \* Oppgjør av avsatt utbytte rører ikke egenkapitalen (ingen dobbeltføring).
 OppgjoerRoererIkkeEK ==

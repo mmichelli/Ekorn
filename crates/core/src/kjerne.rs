@@ -522,8 +522,11 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         // ikke en del av årets norske skatt (skatteloven § 16-20 første ledd).
         let regnskapet = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| spor::les_regnskap(&md).ok());
         let ikke_krevd = regnskapet.as_ref().and_then(spor::skatt_ikke_krevd).unwrap_or(0);
+        // Fjorårets skatt fastsatt annerledes enn avsatt står også i skattekostnaden uten å
+        // være en del av årets skatt.
+        let fastsatt = regnskapet.as_ref().and_then(spor::skatt_fastsatt).unwrap_or(0);
         let kildeskatt = regnskapet.as_ref().and_then(spor::kildeskatt).unwrap_or(0);
-        let foert_aarets = foert - utsatt + (ikke_krevd - kildeskatt) as f64 / 100.0;
+        let foert_aarets = foert - utsatt + (ikke_krevd - kildeskatt - fastsatt) as f64 / 100.0;
         let (beregnet, foert, foert_aarets) = (kr(beregnet), kr(foert), kr(foert_aarets));
         if kildeskatt != 0 && ikke_krevd == 0 {
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt og {kildeskatt} i kildeskatt trukket i utlandet.", beregnet, foert, kildeskatt = crate::regnskap::kr(kildeskatt)));
@@ -533,6 +536,11 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.", beregnet, foert, ikke_krevd = crate::regnskap::kr(ikke_krevd)));
         } else {
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}.", beregnet, foert));
+        }
+        if fastsatt > 0 {
+            merknader.push(tr!("Av skattekostnaden er {fastsatt} skatt for fjoråret som ble fastsatt høyere enn avsatt. Den er ikke en del av årets skatt.", fastsatt = crate::regnskap::kr(fastsatt)));
+        } else if fastsatt < 0 {
+            merknader.push(tr!("Skattekostnaden er trukket ned med {fastsatt}, fordi skatten for fjoråret ble fastsatt lavere enn avsatt. Det er ikke en del av årets skatt.", fastsatt = crate::regnskap::kr(-fastsatt)));
         }
         if utsatt > 0.0 {
             merknader.push(tr!("Av skattekostnaden er {utsatt} nedgang i utsatt skattefordel, som ikke skal betales.", utsatt = kr(utsatt)));

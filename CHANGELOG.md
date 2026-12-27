@@ -487,6 +487,33 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   tilbakebetaling som er for stor, eller skatt ført til gode mens selskapet skylder skatt.
 - En termin til Skatteetaten får ikke lenger hjelpeteksten om en betaling på et lån.
 
+### Skatt fastsatt til et annet beløp enn avsatt
+
+- **Skatten for fjoråret kan være fastsatt til et annet beløp enn regnskapet satte av.** Skatten
+  i årsregnskapet er et anslag, og skatteoppgjøret kommer året etter. Før stoppet året når
+  Skatteetaten krevde et annet beløp, også for en krone. Nå føres forskjellen mot
+  skattekostnaden i året skatteoppgjøret kommer (regnskapsloven § 4-2 andre ledd), uten å endre
+  skattepliktig inntekt.
+- **Fastsatt høyere:** spørsmålet om betalingen til Skatteetaten har et svar der du skriver
+  skatten og rentene slik skatteoppgjøret viser dem. Betalingen gjør opp «betalbar skatt», det
+  som manglet er skattekostnad, og rentene føres uten fradrag.
+- **Fastsatt lavere:** spørsmålet om innbetalingen fra Skatteetaten har et svar for skatt som
+  kommer tilbake, også når det er mer enn selskapet hadde til gode. Har selskapet betalt det
+  skatten ble fastsatt til, spør veiviseren ved årets slutt, og resten går ut av balansen.
+  Skattekostnaden kan da bli negativ, og merknadene sier hvorfor.
+- Tallene skal stemme med banken på kronen. Gjør de ikke det, sier Ekorn hva som mangler, og
+  fører ingenting. Skatteoppgjøret er bilaget.
+- Ekorn fører det bare når det var avsatt skatt, og den fastsatte skatten er over 0. En skatt
+  fastsatt til 0, eller en skatt der regnskapet ikke hadde noen, kan bety et underskudd
+  regnskapet ikke kjenner, og er fortsatt utenfor det Ekorn fører.
+- Endringen står på raden «For lite (+) / for mye (−) avsatt skatt» under «Skattemessig».
+  Kontrollen av skattemeldingen og gjennomgangen (`ekorn gjennomgang`) holder den utenfor årets
+  skatt.
+- I skattemeldingen står for lite avsatt skatt på kode 8323 og for mye avsatt på 8324, ved
+  siden av årets betalbare skatt på 8300. `config.yaml` har fått linjen `for_lite_avsatt_skatt`.
+- Bokføringsmodellen har fått de tre hendelsene i alle tre utgavene, og modellsjekken har fått
+  `MCSkattFastsatt.cfg`.
+
 ### Kortsiktig lån fra selskap
 
 - **Et lån fra et annet selskap kan stå som kortsiktig gjeld.** Skal hele lånet betales tilbake

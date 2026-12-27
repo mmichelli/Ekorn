@@ -85,6 +85,7 @@ Beregnet ==
      <<"reversering_av_nedskrivning", fjor.reversert>>,
      <<"skattekostnad", fjor.skattekostnad>>,
      <<"skatt_ikke_krevd", fjor.skattIkkeKrevd>>,
+     <<"skatt_fastsatt_endring", fjor.skattFastsatt>>,
      <<"kildeskatt", fjor.kildeskatt>>,
      <<"endring_utsatt_skatt", fjor.utsatt>>,
      <<"aarsresultat", fjor.aarsresultat>>,

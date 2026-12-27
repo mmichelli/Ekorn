@@ -102,7 +102,7 @@ AARSSLUTT_TEKST = [
 BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
                  "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad",
                  "kostnad_uten_fradrag", "rente_av_skatt", "skatt_for_mye", "skatt_tilbake",
-                 "rente_skatt_tilbake", "kjop",
+                 "rente_skatt_tilbake", "skatt_fastsatt_hoyere", "skatt_fastsatt_tilbake", "kjop",
                  "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
                  "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
@@ -161,6 +161,15 @@ HVORFOR = {
     "skatt_betalt": "Betalingen er større enn betalbar skatt i balansen.",
     "skatt_for_mye": "Selskapet har betalbar skatt i balansen, og den gjøres opp først.",
     "skatt_tilbake": "Tilbakebetalingen er større enn skatten selskapet har til gode.",
+    "skatt_fastsatt_hoyere": "Skatt for fjoråret føres bare som fastsatt høyere når det var "
+                             "avsatt skatt ved inngangen til året, den er gjort opp, og "
+                             "selskapet ikke har skatt til gode.",
+    "skatt_fastsatt_tilbake": "Skatt for fjoråret føres bare som fastsatt lavere når den "
+                              "fastsatte skatten fortsatt er over 0, det som går ut ikke er mer "
+                              "enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.",
+    "skatt_fastsatt_lavere": "Skatt for fjoråret føres bare som fastsatt lavere når den "
+                             "fastsatte skatten fortsatt er over 0, det som går ut ikke er mer "
+                             "enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.",
     "skatt_ikke_krevd": "Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke "
                         "inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som "
                         "står igjen. Avklar med regnskapsfører.",
@@ -768,6 +777,12 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return krev(False, "leverandor_betalt")
     if "betalbar skatt" in k:
         return krev(False, "skatt_betalt")
+    # Fjorårets skatt fastsatt annerledes enn avsatt: det som manglet og er betalt, og det
+    # som var betalt for mye og er kommet tilbake.
+    if "fastsatt høyere" in k:
+        return krev(False, "skatt_fastsatt_hoyere")
+    if "fastsatt lavere" in k:
+        return krev(True, "skatt_fastsatt_tilbake")
     if "renter på tilbakebetalt skatt" in k:
         return krev(True, "rente_skatt_tilbake")
     if "skatt til gode" in k:
@@ -866,6 +881,24 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Betalbar skatt for {aar - 1} som ikke kreves inn",
                           "bilag": f"Skatteoppgjøret for {aar - 1}"})
+    # Fjorårets skatt fastsatt lavere enn avsatt, der resten går ut av balansen, er ikke en
+    # banklinje. Raden under «Skattemessig» har hele endringen: det som ikke står i
+    # transaksjonsloggen, er det som går ut av betalbar skatt.
+    endring = skatt_fastsatt(r)
+    if endring is not None:
+        i_loggen = sum(h["belop"] if h["type"] == "skatt_fastsatt_hoyere" else -h["belop"]
+                       for h in hendelser
+                       if h["type"] in ("skatt_fastsatt_hoyere", "skatt_fastsatt_tilbake"))
+        if i_loggen - endring > 0:
+            # Kom det også penger tilbake, går resten ut samme dag, rett etter innbetalingen:
+            # betalinger senere i året møter da en balanse uten betalbar skatt. Ellers 31.12.
+            tilbake = [i for i, h in enumerate(hendelser) if h["type"] == "skatt_fastsatt_tilbake"]
+            plass = tilbake[-1] + 1 if tilbake else len(hendelser)
+            dato = hendelser[tilbake[-1]]["dato"] if tilbake else f"{aar}-12-31"
+            hendelser.insert(plass, {"type": "skatt_fastsatt_lavere", "belop": i_loggen - endring,
+                              "dato": dato,
+                              "beskrivelse": f"Skatt for {aar - 1} fastsatt lavere enn avsatt",
+                              "bilag": f"Skatteoppgjøret for {aar - 1}"})
     # Renter långiveren har lagt til lånet, er ikke en banklinje. De står under «Lån fra selskap».
     renter = tall(r["selskapslaan"], 1, "renter lagt til lånet")
     if renter:
@@ -1006,6 +1039,12 @@ SOLGT_RAD = "solgt og ikke betalt 31.12"
 MOTREGNET_RADER = ("motregnet mot utbytte til gode", "motregnet mot salgssum til gode")
 
 
+def skatt_fastsatt(r: dict) -> int | None:
+    """Raden under «Skattemessig» for fjorårets skatt som er fastsatt til et annet beløp enn
+    det som var avsatt. Positiv når den ble fastsatt høyere."""
+    return tall(r["skatt"], 1, "for lite (+) / for mye (−) avsatt skatt")
+
+
 def skatt_ikke_krevd(r: dict) -> int | None:
     """Raden under «Skattemessig» for fjorårets skatt som ikke kreves inn, som et positivt
     beløp. Raden står med minus, fordi den trekkes fra skattekostnaden."""
@@ -1037,6 +1076,7 @@ def rapportert(r: dict) -> dict[str, int]:
     ut["anvendt_fremfoert_underskudd"] = tall(s, 1, "anvendt fremført underskudd")
     ut["underskudd_til_fremfoering_neste_aar"] = tall(s, 1, "underskudd til fremføring neste år")
     ut["skatt_ikke_krevd"] = skatt_ikke_krevd(r)
+    ut["skatt_fastsatt_endring"] = skatt_fastsatt(r)
     ut["kildeskatt"] = kildeskatt(r)
     ut["kostnader_uten_fradrag"] = tall(s, 1, "driftskostnader uten fradrag")
     ut["renter_paa_skatt"] = tall(s, 1, "renter på skatt uten fradrag")
@@ -1135,9 +1175,15 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
     ikke_krevd = skatt_ikke_krevd(r) or 0
     kilde = kildeskatt(r) or 0
     utsatt = endring_utsatt(r) or 0
+    fastsatt = skatt_fastsatt(r) or 0
     if (beregnet_skatt is not None and skattekostnad is not None
-            and beregnet_skatt + kilde + utsatt - ikke_krevd != skattekostnad):
-        if utsatt:
+            and beregnet_skatt + kilde + utsatt - ikke_krevd + fastsatt != skattekostnad):
+        if fastsatt:
+            avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) med tilleggene og fradragene "
+                         f"under «Skattemessig», der skatten for fjoråret er fastsatt annerledes "
+                         f"enn avsatt ({kr(fastsatt)}), skal være «Skattekostnad» "
+                         f"({kr(skattekostnad)}).")
+        elif utsatt:
             avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) pluss kildeskatt ({kr(kilde)}) "
                          f"og endringen i utsatt skattefordel ({kr(utsatt)}), minus skatt som "
                          f"ikke kreves inn ({kr(ikke_krevd)}), skal være «Skattekostnad» "
@@ -1197,7 +1243,7 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
         "    IngenNegativePoster\n    SkattTilGodeBareUtenGjeld\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n"
         "    VedtattHarDekning\n    UtdelingHarDekning\n"
-        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    KildeskattUnderUtbytte\n"
+        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    FastsattSkattErOverNull\n    KildeskattUnderUtbytte\n"
         "    AvsluttetAarErDisponert\n    BanklaanFordeltVedAarsslutt\n"
         "    SkattefordelDekketAvUnderskudd\n    SporResultat\n",
         encoding="utf-8")
@@ -1661,6 +1707,7 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "anvendt_fremfoert_underskudd": "Anvendt fremført underskudd",
            "underskudd_til_fremfoering_neste_aar": "Underskudd til fremføring neste år",
            "skatt_ikke_krevd": "Avsatt skatt for fjoråret som ikke kreves inn",
+           "skatt_fastsatt_endring": "Skatt for fjoråret fastsatt annerledes enn avsatt",
            "kildeskatt": "Kildeskatt på utbytte fra utlandet",
            "kostnader_uten_fradrag": "Driftskostnader uten fradrag",
            "renter_paa_skatt": "Renter på skatt uten fradrag",

@@ -52,6 +52,7 @@ fn etikett(felt: &str) -> String {
         "anvendt_fremfoert_underskudd" => "Anvendt fremført underskudd".into(),
         "underskudd_til_fremfoering_neste_aar" => "Underskudd til fremføring neste år".into(),
         "skatt_ikke_krevd" => "Avsatt skatt for fjoråret som ikke kreves inn".into(),
+        "skatt_fastsatt_endring" => "Skatt for fjoråret fastsatt annerledes enn avsatt".into(),
         "kildeskatt" => "Kildeskatt på utbytte fra utlandet".into(),
         "kostnader_uten_fradrag" => "Driftskostnader uten fradrag".into(),
         "renter_paa_skatt" => "Renter på skatt uten fradrag".into(),
@@ -81,6 +82,8 @@ fn hvorfor(t: &Tilstand, h: &Hendelse) -> String {
         Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
         Hendelse::SkattForMye { .. } => tr!("Selskapet har betalbar skatt i balansen, og den gjøres opp først."),
         Hendelse::SkattTilbake { .. } => tr!("Tilbakebetalingen er større enn skatten selskapet har til gode."),
+        Hendelse::SkattFastsattHoyere { .. } => tr!("Skatt for fjoråret føres bare som fastsatt høyere når det var avsatt skatt ved inngangen til året, den er gjort opp, og selskapet ikke har skatt til gode."),
+        Hendelse::SkattFastsattTilbake { .. } | Hendelse::SkattFastsattLavere { .. } => tr!("Skatt for fjoråret føres bare som fastsatt lavere når den fastsatte skatten fortsatt er over 0, det som går ut ikke er mer enn betalbar skatt i balansen, og selskapet ikke har skatt til gode."),
         Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
         Hendelse::UtsattSkattefordel { .. } => tr!("Utsatt skattefordel 31.12 kan ikke være negativ. Utsatt skatt (gjeld) er utenfor det Ekorn kan føre."),
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
@@ -1316,6 +1319,14 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     if k.contains("betalbar skatt") {
         return krev(false, SkattBetalt { belop: b });
     }
+    // Fjorårets skatt fastsatt annerledes enn avsatt: det som manglet og er betalt, og det
+    // som var betalt for mye og er kommet tilbake.
+    if k.contains("fastsatt høyere") {
+        return krev(false, SkattFastsattHoyere { belop: b });
+    }
+    if k.contains("fastsatt lavere") {
+        return krev(true, SkattFastsattTilbake { belop: b });
+    }
     if k.contains("renter på tilbakebetalt skatt") {
         return krev(true, RenteSkattTilbake { belop: b });
     }
@@ -1433,6 +1444,27 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
     if let Some(belop) = skatt_ikke_krevd(r).filter(|b| *b != 0) {
         let fjor = aar - 1;
         spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Betalbar skatt for {fjor} som ikke kreves inn"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattIkkeKrevd { belop } });
+    }
+    // Fjorårets skatt fastsatt lavere enn avsatt, der resten går ut av balansen, er ikke en
+    // banklinje. Raden under «Skattemessig» har hele endringen: det som ikke står i
+    // transaksjonsloggen, er det som går ut av betalbar skatt.
+    if let Some(endring) = skatt_fastsatt(r) {
+        let i_loggen: i64 = spor
+            .iter()
+            .map(|p| match p.hendelse {
+                Hendelse::SkattFastsattHoyere { belop } => belop,
+                Hendelse::SkattFastsattTilbake { belop } => -belop,
+                _ => 0,
+            })
+            .sum();
+        if i_loggen - endring > 0 {
+            let fjor = aar - 1;
+            // Kom det også penger tilbake, går resten ut samme dag, rett etter innbetalingen:
+            // betalinger senere i året møter da en balanse uten betalbar skatt. Ellers 31.12.
+            let etter = spor.iter().rposition(|p| matches!(p.hendelse, Hendelse::SkattFastsattTilbake { .. }));
+            let (plass, dato) = etter.map_or((spor.len(), format!("{aar}-12-31")), |i| (i + 1, spor[i].dato.clone()));
+            spor.insert(plass, Post { dato, beskrivelse: format!("Skatt for {fjor} fastsatt lavere enn avsatt"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattFastsattLavere { belop: i_loggen - endring } });
+        }
     }
     // Renter långiveren har lagt til lånet, er ikke en banklinje. De står under «Lån fra selskap».
     if let Some(belop) = renter_lagt_til(r).filter(|b| *b != 0) {
@@ -1556,6 +1588,14 @@ pub fn skatt_ikke_krevd(r: &Regnskap) -> Option<i64> {
     tall(&r.skatt, 1, IKKE_KREVD_RAD).map(i64::abs)
 }
 
+/// Raden under «Skattemessig» for fjorårets skatt som er fastsatt til et annet beløp enn det
+/// som var avsatt. Positiv når den ble fastsatt høyere. Raden finnes bare når det er noe.
+pub(crate) const FASTSATT_RAD: &str = "for lite (+) / for mye (−) avsatt skatt";
+
+pub fn skatt_fastsatt(r: &Regnskap) -> Option<i64> {
+    tall(&r.skatt, 1, FASTSATT_RAD)
+}
+
 /// Raden under «Skattemessig» for driftskostnader som ikke gir fradrag. Raden finnes bare
 /// når det er noe.
 pub(crate) const UTEN_FRADRAG_RAD: &str = "driftskostnader uten fradrag";
@@ -1639,6 +1679,7 @@ pub fn rapportert(r: &Regnskap) -> Vec<(&'static str, i64)> {
     ut.push(("anvendt_fremfoert_underskudd", tall(s, 1, "anvendt fremført underskudd")));
     ut.push(("underskudd_til_fremfoering_neste_aar", tall(s, 1, "underskudd til fremføring neste år")));
     ut.push(("skatt_ikke_krevd", skatt_ikke_krevd(r)));
+    ut.push(("skatt_fastsatt_endring", skatt_fastsatt(r)));
     ut.push(("kildeskatt", kildeskatt(r)));
     ut.push(("kostnader_uten_fradrag", tall(s, 1, UTEN_FRADRAG_RAD)));
     ut.push(("renter_paa_skatt", tall(s, 1, RENTE_AV_SKATT_RAD)));
@@ -1729,9 +1770,11 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
         _ => {}
     }
     if let (Some(b), Some(s)) = (tall(&r.skatt, 1, "beregnet skatt"), tall(&r.resultat, 1, "skattekostnad")) {
-        let (k, kilde, utsatt) = (skatt_ikke_krevd(r).unwrap_or(0), kildeskatt(r).unwrap_or(0), endring_utsatt(r).unwrap_or(0));
-        if b + kilde - k + utsatt != s {
-            avvik.push(if utsatt != 0 {
+        let (k, kilde, utsatt, fastsatt) = (skatt_ikke_krevd(r).unwrap_or(0), kildeskatt(r).unwrap_or(0), endring_utsatt(r).unwrap_or(0), skatt_fastsatt(r).unwrap_or(0));
+        if b + kilde - k + utsatt + fastsatt != s {
+            avvik.push(if fastsatt != 0 {
+                tr!("«Beregnet skatt» ({beregnet}) med tilleggene og fradragene under «Skattemessig», der skatten for fjoråret er fastsatt annerledes enn avsatt ({fastsatt}), skal være «Skattekostnad» ({kostnad}).", beregnet = kr(b), fastsatt = kr(fastsatt), kostnad = kr(s))
+            } else if utsatt != 0 {
                 tr!("«Beregnet skatt» ({beregnet}) pluss kildeskatt ({kildeskatt}) og endringen i utsatt skattefordel ({utsatt}), minus skatt som ikke kreves inn ({ikke_krevd}), skal være «Skattekostnad» ({kostnad}).", beregnet = kr(b), kildeskatt = kr(kilde), utsatt = kr(utsatt), ikke_krevd = kr(k), kostnad = kr(s))
             } else if kilde != 0 {
                 tr!("«Beregnet skatt» ({beregnet}) pluss kildeskatt ({kildeskatt}) minus skatt som ikke kreves inn ({ikke_krevd}) skal være «Skattekostnad» ({kostnad}).", beregnet = kr(b), kildeskatt = kr(kilde), ikke_krevd = kr(k), kostnad = kr(s))

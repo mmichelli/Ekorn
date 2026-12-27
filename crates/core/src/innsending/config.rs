@@ -66,6 +66,9 @@ pub struct Resultatregnskap {
     /// Den delen av skattekostnaden som er endring i utsatt skattefordel: nedgang er kostnad
     /// (positiv), økning trekker skattekostnaden ned (negativ). Resten er betalbar skatt.
     pub endring_utsatt_skattefordel: f64,
+    /// Den delen av skattekostnaden som er fjorårets skatt fastsatt annerledes enn avsatt:
+    /// for lite avsatt er kostnad (positiv), for mye avsatt trekker skattekostnaden ned.
+    pub for_lite_avsatt_skatt: f64,
 }
 
 impl Resultatregnskap {
@@ -92,6 +95,7 @@ impl Resultatregnskap {
             nedskrivning_av_finansielle_eiendeler: k(self.nedskrivning_av_finansielle_eiendeler),
             skattekostnad: k(self.skattekostnad),
             endring_utsatt_skattefordel: k(self.endring_utsatt_skattefordel),
+            for_lite_avsatt_skatt: k(self.for_lite_avsatt_skatt),
         }
     }
 
@@ -687,6 +691,7 @@ fn les_resultat(r: &Yaml, felt: &str) -> Result<Resultatregnskap, KonfigFeil> {
         nedskrivning_av_finansielle_eiendeler: t("finansposter", "nedskrivning_av_finansielle_eiendeler")?,
         skattekostnad: tall(hent(r, "skattekostnad"), &format!("{felt}.skattekostnad"))?,
         endring_utsatt_skattefordel: tall(hent(r, "endring_utsatt_skattefordel"), &format!("{felt}.endring_utsatt_skattefordel"))?,
+        for_lite_avsatt_skatt: tall(hent(r, "for_lite_avsatt_skatt"), &format!("{felt}.for_lite_avsatt_skatt"))?,
     })
 }
 

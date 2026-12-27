@@ -1848,3 +1848,18 @@ en: Rentebegrensning: the list in regnskap.md has no row for the company itself.
 
 nb: Rentebegrensning: netto rentekostnader i den norske delen av konsernet er {sum}, som er over 25 millioner kroner. Da er det ikke nok med en oversikt, og skattemeldingen må ha hele beregningen av rentebegrensningen.
 en: Rentebegrensning: net interest expense in the Norwegian part of the group is {sum}, which is over 25 million kroner. A list is then not enough, and the tax return must have the full interest limitation calculation.
+
+nb: Av skattekostnaden er {fastsatt} skatt for fjoråret som ble fastsatt høyere enn avsatt. Den er ikke en del av årets skatt.
+en: Of the tax expense, {fastsatt} is tax for last year that was assessed at more than was set aside. It is not part of this year's tax.
+
+nb: Skattekostnaden er trukket ned med {fastsatt}, fordi skatten for fjoråret ble fastsatt lavere enn avsatt. Det er ikke en del av årets skatt.
+en: The tax expense is reduced by {fastsatt}, because the tax for last year was assessed at less than was set aside. That is not part of this year's tax.
+
+nb: Skatt for fjoråret føres bare som fastsatt høyere når det var avsatt skatt ved inngangen til året, den er gjort opp, og selskapet ikke har skatt til gode.
+en: Last year's tax is only booked as assessed higher when tax was set aside at the start of the year, it is settled, and the company has no tax refund due.
+
+nb: Skatt for fjoråret føres bare som fastsatt lavere når den fastsatte skatten fortsatt er over 0, det som går ut ikke er mer enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.
+en: Last year's tax is only booked as assessed lower when the assessed tax is still above 0, what is taken out is no more than tax payable in the balance sheet, and the company has no tax refund due.
+
+nb: «Beregnet skatt» ({beregnet}) med tilleggene og fradragene under «Skattemessig», der skatten for fjoråret er fastsatt annerledes enn avsatt ({fastsatt}), skal være «Skattekostnad» ({kostnad}).
+en: "Beregnet skatt" ({beregnet}) with the additions and deductions under "Skattemessig", where last year's tax was assessed at a different amount than was set aside ({fastsatt}), should equal "Skattekostnad" ({kostnad}).

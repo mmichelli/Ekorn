@@ -345,8 +345,11 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         ("skattekostnad: ", Some("skattekostnad")),
         // Den delen av skattekostnaden som er endring i utsatt skattefordel.
         ("endring_utsatt_skattefordel: ", Some("endring_utsatt_skatt")),
+        // Den delen som er fjorårets skatt fastsatt annerledes enn avsatt: for lite avsatt er
+        // positivt, for mye avsatt negativt.
+        ("for_lite_avsatt_skatt: ", Some("skatt_fastsatt_endring")),
     ];
-    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x) || x == crate::spor::KONSERNRENTE) && f(x) == 0);
+    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x) || x == crate::spor::KONSERNRENTE || x == "skatt_fastsatt_endring") && f(x) == 0);
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 

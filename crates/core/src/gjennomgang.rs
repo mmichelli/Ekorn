@@ -212,7 +212,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") - kroner("kostnader_uten_fradrag") + kroner("rentekostnader") - kroner("renter_paa_skatt") + kroner(spor::KONSERNRENTE)),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
-                ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd") - tall("kildeskatt") - tall("endring_utsatt_skatt")),
+                ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd") - tall("skatt_fastsatt_endring") - tall("kildeskatt") - tall("endring_utsatt_skatt")),
             ]
             .into_iter()
             // Driftskostnader som ikke gir fradrag, står i resultatet og er ikke med i fradraget over.
@@ -223,11 +223,13 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
             .chain((tall("renter_paa_tilbakebetalt_skatt") != 0).then(|| ("Renter på tilbakebetalt skatt, skattefrie (skatteloven § 5-60), holdt utenfor", tall("renter_paa_tilbakebetalt_skatt"))))
             // Fjorårets skatt under 100 kr som ikke kreves inn, går ut mot skattekostnaden.
             .chain((tall("skatt_ikke_krevd") != 0).then(|| ("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd"))))
+            // Fjorårets skatt fastsatt annerledes enn avsatt er skattekostnad i år.
+            .chain((tall("skatt_fastsatt_endring") != 0).then(|| ("Skatt for fjoråret fastsatt annerledes enn avsatt (høyere +, lavere −), lagt til", tall("skatt_fastsatt_endring"))))
             // Kildeskatt trukket i utlandet på utbytte kommer i tillegg til den norske skatten.
             .chain((tall("kildeskatt") != 0).then(|| ("Kildeskatt trukket i utlandet på utbytte, uten fradrag i norsk skatt (skatteloven § 16-20), lagt til", tall("kildeskatt"))))
             // Endringen i utsatt skattefordel er skattekostnad uten å være skatt for året.
             .chain((tall("endring_utsatt_skatt") != 0).then(|| ("Endring i utsatt skattefordel (nedgang +, økning −), lagt til", tall("endring_utsatt_skatt"))))
-            .chain((tall("skatt_ikke_krevd") != 0 || tall("kildeskatt") != 0 || tall("endring_utsatt_skatt") != 0).then(|| ("Skattekostnad i resultatregnskapet", tall("skattekostnad"))))
+            .chain((tall("skatt_ikke_krevd") != 0 || tall("skatt_fastsatt_endring") != 0 || tall("kildeskatt") != 0 || tall("endring_utsatt_skatt") != 0).then(|| ("Skattekostnad i resultatregnskapet", tall("skattekostnad"))))
             .chain((tall("utsatt_skattefordel") != 0).then(|| ("Utsatt skattefordel 31.12 (høyst 22 % av underskuddet til fremføring)", tall("utsatt_skattefordel"))))
             .chain([
                 ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
