@@ -40,6 +40,7 @@ MODEL = [
     ("Renteinntekt fra banken", "Annen finansinntekt. Den er fullt skattepliktig, og fritaksmetoden gjelder ikke for den"),
     ("Renter banken belaster kontoen (debetrenter)", "Rentekostnad"),
     ("Lån fra et annet selskap", "Andre langsiktige lån, som er gjeld. Nedbetalinger reduserer lånet, og rentene er rentekostnader, enten de er betalt fra kontoen eller lagt til lånet"),
+    ("Utbytte eller salgssum som långiveren skylder selskapet, og som er trukket fra lånet", "Dette heter motregning, og ingen penger går over kontoen. Utbyttet er inntekt det året det ble vedtatt, og et salg føres med gevinst eller tap det året aksjene gikk over til kjøperen. Deretter går lånet og det selskapet har til gode, ned like mye. Avtalen om motregningen er bilaget"),
     ("Lån selskapet gir et annet selskap", "En fordring, og ikke en kostnad. Nedbetalinger reduserer fordringen, og rentene er finansinntekt som er fullt skattepliktig. Lån til deg eller dine nærmeste fører appen ikke"),
     ("Lån i banken med nedbetalingsplan", "Gjeld til kredittinstitusjoner. Det selskapet betaler på lånet, fordeles ved årets slutt etter bankens årsoppgave: avdragene reduserer gjelden, og rentene og gebyrene er rentekostnader"),
     ("Renter til eier eller renter til Skatteetaten", "Appen spør deg hva det var"),
