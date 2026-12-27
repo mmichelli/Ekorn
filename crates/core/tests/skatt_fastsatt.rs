@@ -604,6 +604,7 @@ fn restskatt_under_100_kr_kreves_ikke_inn() {
     assert!(kontroll.spor.iter().any(|p| p.hendelse == Hendelse::SkattIkkeKrevd { belop: 5_000 }), "{md}");
     assert!(rad(md, "Avsatt skatt for 2025 som ikke kreves inn").contains("| -50 |") && rad(md, "Skattekostnad").contains("| 852 |"), "{md}");
     assert!(!md.contains("fastsatt 50 kr"), "{md}");
+    assert!(md.contains("betalbar skatt for året og for lite eller for mye avsatt skatt for året før"), "{md}");
     // Årets skatt står for seg i næringsspesifikasjonen, og de 50 som for mye avsatt.
     let yaml = d::config(md, SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(20_000), ..Default::default() }).unwrap();
     let b = kontroller("restskatt under 100 kr", &yaml);
@@ -628,6 +629,9 @@ fn fastsatt_naer_det_som_er_betalt_er_gjort_opp() {
         let vv = foer(NESTEN, &aarsslutt(&[("belop", "49150")], &[("skatteoppgjoer", "lavere", &[("fastsatt", fastsatt)])]));
         assert!(vv.neste.as_ref().is_some_and(|s| s.feil.is_some()), "{fastsatt}");
     }
+    // Fastsatt som avsatt: da er det svaret for beløp under 100 kr som gjelder.
+    let vv = foer(NESTEN, &aarsslutt(&[("belop", "49150")], &[("skatteoppgjoer", "lavere", &[("fastsatt", "5000")])]));
+    assert!(vv.neste.as_ref().is_some_and(|s| s.feil.as_ref().is_some_and(|f| f.contains("velg «Ingenting å betale"))));
     // Er 100 kr eller mer igjen, kreves det inn.
     let bank = NESTEN.replace("-2475", "-2450");
     let vv = foer(&bank, &aarsslutt(&[("belop", "49200")], &[]));

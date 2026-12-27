@@ -1679,7 +1679,7 @@ impl Regler<'_> {
                 }
                 if renter != Some(belop - til_gode) {
                     return Err(tr!(
-                        "Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Da skal rentene være {rest}: skriv dem slik skatteoppgjøret viser dem. Viser skatteoppgjøret andre renter, har Skatteetaten fastsatt en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.",
+                        "Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Da skal rentene være {rest}: skriv dem slik skatteoppgjøret viser dem. Viser skatteoppgjøret andre renter, har Skatteetaten fastsatt en annen skatt enn regnskapet har. Er det et svar for skatt som ble fastsatt høyere eller lavere enn avsatt, velg det. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.",
                         til_gode = kr(til_gode),
                         belop = kr(belop),
                         rest = kr(belop - til_gode)
@@ -1705,7 +1705,7 @@ impl Regler<'_> {
                 };
                 let (forsinket, tillegg) = forsinket.zip(tillegg).filter(|(f, t)| f + t == rest).ok_or_else(|| {
                     tr!(
-                        "Oppgi forsinkelsesrentene og rentetillegget slik kravet fra Skatteetaten viser dem. Forsinkelsesrentene skal være mer enn 0, og de to skal til sammen være {rest}: betalingen er {belop}, og betalbar skatt i balansen er {skatt}. Viser kravet en annen sum, krevde Skatteetaten en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.",
+                        "Oppgi forsinkelsesrentene og rentetillegget slik kravet fra Skatteetaten viser dem. Forsinkelsesrentene skal være mer enn 0, og de to skal til sammen være {rest}: betalingen er {belop}, og betalbar skatt i balansen er {skatt}. Viser kravet en annen sum, krevde Skatteetaten en annen skatt enn regnskapet har. Ble skatten fastsatt høyere enn avsatt, velg svaret for det, og skriv skatten og rentene der. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.",
                         rest = kr(rest),
                         belop = kr(belop),
                         skatt = kr(skyldig_skatt)
@@ -2161,7 +2161,7 @@ impl Regler<'_> {
                         auto = Some(("skatt", tr!("Betaling til Skatteetaten, innenfor betalbar skatt i balansen, gjør opp skattegjelden.")));
                     } else if b.skatt > 0 && belop > b.skatt {
                         hjelp.push(tr!(
-                            "Betalingen er {mer} mer enn betalbar skatt i balansen ({skatt}). Restskatt som ikke er betalt innen 31. mai året etter inntektsåret, får rentetillegg (skattebetalingsloven § 11-5), og rentetillegget gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Står {mer} som renter i skatteoppgjøret, velg skatten med renter. Ble skatten betalt etter forfall, er noe av beløpet forsinkelsesrenter, som gir fradrag: velg skatten med forsinkelsesrenter, og skriv hvor mye de er. Krevde Skatteetaten en annen skatt enn den som står i balansen, er det utenfor det Ekorn fører.",
+                            "Betalingen er {mer} mer enn betalbar skatt i balansen ({skatt}). Restskatt som ikke er betalt innen 31. mai året etter inntektsåret, får rentetillegg (skattebetalingsloven § 11-5), og rentetillegget gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Står {mer} som renter i skatteoppgjøret, velg skatten med renter. Ble skatten betalt etter forfall, er noe av beløpet forsinkelsesrenter, som gir fradrag: velg skatten med forsinkelsesrenter, og skriv hvor mye de er. Ble skatten fastsatt høyere enn avsatt, velg svaret for det.",
                             mer = kr(belop - b.skatt),
                             skatt = kr(b.skatt)
                         ));
@@ -3170,6 +3170,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         // fordi et krav under 100 kr ikke kreves inn.
         let (hendelser, gjelder, hvorfor, utfall) = if svar.valg == "lavere" {
             let Some(fastsatt) = svar.belop("fastsatt").filter(|f| *f > 0 && *f < avsatt && (*f - betalt).abs() < hundre) else {
+                // Er den fastsatt som avsatt, og resten under 100 kr, er det svaret over som gjelder.
+                if rest < hundre && svar.belop("fastsatt").is_some_and(|f| f >= avsatt && f - betalt < hundre) {
+                    spoer!(Spoersmaal { feil: Some(tr!("Skatten er fastsatt til det som var avsatt, eller mer, og mindre enn 100 kr er igjen å betale. Så lite kreves ikke inn: velg «Ingenting å betale: beløpet var under 100 kr». Ingenting er lagret.")), ..s })
+                }
                 let feil = tr!("Selskapet har betalt {betalt} av skatten for {fjoraar}, og {avsatt} var avsatt. Svaret gjelder når skatteoppgjøret viser mer enn 0 og mindre enn {avsatt}, og under 100 kr fra det som er betalt: så lite kreves ikke inn og betales ikke tilbake. Viser det et annet beløp, skylder selskapet fortsatt skatt, eller det har penger til gode: velg «Noe annet». Ingenting er lagret.", betalt = kr(betalt), avsatt = kr(avsatt), fjoraar);
                 spoer!(Spoersmaal { feil: Some(feil), ..s })
             };
@@ -5246,7 +5250,7 @@ fn noter(g: &Grunnlag, slutt: &Tilstand, kortsiktig: Kortsiktig, laansdel: Selsk
     } else {
         "Skattekostnaden er betalbar skatt for året. Utsatt skatt og utsatt skattefordel er ikke regnskapsført."
     };
-    let skatteprinsipp = if slutt.fjor.skatt_fastsatt == 0 { skatteprinsipp.to_string() } else { skatteprinsipp.replacen("betalbar skatt for året", "betalbar skatt for året og for lite eller for mye avsatt skatt for året før", 1) };
+    let skatteprinsipp = if slutt.fjor.skatt_fastsatt == 0 && slutt.fjor.skatt_ikke_krevd == 0 { skatteprinsipp.to_string() } else { skatteprinsipp.replacen("betalbar skatt for året", "betalbar skatt for året og for lite eller for mye avsatt skatt for året før", 1) };
     note(
         "Regnskapsprinsipper",
         format!("Årsregnskapet er satt opp etter regnskapsloven og god regnskapsskikk for små foretak, under forutsetning om fortsatt drift. Aksjer i datterselskap, investeringer i tilknyttet selskap og andre aksjer er vurdert til kostpris.{nedskrivningsprinsipp} {utbytteprinsipp}{salgsprinsipp} Gjeld er ført til pålydende. {skatteprinsipp}{boers_prinsipp}"),

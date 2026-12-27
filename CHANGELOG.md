@@ -30,6 +30,9 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Et år som ikke er sendt inn, i et selskap med et datterselskap eller et morselskap:**
   veiviseren spør hvem i konsernet som gir oversikten over rentene i skattemeldingen. Svar, og
   lag filene på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
+- **Et år som ikke er sendt inn, og som har skatt for året før som ikke kreves inn:** lag filene på
+  nytt med `ekorn config <år>` og `ekorn innsending <år>`. Beløpet har fått en egen kode i
+  skattemeldingen.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.

@@ -96,7 +96,7 @@ Ført med Ekorns veiviser fra `2026/bankeksport.csv`. Svarene står i `2026/svar
 Teksten under er et utkast til noter til årsregnskapet. Les den gjennom: den bygger på regnskapet og selskap.yaml, og Ekorn vet ikke alt om selskapet.
 
 **Note 1 Regnskapsprinsipper**
-Årsregnskapet er satt opp etter regnskapsloven og god regnskapsskikk for små foretak, under forutsetning om fortsatt drift. Aksjer i datterselskap, investeringer i tilknyttet selskap og andre aksjer er vurdert til kostpris. Utbytte fra aksjene er inntektsført når det er mottatt. Gjeld er ført til pålydende. Skattekostnaden er betalbar skatt for året. Utsatt skatt og utsatt skattefordel er ikke regnskapsført.
+Årsregnskapet er satt opp etter regnskapsloven og god regnskapsskikk for små foretak, under forutsetning om fortsatt drift. Aksjer i datterselskap, investeringer i tilknyttet selskap og andre aksjer er vurdert til kostpris. Utbytte fra aksjene er inntektsført når det er mottatt. Gjeld er ført til pålydende. Skattekostnaden er betalbar skatt for året og for lite eller for mye avsatt skatt for året før. Utsatt skatt og utsatt skattefordel er ikke regnskapsført.
 
 **Note 2 Ansatte og godtgjørelser**
 Selskapet har ikke hatt ansatte i 2026, og har ikke betalt lønn eller annen godtgjørelse til daglig leder eller styret.
