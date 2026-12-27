@@ -50,6 +50,11 @@ fn foer(bank: &str, svar: Svarene) -> v::Veiviser {
     loop {
         let vv = v::kjor(&g).unwrap();
         let Some(s) = vv.neste.as_ref().filter(|s| s.feil.is_none()) else { return vv };
+        // Et annet selskap i konsernet gir oversikten over rentene: testene her gjelder noe annet.
+        if s.id == "rentebegrensning" {
+            g.svar.legg_til(Svar::ny(s, "annet", &[("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]));
+            continue;
+        }
         let Some(i) = svar.iter().enumerate().position(|(i, (id, _, _))| !brukt[i] && (s.id == *id || s.tittel.contains(id) || s.tekst.contains(id))) else { return vv };
         brukt[i] = true;
         g.svar.legg_til(Svar::ny(s, svar[i].1, svar[i].2));

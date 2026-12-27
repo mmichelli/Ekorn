@@ -74,6 +74,28 @@ fn laan_fra_et_annet_selskap_krever_laangiveren_og_lagres_med_den() {
     assert!(!Selskap::les(&byttet).unwrap().laan_fra_konsern(2025).unwrap());
 }
 
+/// Skjemaet har ikke felt for alt en eierpost kan ha. Det eieren selv har skrevet på posten,
+/// står igjen når skjemaet lagres på nytt, og faller bort når posten byttes ut.
+#[test]
+fn det_eieren_har_skrevet_paa_en_eierpost_staar_igjen() {
+    let t = tempfile::tempdir().unwrap();
+    let mut s = Skjema { bankinnskudd: 25_000, ..jonas() };
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 30_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
+    skjema::skriv(t.path(), &s).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let kostpris = "    kostpris: 30000\n";
+    assert!(yaml.contains(kostpris), "{yaml}");
+    fs::write(t.path().join("selskap.yaml"), yaml.replacen(kostpris, &format!("{kostpris}    datterselskap: true\n    utenlandsk: true\n"), 1)).unwrap();
+    skjema::skriv(t.path(), &s).unwrap();
+    let paa_nytt = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let post = &Selskap::les(&paa_nytt).unwrap().eierposter[0];
+    assert!(post.er_datter().unwrap() && post.utenlandsk, "{paa_nytt}");
+    s.eierposter[0].selskap = "Et Annet Selskap AS".into();
+    skjema::skriv(t.path(), &s).unwrap();
+    let byttet = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert!(!byttet.contains("\n    datterselskap:") && !byttet.contains("\n    utenlandsk:"), "{byttet}");
+}
+
 #[test]
 fn et_utfylt_skjema_gir_en_selskap_yaml_som_leses_og_ikke_har_eksempeldata() {
     let t = tempfile::tempdir().unwrap();

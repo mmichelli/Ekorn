@@ -41,12 +41,15 @@ fn grunnlag(aar: i32, selskap: &str, bank: &str, fjor: Option<&str>) -> Grunnlag
 }
 
 /// Svarer på hvert spørsmål etter id-en, til veiviseren er ferdig, mangler et svar eller avviser et.
+/// Et annet selskap i konsernet gir oversikten over rentene, når testen ikke sier noe annet.
+const RENTEBEGRENSNING: (&str, &str, &[(&str, &str)]) = ("rentebegrensning", "annet", &[("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]);
+
 fn kjor(g: &mut Grunnlag, svar: Svarene) -> v::Veiviser {
     let mut forrige = String::new();
     loop {
         let vv = v::kjor(g).unwrap();
         let Some(s) = vv.neste.as_ref().filter(|s| s.feil.is_none()) else { return vv };
-        let Some((_, valg, felt)) = svar.iter().find(|(id, _, _)| s.id == *id) else { return vv };
+        let Some((_, valg, felt)) = svar.iter().find(|(id, _, _)| s.id == *id).or((s.id == RENTEBEGRENSNING.0).then_some(&RENTEBEGRENSNING)) else { return vv };
         if forrige == s.id {
             return vv;
         }

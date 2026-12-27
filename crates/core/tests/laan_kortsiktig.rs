@@ -71,6 +71,7 @@ fn foer(aar: i32, selskap: &str, linjer: &[(&str, &str, i64)], fjor: Option<&str
             (None, "kontoer" | "utenfor_ekorn" | "skattefordel") => ("nei", vec![]),
             (None, "verdifall") => ("ja", vec![]),
             (None, "utbytte_aapning") => ("foer", vec![]),
+            (None, "rentebegrensning") => ("annet", vec![("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]),
             (None, _) => panic!("ubesvart: {} {}", s.id, s.tekst),
         };
         g.svar.legg_til(Svar::ny(&s, valg, &felt));

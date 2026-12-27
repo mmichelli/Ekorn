@@ -1806,3 +1806,36 @@ en: The loan from a company is booked as debt to a group company, but according 
 
 nb: Etter selskap.yaml er långiveren i samme konsern som selskapet, men lånet er ført som gjeld til andre. Rentene skal da stå på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1).
 en: According to selskap.yaml the lender is in the same group as the company, but the loan is booked as debt to others. The interest then belongs on the line “Rentekostnad til foretak i samme konsern” (the Accounting Act, section 6-1).
+
+nb: regnskap.md, «Rentebegrensning»: tabellen «Oversikten gis av» skal ha én rad med navnet og organisasjonsnummeret til selskapet som gir oversikten.
+en: regnskap.md, “Rentebegrensning”: the table “Oversikten gis av” must have one row with the name and organisation number of the company that gives the list.
+
+nb: regnskap.md, «Rentebegrensning»: raden «{rad}» mangler netto rentekostnader som et tall.
+en: regnskap.md, “Rentebegrensning”: the row “{rad}” has no net interest expense as a number.
+
+nb: Selskapet har {belop} i rentekostnader til selskaper i samme konsern, og selskap.yaml har {antall} långivere i konsernet. Skattemeldingen skal ha rentene for hvert selskap, og den fordelingen har ikke Ekorn. En regnskapsfører må lage skattemeldingen for {aar}.
+en: The company has {belop} in interest expense to companies in the same group, and selskap.yaml has {antall} lenders in the group. The tax return must have the interest for each company, and Ekorn does not have that split. An accountant must prepare the tax return for {aar}.
+
+nb: Selskapet har {belop} i renteinntekter fra selskaper i samme konsern, og selskap.yaml har {antall} låntakere i konsernet. Skattemeldingen skal ha rentene for hvert selskap, og den fordelingen har ikke Ekorn. En regnskapsfører må lage skattemeldingen for {aar}.
+en: The company has {belop} in interest income from companies in the same group, and selskap.yaml has {antall} borrowers in the group. The tax return must have the interest for each company, and Ekorn does not have that split. An accountant must prepare the tax return for {aar}.
+
+nb: {felt} mangler navnet på selskapet.
+en: {felt} is missing the name of the company.
+
+nb: {felt} må ha navnet og et gyldig organisasjonsnummer for hvert selskap.
+en: {felt} must have the name and a valid organisation number for each company.
+
+nb: {felt}.oversikt må være «annet» eller «selv» (fikk «{verdi}»).
+en: {felt}.oversikt must be “annet” or “selv” (got “{verdi}”).
+
+nb: Selskapet var i konsern ved inngangen til {aar}, og regnskapet mangler «Rentebegrensning». Skattemeldingen skal ha opplysninger om rentene i konsernet (skatteloven § 6-41), og får dem ikke slik regnskapet står. Er året ikke sendt inn, før det på nytt med veiviseren: den spør hvem som gir oversikten.
+en: The company was in a group at the start of {aar}, and the accounts have no “Rentebegrensning” section. The tax return must have information about the interest in the group (the Tax Act, section 6-41), and does not get it from the accounts as they stand. If the year has not been filed, do it again with the wizard: it asks who gives the list.
+
+nb: Rentebegrensning: regnskap.md har {oppgitt} i netto rentekostnader for {selskap}, rentene i resultatet gir {modell}.
+en: Rentebegrensning: regnskap.md has {oppgitt} in net interest expense for {selskap}, the interest in the income statement gives {modell}.
+
+nb: Rentebegrensning: oversikten i regnskap.md mangler raden for selskapet selv.
+en: Rentebegrensning: the list in regnskap.md has no row for the company itself.
+
+nb: Rentebegrensning: netto rentekostnader i den norske delen av konsernet er {sum}, som er over 25 millioner kroner. Da er det ikke nok med en oversikt, og skattemeldingen må ha hele beregningen av rentebegrensningen.
+en: Rentebegrensning: net interest expense in the Norwegian part of the group is {sum}, which is over 25 million kroner. A list is then not enough, and the tax return must have the full interest limitation calculation.

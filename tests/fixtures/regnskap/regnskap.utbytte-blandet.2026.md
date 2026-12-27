@@ -83,6 +83,13 @@ Ført med Ekorns veiviser fra `2026/bankeksport.csv`. Svarene står i `2026/svar
 | Ubetalte regninger per 31.12 | 0 |
 | **Leverandørgjeld 31.12** | 0 |
 
+## Rentebegrensning
+Selskapet var i konsern ved inngangen til 2026 (skatteloven § 6-41 femte ledd). Et annet selskap i konsernet gir oversikten over netto rentekostnader i den norske delen av konsernet, og skattemeldingen viser til det.
+
+| Oversikten gis av | Org.nr. |
+|---|---|
+| Konsernregnskap AS | 911111128 |
+
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |
 |---|---|--:|---|

@@ -136,6 +136,7 @@ fn foer(aar: i32, selskap: &str, linjer: &[(&str, &str, i64)], fjor: Option<&str
             (None, "kontoer" | "utenfor_ekorn" | "skattefordel") => ("nei", vec![]),
             (None, "verdifall") => ("ja", vec![]),
             (None, "utbytte_aapning") => ("foer", vec![]),
+            (None, "rentebegrensning") => ("annet", vec![("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]),
             (None, _) => panic!("ubesvart: {} {}", s.id, s.tekst),
         };
         g.svar.legg_til(Svar::ny(&s, valg, &felt));
@@ -348,35 +349,4 @@ fn gjennomgangen_fanger_at_regnskapet_og_selskap_yaml_er_uenige() {
     let funn = konsernfunn(&sjekk, Some(&konsern));
     assert!(funn.len() == 1 && funn[0].contains("ført som gjeld til andre"), "{funn:?}");
     assert!(konsernfunn(&sjekk, None).is_empty());
-}
-
-/// Grensen for rentefradraget gjelder konsernet samlet når selskapet er i konsern
-/// (skatteloven § 6-41 fjerde ledd): 25 millioner kroner for den norske delen. Ekorn ser bare
-/// dette selskapets renter, og sier fra når selskapet har netto rentekostnader og er i konsern.
-#[test]
-fn selskap_i_konsern_med_rentekostnader_faar_merknad_om_grensen_for_konsernet() {
-    const MERKNAD: &str = "25 millioner kroner";
-    let vv = foer(2025, KONSERN, &[GEBYR, BETALT_RENTE], None, SVAR);
-    let md_ = md(&vv);
-    assert!(md_.contains(MERKNAD) && md_.contains("i konsern med Datter Drift AS"), "{md_}");
-    assert_eq!(Selskap::les(KONSERN).unwrap().konsernselskaper(2025).unwrap(), vec!["Datter Drift AS".to_string()]);
-
-    // Uten datterselskap er selskapet ikke i konsern, og grensen er 5 millioner kroner.
-    let tilknyttet = KONSERN.replace("eierandel_prosent: 100", "eierandel_prosent: 30");
-    let vv = foer(2025, &tilknyttet, &[GEBYR, BETALT_RENTE], None, SVAR);
-    assert!(!md(&vv).contains(MERKNAD), "{}", md(&vv));
-    assert!(Selskap::les(&tilknyttet).unwrap().konsernselskaper(2025).unwrap().is_empty());
-
-    // En långiver eieren selv har sagt er i konsernet, teller.
-    let soester = tilknyttet.replace("laangivere:\n  - selskap: \"Datter Drift AS\"\n    org_nummer: \"911111128\"", "laangivere:\n  - selskap: \"Datter Drift AS\"\n    org_nummer: \"911111128\"\n    samme_konsern: true");
-    assert_eq!(Selskap::les(&soester).unwrap().konsernselskaper(2025).unwrap(), vec!["Datter Drift AS".to_string()]);
-
-    // Det gjør også en eier som er et selskap med over halvparten av aksjene.
-    let mor = tilknyttet.replace("  - navn: \"Kari Nordmann\"\n    fodselsnummer: \"24847799354\"", "  - navn: \"Mor Holding AS\"\n    org_nummer: \"920000010\"");
-    assert_ne!(mor, tilknyttet);
-    assert_eq!(Selskap::les(&mor).unwrap().konsernselskaper(2025).unwrap(), vec!["Mor Holding AS".to_string()]);
-
-    // Uten netto rentekostnader er det ingenting å si fra om.
-    let vv = foer(2025, KONSERN, &[GEBYR], None, &[("selskapslaan", "oppgi", &[("renter", "0"), ("saldo", "1000000")]), LANG, ("saldo", "oppgi", &[("belop", "19700")])]);
-    assert!(!md(&vv).contains(MERKNAD), "{}", md(&vv));
 }

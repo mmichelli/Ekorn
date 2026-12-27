@@ -189,7 +189,7 @@ Et holdingselskap kan ha lånt penger av et annet selskap, for eksempel til å k
 - **Spør brukeren til slutt i året** når lånet skal betales tilbake. Skal hele lånet betales tilbake innen ett år etter 31.12, eller kan långiveren kreve det tilbake når som helst, er det kortsiktig gjeld: raden i balansen heter da `Lån fra selskap (kortsiktig)` og står under kortsiktig gjeld, etter avsatt utbytte, i stedet for `Andre langsiktige lån`. Et lån med avdrag står som langsiktig i sin helhet (regnskapsloven § 5-13 tredje ledd, slå opp med `ekorn lov rskl 5-13`). Kontoen er 2290 uansett: det er bare plassen i balansen og i innsendingen (annen kortsiktig gjeld) som endres.
 - **Fjorårets tall står der fjorårets regnskap hadde lånet** (regnskapsloven § 6-6). Det året lånet skifter plass, har balansen begge radene: årets tall på den ene og fjorårets på den andre, med 0 i den andre kolonnen. Det samme gjelder `Lån fra aksjonær` og `Lån fra aksjonær (kortsiktig)`.
 - **Långiver i samme konsern.** Er långiveren et datterselskap (en eierpost med samme navn og over 50 % eierandel), eller står den med `samme_konsern: true` under `laangivere` i `selskap.yaml` (et søsterselskap eller et morselskap), er rentene **rentekostnad til foretak i samme konsern** (konto 8130, regnskapsloven § 6-1, slå opp med `ekorn lov rskl 6-1`). Raden i resultatet heter `Rentekostnad til foretak i samme konsern` og står foran `Rentekostnader`, seksjonen heter `## Lån fra selskap i samme konsern`, og banklinjene med renter får betegnelsen `Renter på lån fra selskap i samme konsern`. `ekorn sjekk` leser forholdet fra overskriften og betegnelsen. Lånet står på konto 2290 som ellers, med koden for gjeld til selskap i samme konsern i SAF-T-fila og næringsspesifikasjonen (2260, eller 2920 når det er kortsiktig). Noten om lånet skal si hvor mye av gjelden som gjelder foretak i samme konsern og tilknyttet selskap (§ 7-36 femte ledd). Fradraget i skatten er det samme som for andre renter.
-- **Selskap i konsern.** Har selskapet netto rentekostnader og er i konsern (et datterselskap, en långiver i samme konsern, eller en eier som er et selskap med over halvparten av aksjene), gjelder grensen for rentefradraget konsernet samlet: 25 millioner kroner i netto rentekostnader for den norske delen (skatteloven § 6-41 fjerde ledd, slå opp med `ekorn lov sktl 6-41`). De andre selskapenes renter står ikke i bankeksporten. Si fra til brukeren, og be dem avklare det med regnskapsføreren når selskapene i konsernet har store lån.
+- **Selskap i konsern.** Et selskap som ved utgangen av året før var med i et konsernregnskap, eller kunne ha vært det, er selskap i konsern (skatteloven § 6-41 femte ledd, slå opp med `ekorn lov sktl 6-41`). Et datterselskap selskapet eide ved inngangen til året er nok, og det er også en aksjonær som er et selskap med over halvparten av aksjene. Da skal skattemeldingen ha opplysninger om rentene i den norske delen av konsernet, også når rentene er små. Spør brukeren hvem i konsernet som gir oversikten over netto rentekostnader: et annet selskap (navn og organisasjonsnummer), eller selskapet selv (da trengs netto rentekostnader for hvert av de andre norske selskapene i konsernet). Skriv svaret under `## Rentebegrensning` i `regnskap.md`. Er netto rentekostnader i den norske delen av konsernet over 25 millioner kroner til sammen (fjerde ledd), flagg og stopp: da må skattemeldingen ha hele beregningen, og den lager ikke Ekorn. Svar aldri på brukerens vegne, og gjett ikke de andre selskapenes tall.
 - **Flagg og spør** når bare noen av långiverne er i konsernet, eller når aksjene i et datterselskap som er långiver, er solgt i året. Lånene fra flere selskaper føres samlet, og forholdet 31.12 avgjør: før da alt som andre rentekostnader, og si fra om at fordelingen må avklares med regnskapsføreren.
 - **Flagg og spør** når lånet er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
 
@@ -481,6 +481,23 @@ Lån selskapet har gitt andre selskaper. Låntaker: <selskap> (org.nr. <org.nr.>
 | **Lån til datterselskap 31.12** | <x> |
 
 Radene gjentas for `tilknyttet selskap` og `annet selskap` når selskapet har slike lån. «Renter lagt til lånet til …» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Saldoen 31.12 er lik linjen i balansen. De tre linjene for lån og linjen «Renteinntekt fra foretak i samme konsern» står bare i resultatregnskapet og balansen når selskapet har eller hadde slike lån, og da står ikke raden «Langsiktige fordringer».
+
+## Rentebegrensning
+Bare når selskapet var i konsern ved inngangen til året (se «Selskap i konsern» over). Gir et annet selskap i konsernet oversikten over rentene:
+
+| Oversikten gis av | Org.nr. |
+|---|---|
+| <selskap> | <org.nr.> |
+
+Gir selskapet oversikten selv, står hvert norske selskap i konsernet med netto rentekostnader (rentekostnader minus renteinntekter, negativt når renteinntektene er størst). Selskapet selv står først, med tallet fra resultatet i hele kroner:
+
+| Selskap | Org.nr. | Netto rentekostnader <år> |
+|---|---|--:|
+| <selskapet selv> | <org.nr.> | <x> |
+| <annet selskap> | <org.nr.> | <x> |
+| **Sum** | | <x> |
+
+`ekorn sjekk` holder oversikten mot regnskapet: tallet for selskapet selv skal være rentene i resultatet, og summen kan ikke være over 25 millioner kroner. `ekorn config` leser seksjonen og skriver `rentebegrensning` i `config.yaml`. Gjennomgangen sier fra når selskapet var i konsern og seksjonen mangler.
 
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |

@@ -46,13 +46,16 @@ eierposter:
 
 type Svarene<'a> = &'a [(&'a str, &'a str, &'a [(&'a str, &'a str)])];
 
+/// Et annet selskap i konsernet gir oversikten over rentene, når testen ikke sier noe annet.
+const RENTEBEGRENSNING: (&str, &str, &[(&str, &str)]) = ("rentebegrensning", "annet", &[("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]);
+
 fn foer(bank: &str, svar: Svarene) -> v::Veiviser {
     let mut g = Grunnlag { aar: 2026, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(bank, 2026).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None };
     let mut forrige = String::new();
     loop {
         let vv = v::kjor(&g).unwrap();
         let Some(s) = vv.neste.as_ref().filter(|s| s.feil.is_none()) else { return vv };
-        let Some((_, valg, felt)) = svar.iter().find(|(id, _, _)| s.id == *id) else { return vv };
+        let Some((_, valg, felt)) = svar.iter().find(|(id, _, _)| s.id == *id).or((s.id == RENTEBEGRENSNING.0).then_some(&RENTEBEGRENSNING)) else { return vv };
         if forrige == s.id {
             return vv;
         }

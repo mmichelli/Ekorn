@@ -114,10 +114,15 @@ aapningsbalanse:
 # Companies that have lent the company money (optional). Ekorn recognises bank lines to
 # and from them by name, and asks at the end of the year how much interest was added to
 # the loan. The loan agreement and the lender's statement of interest and balance are
-# attachments.
+# attachments. If the lender is also a shareholding below, write the name the same way: a
+# subsidiary is in the same group as the company, and the interest is then interest expense
+# to a group company. If the lender is in the same group without the company owning it (a
+# sister company or a parent company), write samme_konsern: true.
 laangivere: []
 #   - selskap: "Lender AS"
 #     org_nummer: "987654321"
+#     samme_konsern: true            # same group. Optional. Leave it out when the
+#                                    # shareholding decides
 
 # Companies the company has lent money to (optional). Ekorn recognises bank lines to and
 # from them by name, and asks at the end of the year how much interest was added to the
@@ -128,6 +133,22 @@ laangivere: []
 laantakere: []
 #   - selskap: "Borrower AS"
 #     org_nummer: "912345678"
+
+# Other Norwegian companies in the same group as the company that are not listed elsewhere
+# in the file (optional): sister companies, and companies the subsidiaries own. The
+# subsidiaries are under eierposter, and a parent company is under aksjonaerer with
+# org_nummer. A company in a group must give information about the interest in the Norwegian
+# part of the group in the tax return (the Tax Act, section 6-41), and the wizard asks about
+# it at the end of the year.
+# konsern:
+#   - selskap: "Sister Property AS"
+#     org_nummer: "912345678"
+#
+# The ultimate parent company of the group, when it is not the shareholder that owns more
+# than half of the shares (optional). The tax return names the ultimate parent company.
+# konsernspiss:
+#   selskap: "Top Holding AS"
+#   org_nummer: "912345678"
 
 # Shareholdings (eierposter) in other companies, at cost (financial fixed assets).
 # Change this only when you buy or sell. A holding that is sold stays here, with solgt_aar.
@@ -160,6 +181,8 @@ eierposter:
                                      # the share of the votes differs from it, or control
                                      # follows from an agreement (for example the right to
                                      # elect the majority of the board)
+    # utenlandsk: true               # foreign. Optional. The company is foreign: a foreign
+                                     # subsidiary is not part of the Norwegian part of the group
 
 # Accountant (optional). If an authorised accountant prepared the annual accounts, or
 # assisted with them, the annual accounts for the Register of Company Accounts must say so.

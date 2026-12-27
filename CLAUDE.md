@@ -118,6 +118,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 
 - Ekorn sender selv. `ekorn config <år>` skriver `<år>/config.yaml` (tallgrunnlaget, med fødselsnummer, utenfor git), `ekorn innsending <år>` bygger og kontrollerer filene fra den, og eieren sender med `ekorn send`.
 - Årsregnskapet sendes med det skjemaet har felt for i notene (antall årsverk), og aksjenoten som vedlegg når selskapet eier andre aksjer. Notene i `regnskap.md` er et utkast eieren leser gjennom.
+- Et selskap som var i konsern ved inngangen til året (et datterselskap, eller en aksjonær som er et selskap med over halvparten av aksjene), skal gi opplysninger om rentene i den norske delen av konsernet i skattemeldingen (skatteloven § 6-41). Veiviseren spør hvem som gir oversikten, svaret står under «Rentebegrensning» i `regnskap.md`, og `ekorn config` tar det med. Er konsernet over 25 millioner kroner i netto rentekostnader, stopper året.
 - `formuesverdi_aksjer` (RF-1088S post 209) kan ikke utledes fra bankeksporten. Eieren oppgir den (`ekorn config <år> --formuesverdi <kroner>`), for alle aksjene til sammen. Svarer eieren «vet ikke», kan aksjonærregisteroppgaven (frist 31. januar) likevel lages og sendes, men ikke skattemeldingen.
 
 ## Versjonering og CHANGELOG

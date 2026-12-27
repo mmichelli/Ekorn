@@ -21,7 +21,7 @@ use yaml_rust2::Yaml;
 use crate::megler::{Meglerlinje, Portefolje};
 use crate::modell::{Hendelse, Kategori, Tilstand};
 use crate::regnskap::{kr, norm, til_ore, LAAN_KORTSIKTIG_RAD, SELSKAPSLAAN_KORTSIKTIG_RAD};
-use crate::spor::{self, Laangiver, Laangiverslag, Salgslinje, Selskap};
+use crate::spor::{self, Konsernselskap, Laangiver, Laangiverslag, Renteoversikt, Salgslinje, Selskap};
 use crate::sprak::{self, Sprak};
 use crate::tr;
 
@@ -544,6 +544,8 @@ pub struct Veiviser {
     pub selskapslaansteg: bool,
     /// Spørsmålet om når lånet fra et annet selskap skal betales tilbake.
     pub laanevilkaarsteg: bool,
+    /// Om et av stegene til slutt er spørsmålet om rentene i konsernet.
+    pub rentebegrensningssteg: bool,
     /// Om et av stegene til slutt er spørsmålet om lånet i banken.
     pub banklaansteg: bool,
     /// Om et av stegene til slutt er spørsmålet om utsatt skattefordel.
@@ -3705,6 +3707,147 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     }
     let utlaansdel = Utlaansdel { laantakere: &laantakere, gitt: utlaan_gitt, lagt_til: utlaan_lagt_til };
 
+    // Rentene i konsernet. Et selskap i konsern skal gi opplysninger om rentene i den norske
+    // delen av konsernet i skattemeldingen, også når de er små (skatteloven § 6-41). Ett
+    // selskap gir oversikten for alle, og de andre viser til det. Selskapets egne renter er
+    // ferdig ført her: ingen av stegene under fører renter.
+    let mut renteoversikt: Option<Renteoversikt> = None;
+    // Et datterselskap eid ved inngangen til året, eller et morselskap, avgjør saken. Har eieren
+    // bare oppgitt at et selskap er i samme konsern, vet Ekorn ikke fra når, og spør.
+    let sikkert_med = g.selskap.konsern_ved_inngangen(aar)?;
+    let sikkert = !sikkert_med.is_empty();
+    let i_konsern_med = if sikkert { sikkert_med } else { g.selskap.oppgitt_konsern(aar)? };
+    if !i_konsern_med.is_empty() {
+        use crate::modell::hele_kroner;
+        vv.rentebegrensningssteg = true;
+        vv.steg_i_alt += 1;
+        let navn = g.selskap.navn.clone();
+        let andre = g.selskap.norsk_konsern(aar)?;
+        let liste = |navn: Vec<&str>| navn.join(", ");
+        // Samme avrunding som skattemeldingen: hver linje i hele kroner.
+        let egen = hele_kroner(tilstand.res.rente) + hele_kroner(tilstand.res.rente_til_konsern) - hele_kroner(tilstand.res.fin) - hele_kroner(tilstand.res.rente_konsern);
+        let mut hjelp = vec![
+            tr!("Et selskap er i konsern etter denne regelen når det ved utgangen av året før var med i et konsernregnskap, eller kunne ha vært det. Det gjelder også små konsern som ikke lager konsernregnskap: et holdingselskap med et datterselskap er nok (skatteloven § 6-41 femte ledd)."),
+            tr!("Netto rentekostnader er rentekostnadene minus renteinntektene. Er de 25 millioner kroner eller lavere til sammen i den norske delen av konsernet, kuttes ikke fradraget, og det er nok med en oversikt over tallet for hvert selskap. Ett selskap gir den, og de andre viser til det i sine skattemeldinger."),
+            if andre.is_empty() {
+                tr!("Ekorn kjenner ingen andre norske selskaper i konsernet per 31.12.{aar}. Har konsernet flere, skriv dem under konsern i selskap.yaml.", aar)
+            } else {
+                tr!("Ekorn kjenner disse andre norske selskapene i konsernet per 31.12.{aar}: {selskaper}. Har konsernet flere, skriv dem under konsern i selskap.yaml.", aar, selskaper = liste(andre.iter().map(|k| k.navn.as_str()).collect()))
+            },
+        ];
+        if let Some(mor) = g.selskap.morselskap_ved(&format!("{aar}-12-31")) {
+            hjelp.push(tr!("Skattemeldingen oppgir {mor} som det øverste morselskapet. Er det et selskap lenger opp, skriv det under konsernspiss i selskap.yaml.", mor = mor.navn));
+        }
+        let mut annet = valg(
+            "annet",
+            &tr!("Et annet selskap i konsernet gir oversikten, og {navn} er med i den", navn = navn.clone()),
+            &tr!("Skattemeldingen viser til det selskapet. Du står inne for at oversikten er riktig, og at netto rentekostnader i den norske delen av konsernet er 25 millioner kroner eller lavere til sammen."),
+        );
+        annet.felt = vec![
+            Felt { id: "navn".into(), ledetekst: tr!("Navnet på selskapet som gir oversikten"), slag: Feltslag::Tekst, valgfritt: false },
+            Felt { id: "org_nummer".into(), ledetekst: tr!("Organisasjonsnummeret til det selskapet"), slag: Feltslag::Tekst, valgfritt: false },
+        ];
+        let mut selv = valg(
+            "selv",
+            &tr!("{navn} gir oversikten", navn = navn.clone()),
+            &tr!("Skattemeldingen får netto rentekostnader for hvert norske selskap i konsernet. Tallet for {navn} regner Ekorn ut: {egen}.", navn = navn.clone(), egen = kr(egen)),
+        );
+        selv.felt = andre
+            .iter()
+            .enumerate()
+            .map(|(i, k)| Felt { valgfritt: true, ..belopsfelt(&format!("rente{}", i + 1), &tr!("Netto rentekostnader i {selskap} i {aar}, med minus foran når renteinntektene er størst (tomt er 0)", selskap = k.navn.clone(), aar)) })
+            .collect();
+        let uten_nummer: Vec<&str> = andre.iter().filter(|k| !crate::kjerne::orgnr_ok(&k.org_nummer)).map(|k| k.navn.as_str()).collect();
+        if !uten_nummer.is_empty() {
+            selv.sperret = Some(tr!(
+                "{selskap} mangler et gyldig organisasjonsnummer. Skriv org_nummer for selskapet i selskap.yaml. Er selskapet utenlandsk, skriv utenlandsk: true på eierposten: da hører det ikke til den norske delen av konsernet.",
+                selskap = liste(uten_nummer)
+            ));
+        }
+        let over = utenfor(
+            "over",
+            &tr!("Netto rentekostnader i den norske delen av konsernet er over 25 millioner kroner til sammen"),
+            &tr!("Da kan rentefradraget avskjæres, og skattemeldingen må ha hele beregningen av rentebegrensningen (skatteloven § 6-41). Den lager ikke Ekorn."),
+        );
+        let med = liste(i_konsern_med.iter().map(String::as_str).collect());
+        let (tekst, alle_valg) = if sikkert {
+            let tekst = tr!(
+                "{navn} var i konsern med {med} ved inngangen til {aar}. Da skal skattemeldingen ha opplysninger om rentene i den norske delen av konsernet, også når rentene er små. Ett av selskapene gir oversikten for alle. Hvem gir den for {aar}?",
+                navn = navn.clone(),
+                med,
+                aar
+            );
+            (tekst, vec![annet, selv, over])
+        } else {
+            let tekst = tr!(
+                "Etter selskap.yaml er {navn} i konsern med {med}. Var {navn} i konsern alt ved utgangen av {fjor}, skal skattemeldingen for {aar} ha opplysninger om rentene i den norske delen av konsernet, også når rentene er små. Ett av selskapene gir oversikten for alle. Hvem gir den for {aar}?",
+                navn = navn.clone(),
+                med,
+                fjor = aar - 1,
+                aar
+            );
+            let ikke = valg(
+                "ikke",
+                &tr!("{navn} var ikke i konsern ved utgangen av {fjor}", navn = navn.clone(), fjor = aar - 1),
+                &tr!("Da regnes selskapet ikke som selskap i konsern i {aar}, og skattemeldingen skal ikke ha oversikten.", aar),
+            );
+            (tekst, vec![annet, selv, ikke, over])
+        };
+        let s = Spoersmaal {
+            lov: vec!["sktl 6-41".into()],
+            // Endres konsernet, gjelder ikke tallene i et gammelt svar lenger.
+            gjelder: liste(andre.iter().map(|k| k.navn.as_str()).collect()),
+            ..enkelt("rentebegrensning", tr!("Rentene i konsernet"), tekst, hjelp, alle_valg)
+        };
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+            vv.utenfor_svar = Some(s.id.clone());
+            vv.merknader = merknader.vist;
+            return Ok(vv);
+        }
+        let utfall = if svar.valg == "ikke" {
+            tr!("{navn} var ikke i konsern ved utgangen av {fjor}. Skattemeldingen får ikke oversikten over rentene i konsernet.", navn = navn.clone(), fjor = aar - 1)
+        } else if svar.valg == "annet" {
+            let annet_navn = svar.felt.get("navn").map(|n| n.trim().to_string()).unwrap_or_default();
+            let org: String = svar.felt.get("org_nummer").map(|o| o.split_whitespace().collect()).unwrap_or_default();
+            if annet_navn.is_empty() {
+                spoer!(Spoersmaal { feil: Some(tr!("Navnet på selskapet som gir oversikten, mangler.")), ..s })
+            }
+            if org == g.selskap.org_nummer {
+                spoer!(Spoersmaal { feil: Some(tr!("{org} er organisasjonsnummeret til {navn} selv. Gir {navn} oversikten, velg det svaret. Ellers skriv et annet selskap i konsernet.", org = org.clone(), navn = navn.clone())), ..s })
+            }
+            if !crate::kjerne::orgnr_ok(&org) {
+                spoer!(Spoersmaal { feil: Some(tr!("«{org}» er ikke et gyldig organisasjonsnummer. Det har ni sifre, og det siste er et kontrollsiffer.", org = org.clone())), ..s })
+            }
+            let utfall = tr!("{selskap} (org.nr. {org}) gir oversikten over rentene i konsernet.", selskap = annet_navn.clone(), org = org.clone());
+            renteoversikt = Some(Renteoversikt::Annet(Konsernselskap { navn: annet_navn, org_nummer: org }));
+            utfall
+        } else {
+            let mut rader = vec![(Konsernselskap { navn: navn.clone(), org_nummer: g.selskap.org_nummer.clone() }, egen)];
+            for (i, k) in andre.iter().enumerate() {
+                let felt = format!("rente{}", i + 1);
+                let netto = match svar.felt.get(&felt).filter(|t| !t.trim().is_empty()) {
+                    None => 0,
+                    Some(_) => match svar.belop(&felt) {
+                        Some(b) => hele_kroner(b),
+                        None => spoer!(Spoersmaal { feil: Some(tr!("Skriv netto rentekostnader i {selskap} som et beløp i kroner, for eksempel 12500, eller -12500 når renteinntektene er størst.", selskap = k.navn.clone())), ..s }),
+                    },
+                };
+                rader.push((k.clone(), netto));
+            }
+            let sum: i64 = rader.iter().map(|(_, netto)| netto).sum();
+            if sum > 25_000_000 * crate::modell::KRONE {
+                spoer!(Spoersmaal { feil: Some(tr!("Netto rentekostnader i den norske delen av konsernet blir {sum}, som er over 25 millioner kroner. Da er det ikke nok med en oversikt. Stemmer tallene, velg det siste svaret.", sum = kr(sum))), ..s })
+            }
+            renteoversikt = Some(Renteoversikt::Selv(rader));
+            tr!("{navn} gir oversikten. Netto rentekostnader i den norske delen av konsernet: {sum}.", navn = navn.clone(), sum = kr(sum))
+        };
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+    }
+
     let mut oppgi = valg("oppgi", &tr!("Oppgi saldoen"), &tr!("Ekorn sammenligner den med saldoen bankeksporten gir. Stemmer de ikke, føres ikke året."));
     oppgi.felt.push(belopsfelt("belop", &tr!("Saldo på kontoen 31.12.{aar} ifølge banken", aar)));
     let kilde = if fjor.is_some() { tr!("hentet fra {fjoraar}/regnskap.md", fjoraar) } else { tr!("hentet fra åpningsbalansen i selskap.yaml") };
@@ -4041,18 +4184,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let kildeskatt = foer.res.kildeskatt;
         merknader.legg(|| tr!("{kildeskatt} er trukket i kildeskatt i utlandet på årets utbytte. Den står i skattekostnaden, og gir verken fradrag i inntekten eller i norsk skatt (skatteloven § 16-20 første ledd). Har landet trukket mer enn skatteavtalen med Norge tillater, kan det overskytende søkes tilbake derfra. En slik tilbakebetaling fører Ekorn ikke: avklar den med regnskapsfører.", kildeskatt = kr(kildeskatt)));
     }
-    // Selskap i konsern: grensen for rentefradraget gjelder konsernet samlet, og de andre
-    // selskapenes renter ser ikke Ekorn.
-    let netto_rente = foer.res.rente + foer.res.rente_til_konsern - foer.res.fin - foer.res.rente_konsern;
-    let konsern = g.selskap.konsernselskaper(aar)?.join(", ");
-    if netto_rente > 0 && !konsern.is_empty() {
-        merknader.legg(|| tr!("Selskapet er i konsern med {konsern}, og har {renter} i netto rentekostnader i {aar}. For selskap i konsern gjelder grensen for rentefradraget konsernet samlet: er netto rentekostnader i den norske delen av konsernet over 25 millioner kroner til sammen, kan fradraget avskjæres (skatteloven § 6-41 fjerde ledd). Ekorn ser bare dette selskapets renter, og fører fullt fradrag. Har selskapene i konsernet store lån, avklar det med regnskapsføreren.", konsern = konsern.clone(), renter = kr(netto_rente), aar));
-    }
     let meglerdel = med_megler.then_some(Meglerdel { portefolje: &portefolje, verdier: &markedsverdier, fond: &fond, reversert: reversert_31_12, nedskrevet: nedskrevet_31_12 });
     // Hvor lånene sto i fjorårets regnskap. Uten fjorårets regnskap: som i år.
     let kort_i_fjor = |rad: &str, i_aar: bool| fjor.as_ref().map_or(i_aar, |f| crate::regnskap::er_kortsiktig(&f.balanse, 1, rad));
     let kortsiktig = Kortsiktig { eier: laan_kortsiktig, selskap: selskapslaan_kortsiktig, eier_fjor: kort_i_fjor(LAAN_KORTSIKTIG_RAD, laan_kortsiktig), selskap_fjor: kort_i_fjor(SELSKAPSLAAN_KORTSIKTIG_RAD, selskapslaan_kortsiktig) };
-    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, kortsiktig, laansdel, &banklaansdel, ikke_forfalt, &salg, meglerdel.as_ref(), &til_gode, &salgsdel, &utlaansdel, &nedskrivninger);
+    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, kortsiktig, laansdel, &banklaansdel, ikke_forfalt, &salg, meglerdel.as_ref(), &til_gode, &salgsdel, &utlaansdel, &nedskrivninger, renteoversikt.as_ref());
     // Det ferdige regnskapet må gå gjennom samme kontroll som `ekorn sjekk`.
     let sjekk = spor::sjekk(&md, Some(&g.selskap)).map_err(|e| tr!("Intern feil: regnskapet veiviseren skrev kan ikke leses ({feil}). Ingenting er skrevet.", feil = e))?;
     if !sjekk.avvik.is_empty() {
@@ -4119,7 +4255,7 @@ struct Kortsiktig {
     selskap_fjor: bool,
 }
 
-fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], kortsiktig: Kortsiktig, laansdel: Selskapslaansdel, banklaan: &Banklaansdel, ikke_forfalt: i64, salg: &[Salgslinje], megler: Option<&Meglerdel>, til_gode: &[TilGode], salgsdel: &Salgsdel, utlaan: &Utlaansdel, nedskrivninger: &[Nedskrivning]) -> String {
+fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], kortsiktig: Kortsiktig, laansdel: Selskapslaansdel, banklaan: &Banklaansdel, ikke_forfalt: i64, salg: &[Salgslinje], megler: Option<&Meglerdel>, til_gode: &[TilGode], salgsdel: &Salgsdel, utlaan: &Utlaansdel, nedskrivninger: &[Nedskrivning], renteoversikt: Option<&Renteoversikt>) -> String {
     // Alt her står i regnskap.md, og er bokmål uansett språk: ingen tr! i denne funksjonen.
     let (aar, f, b) = (g.aar, &slutt.fjor, &slutt.bal);
     // Fjorårskolonnen: fjorårets regnskap når det finnes, ellers åpningsbalansen og svaret om fjoråret.
@@ -4491,6 +4627,24 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
             ut += &format!("| {} | {} | {} | {} | {} |\n", p.isin, navn(&p.navn), p.dato, crate::megler::vis_antall(p.antall), t(p.kost));
         }
     }
+    // Kontrollen og `ekorn config` leser oversikten herfra (spor::RENTEBEGRENSNING_SEKSJON).
+    if let Some(oversikt) = renteoversikt {
+        ut += &format!("\n## {}\nSelskapet var i konsern ved inngangen til {aar} (skatteloven § 6-41 femte ledd). ", spor::RENTEBEGRENSNING_SEKSJON);
+        match oversikt {
+            Renteoversikt::Annet(k) => {
+                ut += "Et annet selskap i konsernet gir oversikten over netto rentekostnader i den norske delen av konsernet, og skattemeldingen viser til det.\n\n";
+                ut += &format!("| {} | Org.nr. |\n|---|---|\n| {} | {} |\n", spor::OVERSIKTEN_GIS_AV, k.navn, k.org_nummer);
+            }
+            Renteoversikt::Selv(rader) => {
+                ut += "Det gir oversikten over netto rentekostnader i den norske delen av konsernet i skattemeldingen. Tallene for de andre selskapene har eieren oppgitt.\n\n";
+                ut += &format!("| Selskap | Org.nr. | Netto rentekostnader {aar} |\n|---|---|--:|\n");
+                for (k, netto) in rader {
+                    ut += &format!("| {} | {} | {} |\n", k.navn, k.org_nummer, t(*netto));
+                }
+                ut += &format!("| **Sum** | | {} |\n", t(rader.iter().map(|(_, netto)| netto).sum()));
+            }
+        }
+    }
     ut += "\n## Transaksjonslogg\n| Dato | Beskrivelse | Beløp | Klassifisert som |\n|---|---|--:|---|\n";
     for (dato, beskrivelse, belop, klass) in logg {
         ut += &format!("| {dato} | {beskrivelse} | {} | {klass} |\n", t(*belop));
@@ -4737,9 +4891,9 @@ pub fn til_json(vv: &Veiviser, avvist: Option<&str>) -> serde_json::Value {
 /// banklinje og stegene ved årsslutt.
 pub fn steg_forklaring(vv: &Veiviser) -> String {
     let (i_alt, n) = (vv.steg_i_alt, vv.banklinjer);
-    let (slutt, m) = (ARSSLUTT_STEG + usize::from(vv.laansteg) + usize::from(vv.skattesteg) + usize::from(vv.selskapslaansteg) + usize::from(vv.laanevilkaarsteg) + usize::from(vv.banklaansteg) + usize::from(vv.skattefordelsteg) + usize::from(vv.utlaansteg) + usize::from(vv.salgssumsteg) + usize::from(vv.verdifallsteg) + vv.meglersteg, vv.meglerlinjer);
+    let (slutt, m) = (ARSSLUTT_STEG + usize::from(vv.laansteg) + usize::from(vv.skattesteg) + usize::from(vv.selskapslaansteg) + usize::from(vv.laanevilkaarsteg) + usize::from(vv.rentebegrensningssteg) + usize::from(vv.banklaansteg) + usize::from(vv.skattefordelsteg) + usize::from(vv.utlaansteg) + usize::from(vv.salgssumsteg) + usize::from(vv.verdifallsteg) + vv.meglersteg, vv.meglerlinjer);
     let fjor = i_alt.saturating_sub(n + m + slutt);
-    let deler: Vec<String> = [(vv.skattesteg, tr!("skatteoppgjøret for fjoråret")), (true, tr!("andre bankkontoer")), (true, tr!("det Ekorn ikke fører")), (vv.verdifallsteg, tr!("verdien av aksjene")), (vv.meglersteg > 0, tr!("kontoen hos megleren")), (vv.laansteg, tr!("lånet fra deg")), (vv.selskapslaansteg, tr!("lånet fra selskapet")), (vv.salgssumsteg, tr!("salgssummen selskapet har til gode")), (vv.banklaansteg, tr!("lånet i banken")), (vv.utlaansteg, tr!("lånet til selskapet")), (true, tr!("saldoen 31.12")), (true, tr!("ubetalte regninger")), (vv.skattefordelsteg, tr!("utsatt skattefordel"))].into_iter().filter(|(med, _)| *med).map(|(_, del)| del).collect();
+    let deler: Vec<String> = [(vv.skattesteg, tr!("skatteoppgjøret for fjoråret")), (true, tr!("andre bankkontoer")), (true, tr!("det Ekorn ikke fører")), (vv.verdifallsteg, tr!("verdien av aksjene")), (vv.meglersteg > 0, tr!("kontoen hos megleren")), (vv.laansteg, tr!("lånet fra deg")), (vv.selskapslaansteg, tr!("lånet fra selskapet")), (vv.salgssumsteg, tr!("salgssummen selskapet har til gode")), (vv.banklaansteg, tr!("lånet i banken")), (vv.utlaansteg, tr!("lånet til selskapet")), (vv.rentebegrensningssteg, tr!("rentene i konsernet")), (true, tr!("saldoen 31.12")), (true, tr!("ubetalte regninger")), (vv.skattefordelsteg, tr!("utsatt skattefordel"))].into_iter().filter(|(med, _)| *med).map(|(_, del)| del).collect();
     let liste = tr!("{foran} og {siste}", foran = deler.join(", "), siste = tr!("utbytte"));
     let steg = match (fjor, n) {
         (0, n) if m > 0 => tr!("Veiviseren har {i_alt} steg: {n} fra bankeksporten, {m} fra megleren, og {slutt} til slutt ({liste}).", i_alt, n, m, slutt, liste),

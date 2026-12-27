@@ -97,6 +97,7 @@ fn bygg_her(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     let mut funn: Vec<String> = sjekk.avvik.clone();
     funn.extend(eierandelfunn(&sjekk, selskap.as_ref()));
     funn.extend(konsernfunn(&sjekk, selskap.as_ref()));
+    funn.extend(rentebegrensningsfunn(&sjekk, selskap.as_ref()));
     let laast = laas::er_laast(rot, aar);
     let mut ut = format!("# Gjennomgang {aar}, {}\n\nLaget {i_dag} av Ekorn {}. Org.nr. {}.{}\n\n", sjekk.navn, env!("CARGO_PKG_VERSION"), selskap.as_ref().map(|s| s.org_nummer.as_str()).unwrap_or("ukjent"), if laast { format!(" {aar} er låst: året er sendt inn, og filene kan ikke endres.") } else { String::new() });
 
@@ -281,6 +282,20 @@ pub fn konsernfunn(sjekk: &spor::Sjekk, selskap: Option<&spor::Selskap>) -> Vec<
         (true, false, true) => vec![tr!("Etter selskap.yaml er långiveren i samme konsern som selskapet, men lånet er ført som gjeld til andre. Rentene skal da stå på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1).")],
         _ => Vec::new(),
     }
+}
+
+/// Et selskap i konsern skal gi opplysninger om rentene i konsernet i skattemeldingen
+/// (skatteloven § 6-41). De kommer fra «Rentebegrensning» i regnskapet: mangler den, er det et
+/// funn.
+pub fn rentebegrensningsfunn(sjekk: &spor::Sjekk, selskap: Option<&spor::Selskap>) -> Vec<String> {
+    let Some(Ok(true)) = selskap.map(|s| s.i_konsern_ved_inngangen(sjekk.aar)) else { return Vec::new() };
+    if sjekk.renteoversikt.is_some() {
+        return Vec::new();
+    }
+    vec![tr!(
+        "Selskapet var i konsern ved inngangen til {aar}, og regnskapet mangler «Rentebegrensning». Skattemeldingen skal ha opplysninger om rentene i konsernet (skatteloven § 6-41), og får dem ikke slik regnskapet står. Er året ikke sendt inn, før det på nytt med veiviseren: den spør hvem som gir oversikten.",
+        aar = sjekk.aar
+    )]
 }
 
 /// Et mottatt utbytte er ført med en eierandel, som avgjør linja i resultatet og skatten.

@@ -94,6 +94,13 @@ Aksjer i andre selskaper står til kostpris. De skrives ned til virkelig verdi n
 | Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 0 | 30 000 | 0 |
 | **Sum** | 30 000 | 0 | 0 | 30 000 | 0 |
 
+## Rentebegrensning
+Selskapet var i konsern ved inngangen til 2027 (skatteloven § 6-41 femte ledd). Et annet selskap i konsernet gir oversikten over netto rentekostnader i den norske delen av konsernet, og skattemeldingen viser til det.
+
+| Oversikten gis av | Org.nr. |
+|---|---|
+| Konsernregnskap AS | 911111128 |
+
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |
 |---|---|--:|---|
