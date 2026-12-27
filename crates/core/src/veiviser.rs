@@ -697,6 +697,7 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         // ingenting er betalt, er ikke en banklinje: avtalen kreves i steget om det.
         SalgPaaKreditt { .. } | SalgssumInnbetalt { .. } => return None,
         SkattBetalt { .. } => (tr!("Skatteoppgjøret eller kravet fra Skatteetaten"), b10(), true),
+        RenteAvSkatt { .. } => (tr!("Skatteoppgjøret eller kravet fra Skatteetaten, som viser rentene"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Dokumentet viser også at beløpet er renter på skatt, og dermed hvorfor det ikke er trukket fra i skattepliktig inntekt."), true),
         Kapitalforhoyelse { .. } => (tr!("Protokollen fra generalforsamlingen som vedtok kapitalforhøyelsen, og bekreftelsen fra Foretaksregisteret på at den er registrert"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene kom inn, men ikke at de er aksjeinnskudd. Protokollen viser hvor mye aksjekapitalen forhøyes med og hva som betales for hver aksje (aksjeloven § 10-1), og aksjekapitalen er først forhøyet når forhøyelsen er registrert i Foretaksregisteret (§ 10-10). De samme dokumentene dekker alle innbetalingene i forhøyelsen."), true),
         OverkursTilbakebetalt { .. } => (
             tr!("Protokollen fra generalforsamlingen som vedtok å betale tilbake overkursen"),
@@ -1091,6 +1092,7 @@ fn betegnelse(h: &Hendelse) -> String {
         Debetrente { .. } => tr!("Rentekostnader"),
         Driftskostnad { .. } => tr!("Andre driftskostnader"),
         KostnadUtenFradrag { .. } => tr!("Andre driftskostnader uten fradrag"),
+        RenteAvSkatt { .. } => tr!("Renter på skatt uten fradrag"),
         Kjop { kategori: Kategori::Datter, .. } => tr!("Kjøp av eierpost (datterselskap)"),
         Kjop { kategori: Kategori::Tilknyttet, .. } => tr!("Kjøp av eierpost (tilknyttet selskap)"),
         Kjop { kategori: Kategori::Andre, .. } => tr!("Kjøp av eierpost (andre aksjer)"),
@@ -1377,7 +1379,8 @@ impl Regler<'_> {
         Ok(Hendelse::Kapitalforhoyelse { belop, overkurs: overkurs_av(foer + belop) - overkurs_av(foer) })
     }
 
-    fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>) -> Result<Vec<Hendelse>, String> {
+    /// `skyldig_skatt` er betalbar skatt i balansen før linja.
+    fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>, skyldig_skatt: i64) -> Result<Vec<Hendelse>, String> {
         use Hendelse::*;
         let belop = l.belop.abs();
         let kategori = || {
@@ -1435,6 +1438,9 @@ impl Regler<'_> {
             "kostnad_uten_fradrag" => vec![KostnadUtenFradrag { belop }],
             "debetrente" => vec![Debetrente { belop }],
             "skatt" => vec![SkattBetalt { belop }],
+            // Skatten i balansen gjøres opp, og resten er renter Skatteetaten har lagt på.
+            "skatt_rente" if skyldig_skatt > 0 && belop > skyldig_skatt => vec![SkattBetalt { belop: skyldig_skatt }, RenteAvSkatt { belop: belop - skyldig_skatt }],
+            "rente_skatt" => vec![RenteAvSkatt { belop }],
             "leverandor" => vec![LeverandorBetalt { belop }],
             "kjop" => vec![Kjop { belop, kategori: kategori()? }],
             "avsetning" => vec![UtbetalingAvsetning { belop }],
@@ -1491,7 +1497,7 @@ impl Regler<'_> {
             "salg" | "kjop" | "delt" | "delt_vedtatt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
             _ => {}
         }
-        let hendelser = if valgt == "vedtatt" { vec![Hendelse::UtbytteVedtatt { belop }] } else { self.hendelser(l, valgt, None).ok()? };
+        let hendelser = if valgt == "vedtatt" { vec![Hendelse::UtbytteVedtatt { belop }] } else { self.hendelser(l, valgt, None, tilstand.bal.skatt).ok()? };
         if tilstand.utfoer(&hendelser[0]).is_some() {
             return None;
         }
@@ -1743,6 +1749,14 @@ impl Regler<'_> {
                 alle.push(valg("kostnad_uten_fradrag", &tr!("En kostnad som ikke gir fradrag i skatten (tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bot, gave)"), &tr!("Føres som «andre driftskostnader» i regnskapet, og legges til igjen i skattemeldingen: skatten blir ikke lavere av den.")));
                 alle.push(valg("debetrente", &tr!("Renter banken har belastet kontoen (overtrekk)"), &tr!("Føres som «rentekostnader».")));
                 alle.push(valg("skatt", &tr!("Betaling av selskapets skatt til Skatteetaten"), &tr!("Gjør opp «betalbar skatt» i balansen. Det er ikke en ny kostnad.")));
+                if b.skatt > 0 && belop > b.skatt {
+                    alle.push(valg(
+                        "skatt_rente",
+                        &tr!("Betaling av selskapets skatt, med renter Skatteetaten har lagt på"),
+                        &tr!("{skatt} gjør opp «betalbar skatt» i balansen. Resten, {rente}, føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.", skatt = kr(b.skatt), rente = kr(belop - b.skatt)),
+                    ));
+                }
+                alle.push(valg("rente_skatt", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg)"), &tr!("Føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.")));
                 alle.push(valg("leverandor", &tr!("Betaling av en regning som sto ubetalt 31.12 i fjor"), &tr!("Gjør opp «leverandørgjeld». Kostnaden ble ført i fjor.")));
                 let mut kjop = valg("kjop", &tr!("Kjøp av aksjer i et annet selskap"), &tr!("Føres i balansen til kostpris. Det er ikke en kostnad."));
                 kjop.felt = vec![aksjeslag()];
@@ -1755,7 +1769,7 @@ impl Regler<'_> {
                 };
                 alle.push(utenfor("megler", &tr!("Penger flyttet til en konto hos Nordnet eller en annen megler"), &hos_megler));
                 til_eier(&mut alle, &mut lov, &mut hjelp);
-                alle.push(utenfor("annet_ut", &tr!("Noe annet (renter til eier eller til Skatteetaten, utlån, forskuddsbetaling)"), &tr!("Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
+                alle.push(utenfor("annet_ut", &tr!("Noe annet (renter til eier, forsinkelsesrenter til Skatteetaten, utlån, forskuddsbetaling)"), &tr!("Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 let gebyr = har(&tekst, &ORD_GEBYR);
                 if har(&tekst, &ORD_LOENN) || (tekst.contains("styre") && tekst.contains("honorar")) {
                     let plass = alle.iter().position(|v| v.utenfor).unwrap_or(alle.len());
@@ -1766,12 +1780,22 @@ impl Regler<'_> {
                 if tekst.contains("rente") {
                     if har(&tekst, &["debetrente", "overtrekk"]) {
                         auto = Some(("debetrente", tr!("Renter banken belaster kontoen er rentekostnad.")));
+                    } else if har(&tekst, &ORD_SKATT) {
+                        hjelp.push(tr!("Renter Skatteetaten har lagt på skatten, er rentetillegg på restskatt som ikke ble betalt innen 31. mai året etter inntektsåret, eller renter fordi skatten er økt ved en endring. De er rentekostnad i regnskapet og gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Renter fordi skatten ble betalt etter forfall (forsinkelsesrenter) er noe annet, og er utenfor det Ekorn fører. Skatteoppgjøret viser hva rentene er."));
+                        lov.push("sktl 6-40".into());
                     } else {
-                        hjelp.push(tr!("Renter ut kan være renter banken belaster kontoen, renter på et lån i banken, eller renter til eier eller til Skatteetaten. Renter på lånet i banken er en del av betalingen på lånet. Renter til eier og til Skatteetaten er utenfor det Ekorn fører."));
+                        hjelp.push(tr!("Renter ut kan være renter banken belaster kontoen, renter på et lån i banken, renter til eier, eller renter til Skatteetaten. Renter på lånet i banken er en del av betalingen på lånet. Renter Skatteetaten har lagt på skatten, har et eget svar. Renter til eier er utenfor det Ekorn fører."));
                     }
                 } else if har(&tekst, &ORD_SKATT) {
                     if tilstand.utfoer(&Hendelse::SkattBetalt { belop }).is_some() && !tekst.contains("forsink") {
                         auto = Some(("skatt", tr!("Betaling til Skatteetaten, innenfor betalbar skatt i balansen, gjør opp skattegjelden.")));
+                    } else if b.skatt > 0 && belop > b.skatt {
+                        hjelp.push(tr!(
+                            "Betalingen er {mer} mer enn betalbar skatt i balansen ({skatt}). Restskatt som ikke er betalt innen 31. mai året etter inntektsåret, får rentetillegg (skattebetalingsloven § 11-5), og rentetillegget gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Står {mer} som renter i skatteoppgjøret, velg skatten med renter. Krevde Skatteetaten en annen skatt enn den som står i balansen, eller er noe av beløpet forsinkelsesrenter, er det utenfor det Ekorn fører.",
+                            mer = kr(belop - b.skatt),
+                            skatt = kr(b.skatt)
+                        ));
+                        lov.push("sktl 6-40".into());
                     } else {
                         hjelp.push(tr!("Betalingen til Skatteetaten kan ikke knyttes til betalbar skatt i balansen."));
                     }
@@ -2412,7 +2436,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let foert = match valgt.as_str() {
             "aksjeinnskudd" => regler.aksjeinnskudd(l, aksjeinnskudd).map(|h| vec![h]),
             "overkurs_tilbake" => regler.overkurs_tilbake(l, tilstand.res.tilbakebetalt).map(|h| vec![h]),
-            _ => regler.hendelser(l, &valgt, svar.as_ref()),
+            _ => regler.hendelser(l, &valgt, svar.as_ref(), tilstand.bal.skatt),
         };
         let hendelser = match foert {
             Ok(h) => h,
@@ -3725,7 +3749,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let andre = g.selskap.norsk_konsern(aar)?;
         let liste = |navn: Vec<&str>| navn.join(", ");
         // Samme avrunding som skattemeldingen: hver linje i hele kroner.
-        let egen = hele_kroner(tilstand.res.rente) + hele_kroner(tilstand.res.rente_til_konsern) - hele_kroner(tilstand.res.fin) - hele_kroner(tilstand.res.rente_konsern);
+        let egen = tilstand.fradrag_rente() + hele_kroner(tilstand.res.rente_til_konsern) - hele_kroner(tilstand.res.fin) - hele_kroner(tilstand.res.rente_konsern);
         let mut hjelp = vec![
             tr!("Et selskap er i konsern etter denne regelen når det ved utgangen av året før var med i et konsernregnskap, eller kunne ha vært det. Det gjelder også små konsern som ikke lager konsernregnskap: et holdingselskap med et datterselskap er nok (skatteloven § 6-41 femte ledd)."),
             tr!("Netto rentekostnader er rentekostnadene minus renteinntektene. Er de 25 millioner kroner eller lavere til sammen i den norske delen av konsernet, kuttes ikke fradraget, og det er nok med en oversikt over tallet for hvert selskap. Ett selskap gir den, og de andre viser til det i sine skattemeldinger."),
@@ -4212,6 +4236,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
 /// Raden under «Skattemessig» som viser at verdiendringen på børsnoterte aksjer ikke er med i skatten.
 /// Raden under «Skattemessig» for driftskostnader som ikke gir fradrag (spor::UTEN_FRADRAG_RAD).
 const UTEN_FRADRAG_SKATT: &str = "Driftskostnader uten fradrag (tvangsmulkt, gebyr, gave), holdt utenfor";
+/// Raden under «Skattemessig» for renter på skatt, som ikke gir fradrag (spor::RENTE_AV_SKATT_RAD).
+const RENTE_AV_SKATT_SKATT: &str = "Renter på skatt uten fradrag (rentetillegg), holdt utenfor";
 const NEDSKRIVNING_SKATT: &str = "Nedskrivning (−) / reversering (+) av børsnoterte aksjer, uten virkning for skatten";
 
 #[allow(clippy::too_many_arguments)]
@@ -4403,8 +4429,9 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Mottatt utbytte (datterselskap og andre aksjer)", kroner(f.utb_datter) + kroner(f.utb_andre)),
         ("Skattepliktig del av utbyttet (3 %-sjablon, 0 ved eierandel over 90 %)", f.skl_utbytte),
         ("Renteinntekter (fullt skattepliktig)", kroner(f.fin) + kroner(f.rente_konsern)),
-        ("Driftskostnader og rentekostnader (fradrag)", kroner(f.drift) - kroner(f.uten_fradrag) + kroner(f.rente) + kroner(f.rente_til_konsern)),
+        ("Driftskostnader og rentekostnader (fradrag)", kroner(f.drift) - kroner(f.uten_fradrag) + kroner(f.rente) - kroner(f.rente_av_skatt) + kroner(f.rente_til_konsern)),
         (UTEN_FRADRAG_SKATT, f.uten_fradrag),
+        (RENTE_AV_SKATT_SKATT, f.rente_av_skatt),
         ("Gevinst (+) / tap (−) ved realisasjon av aksjer, holdt utenfor (fritaksmetoden)", f.gevinst - f.tap),
         (NEDSKRIVNING_SKATT, f.reversert - f.nedskrevet),
         ("Skattepliktig inntekt før fradrag", f.skl_inntekt),
@@ -4413,8 +4440,8 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd - f.kildeskatt - f.utsatt),
     ] {
         // Med aksjer i andre selskaper som er skrevet ned, gjelder raden mer enn de børsnoterte.
-        if navn == UTEN_FRADRAG_SKATT {
-            // Raden finnes bare når det er noe (spor::UTEN_FRADRAG_RAD).
+        if navn == UTEN_FRADRAG_SKATT || navn == RENTE_AV_SKATT_SKATT {
+            // Raden finnes bare når det er noe (spor::UTEN_FRADRAG_RAD og RENTE_AV_SKATT_RAD).
             if v != 0 {
                 ut += &en(navn, v);
             }

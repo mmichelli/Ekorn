@@ -418,6 +418,25 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   blir avvist før noe bygges. Det samme gjelder `utbytte_med_sjablon_fra_datterselskap` mot
   utbyttet fra datterselskap og tilknyttet selskap.
 
+### Renter på skatt
+
+- **Skatt betalt med renter kan føres.** Restskatt som ikke er betalt innen 31. mai året etter
+  inntektsåret, får rentetillegg, og da er betalingen til Skatteetaten større enn skatten i
+  balansen. Før var det utenfor det Ekorn førte, og året stoppet. Nå har spørsmålet om
+  betalingen et svar for skatten med renter: skatten gjør opp «betalbar skatt», og resten føres
+  som rentekostnad. Står rentene på en egen linje i banken, har den et eget svar.
+- Rentene gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). De står i
+  «rentekostnader» i regnskapet, på en egen rad under «Skattemessig», og skattemeldingen legger
+  dem til igjen som «rentekostnad på fastsatt skatt». Skatteoppgjøret er bilaget.
+- Ekorn velger ikke svaret selv: du ser i skatteoppgjøret at resten er renter. Krevde
+  Skatteetaten en annen skatt enn den i balansen, eller er noe av beløpet forsinkelsesrenter
+  fordi skatten ble betalt etter forfall, er det fortsatt utenfor det Ekorn fører.
+- Bokføringsmodellen har fått hendelsen i alle tre utgavene, med konto 8155 i hovedboken og
+  SAF-T-fila, og modellsjekken har fått `MCRenteAvSkatt.cfg`.
+- `config.yaml` har fått `rentekostnad_paa_skatt` under `skattemelding`. Et tallgrunnlag der
+  den er negativ eller større enn rentekostnadene, blir avvist før noe bygges.
+- Rentene på skatt er ikke med i netto rentekostnader i oversikten over rentene i konsernet.
+
 ### Kortsiktig lån fra selskap
 
 - **Et lån fra et annet selskap kan stå som kortsiktig gjeld.** Skal hele lånet betales tilbake

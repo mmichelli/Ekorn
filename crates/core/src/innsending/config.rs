@@ -437,6 +437,9 @@ pub struct SkattemeldingKonfig {
     /// Den delen av andre driftskostnader som ikke gir fradrag i skattepliktig inntekt:
     /// tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bøter og gaver.
     pub kostnader_uten_fradrag: f64,
+    /// Den delen av rentekostnadene som er renter på skatt, og ikke gir fradrag i skattepliktig
+    /// inntekt (skatteloven § 6-40 femte ledd): rentetillegg på restskatt og renter ved endring.
+    pub rentekostnad_paa_skatt: f64,
     pub boersnotert: bool,
     /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209). 0 når selskapet ikke
     /// eier aksjer, `None` når den ikke er oppgitt.
@@ -506,7 +509,7 @@ pub struct Rentebegrensning {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, gjeld_til_foretak_i_samme_konsern: None, eiere_er_personer: true, morselskap_forrige_aar: None, morselskap: None, rentebegrensning: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, rentekostnad_paa_skatt: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, gjeld_til_foretak_i_samme_konsern: None, eiere_er_personer: true, morselskap_forrige_aar: None, morselskap: None, rentebegrensning: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -1057,6 +1060,7 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         eierandel_for_fritaksmetoden: eierandel(hent(sm, "eierandel_for_fritaksmetoden"))?,
         utbytte_med_sjablon_fra_datterselskap: valgfritt_tall(hent(sm, "utbytte_med_sjablon_fra_datterselskap"), "skattemelding.utbytte_med_sjablon_fra_datterselskap")?,
         kostnader_uten_fradrag: valgfritt_tall(hent(sm, "kostnader_uten_fradrag"), "skattemelding.kostnader_uten_fradrag")?.unwrap_or(0.0),
+        rentekostnad_paa_skatt: valgfritt_tall(hent(sm, "rentekostnad_paa_skatt"), "skattemelding.rentekostnad_paa_skatt")?.unwrap_or(0.0),
         boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
         formuesverdi_aksjer: match hent(sm, "formuesverdi_aksjer") {
             y if y.as_str() == Some(VENTER_PAA_TALL) => return Err(KonfigFeil { melding: tr!("Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>"), felt: "skattemelding.formuesverdi_aksjer".into() }),
@@ -1114,6 +1118,10 @@ pub fn les_skattemelding(rot: &Yaml) -> Result<(Aarsregnskap, SkattemeldingKonfi
         if (0.0..=hele).contains(&del) { Ok(()) } else { feil(tr!("{felt} er {del}, men må være mellom 0 og {linje} ({hele}): beløpet er en del av den linja.", felt, del, linje, hele), felt) }
     };
     del_av(konfig.kostnader_uten_fradrag, r.resultat.andre_driftskostnader, "skattemelding.kostnader_uten_fradrag", "driftskostnader.andre_driftskostnader")?;
+    // Uten renter på skatt er det ingenting å holde opp mot rentekostnadene.
+    if konfig.rentekostnad_paa_skatt != 0.0 {
+        del_av(konfig.rentekostnad_paa_skatt, r.resultat.rentekostnader, "skattemelding.rentekostnad_paa_skatt", "finansposter.rentekostnader")?;
+    }
     if let Some(med_sjablon) = konfig.utbytte_med_sjablon_fra_datterselskap {
         del_av(med_sjablon, r.resultat.utbytte_fra_datterselskap, "skattemelding.utbytte_med_sjablon_fra_datterselskap", "finansinntekter.utbytte_fra_datterselskap")?;
     }

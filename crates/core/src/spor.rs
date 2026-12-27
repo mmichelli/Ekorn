@@ -54,6 +54,7 @@ fn etikett(felt: &str) -> String {
         "skatt_ikke_krevd" => "Avsatt skatt for fjoråret som ikke kreves inn".into(),
         "kildeskatt" => "Kildeskatt på utbytte fra utlandet".into(),
         "kostnader_uten_fradrag" => "Driftskostnader uten fradrag".into(),
+        "renter_paa_skatt" => "Renter på skatt uten fradrag".into(),
         "endring_utsatt_skatt" => "Endring i utsatt skattefordel".into(),
         "utbytte_vedtatt_i_aaret" => "Utbytte vedtatt i året (sum)".into(),
         "utbytte_vedtatt_ubetalt" => "Utbytte vedtatt i året, ikke betalt per 31.12".into(),
@@ -235,13 +236,15 @@ fn renteoversikt(rader: &Rader) -> Result<Option<Renteoversikt>, String> {
 }
 
 /// Holder oversikten i «Rentebegrensning» mot regnskapet: tallet for selskapet selv, som står
-/// først, er rentekostnadene minus renteinntektene i hele kroner, og oversikten gjelder bare
-/// når summen er 25 millioner kroner eller lavere (skatteloven § 6-41 fjerde ledd).
+/// først, er rentekostnadene som gir fradrag minus renteinntektene i hele kroner, og
+/// oversikten gjelder bare når summen er 25 millioner kroner eller lavere (skatteloven § 6-41
+/// fjerde ledd).
 fn renteoversikt_mot_regnskapet(oversikt: Option<&Renteoversikt>, beregnet: &[(&str, i64)]) -> Vec<String> {
     use crate::modell::{hele_kroner, KRONE};
     let Some(Renteoversikt::Selv(rader)) = oversikt else { return Vec::new() };
     let tall = |felt: &str| hele_kroner(beregnet.iter().find(|(n, _)| *n == felt).map_or(0, |(_, v)| *v));
-    let egen = tall("rentekostnader") + tall("rentekostnad_til_foretak_i_samme_konsern") - tall("andre_finansinntekter") - tall("renteinntekt_fra_foretak_i_samme_konsern");
+    // Renter på skatt gir ikke fradrag, og er ikke med.
+    let egen = tall("rentekostnader") - tall("renter_paa_skatt") + tall("rentekostnad_til_foretak_i_samme_konsern") - tall("andre_finansinntekter") - tall("renteinntekt_fra_foretak_i_samme_konsern");
     let mut avvik = Vec::new();
     match rader.first() {
         Some((_, oppgitt)) if *oppgitt == egen => {}
@@ -1307,6 +1310,9 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     if k.contains("betalbar skatt") {
         return krev(false, SkattBetalt { belop: b });
     }
+    if k.contains("renter på skatt") {
+        return krev(false, RenteAvSkatt { belop: b });
+    }
     if k.contains("eierpost") || k.contains("aksjer") {
         let kategori = if k.contains("datter") {
             Kategori::Datter
@@ -1541,6 +1547,10 @@ pub fn skatt_ikke_krevd(r: &Regnskap) -> Option<i64> {
 /// når det er noe.
 pub(crate) const UTEN_FRADRAG_RAD: &str = "driftskostnader uten fradrag";
 
+/// Raden under «Skattemessig» for renter på skatt, som ikke gir fradrag. Raden finnes bare
+/// når det er noe.
+pub(crate) const RENTE_AV_SKATT_RAD: &str = "renter på skatt uten fradrag";
+
 /// Raden under «Skattemessige tall» for kildeskatt trukket i utlandet på utbytte.
 pub(crate) const KILDESKATT_RAD: &str = "kildeskatt på utbytte fra utlandet";
 
@@ -1614,6 +1624,7 @@ pub fn rapportert(r: &Regnskap) -> Vec<(&'static str, i64)> {
     ut.push(("skatt_ikke_krevd", skatt_ikke_krevd(r)));
     ut.push(("kildeskatt", kildeskatt(r)));
     ut.push(("kostnader_uten_fradrag", tall(s, 1, UTEN_FRADRAG_RAD)));
+    ut.push(("renter_paa_skatt", tall(s, 1, RENTE_AV_SKATT_RAD)));
     ut.push(("endring_utsatt_skatt", endring_utsatt(r)));
     let mot = tall(u, 1, "utbetalt i året mot den avsetningen");
     let vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året");

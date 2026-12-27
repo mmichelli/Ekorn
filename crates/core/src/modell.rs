@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 /// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
 pub const KRONE: i64 = 100;
 
-pub const KONTOER: [u16; 39] = [1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8130, 8150, 8178, 8300, 8320, 8920, 8960];
+pub const KONTOER: [u16; 40] = [1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250, 2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8130, 8150, 8155, 8178, 8300, 8320, 8920, 8960];
 
 /// Netto rentekostnader over dette er utenfor modellen: da kan rentefradraget avskjæres
 /// (skatteloven § 6-41 fjerde ledd, terskelbeløpet for selskap som ikke er i konsern).
@@ -144,6 +144,10 @@ pub struct Lopende {
     /// (konto 8130).
     pub rente_til_konsern: i64,
     pub rente: i64,
+    /// Renter Skatteetaten har lagt på skatten (konto 8155): rentetillegg på restskatt, og
+    /// renter når skatten er økt ved en endring. De gir ikke fradrag i skattepliktig inntekt
+    /// (skatteloven § 6-40 femte ledd). Ikke med i `rente`.
+    pub rente_av_skatt: i64,
     pub gevinst: i64,
     pub tap: i64,
     /// Utbytte vedtatt i året, både betalt og ubetalt.
@@ -181,7 +185,10 @@ pub struct Fjor {
     pub fin: i64,
     pub rente_konsern: i64,
     pub rente_til_konsern: i64,
+    /// Rentekostnader i resultatet, med rentene på skatt.
     pub rente: i64,
+    /// Den delen av `rente` som er renter på skatt, og ikke gir fradrag i skattepliktig inntekt.
+    pub rente_av_skatt: i64,
     pub gevinst: i64,
     pub tap: i64,
     pub nedskrevet: i64,
@@ -390,6 +397,10 @@ pub enum Hendelse {
     /// forsinkelsesgebyr, tilleggsskatt, bot eller gave. Kostnad i regnskapet, permanent
     /// forskjell i skattemeldingen.
     KostnadUtenFradrag { belop: i64 },
+    /// Renter Skatteetaten har lagt på skatten: rentetillegg på restskatt, eller renter når
+    /// skatten er økt ved en endring. Rentekostnad i regnskapet, permanent forskjell i
+    /// skattemeldingen (skatteloven § 6-40 femte ledd bokstav b og c).
+    RenteAvSkatt { belop: i64 },
     Kjop { belop: i64, kategori: Kategori },
     Salg { belop: i64, kost: i64, kategori: Kategori },
     /// Aksjer som er solgt uten at salgssummen er betalt. `belop` er hele salgssummen. Ingen
@@ -506,6 +517,7 @@ impl Hendelse {
             Self::Debetrente { .. } => "debetrente",
             Self::Driftskostnad { .. } => "driftskostnad",
             Self::KostnadUtenFradrag { .. } => "kostnad_uten_fradrag",
+            Self::RenteAvSkatt { .. } => "rente_av_skatt",
             Self::Kjop { .. } => "kjop",
             Self::Salg { .. } => "salg",
             Self::SalgPaaKreditt { .. } => "salg_paa_kreditt",
@@ -561,6 +573,7 @@ impl Hendelse {
             | Self::Debetrente { belop }
             | Self::Driftskostnad { belop }
             | Self::KostnadUtenFradrag { belop }
+            | Self::RenteAvSkatt { belop }
             | Self::Kjop { belop, .. }
             | Self::Salg { belop, .. }
             | Self::SalgDelvisBetalt { belop, .. }
@@ -676,7 +689,7 @@ impl Tilstand {
     /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
     fn resultat_hittil(&self) -> i64 {
         let r = &self.res;
-        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.rente_konsern + r.gevinst + r.reversert - r.tap - r.nedskrevet - r.drift - r.uten_fradrag - r.rente - r.rente_til_konsern
+        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.rente_konsern + r.gevinst + r.reversert - r.tap - r.nedskrevet - r.drift - r.uten_fradrag - r.rente - r.rente_av_skatt - r.rente_til_konsern
     }
 
     /// Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er betalt.
@@ -707,10 +720,21 @@ impl Tilstand {
         hele_kroner(self.driftskost(u)) - hele_kroner(self.res.uten_fradrag)
     }
 
+    /// Rentekostnadene i resultatet: med og uten fradrag.
+    fn rentekost(&self) -> i64 {
+        self.res.rente + self.res.rente_av_skatt
+    }
+
+    /// Rentekostnadene som gir fradrag, i hele kroner slik skattemeldingen regner: linja i
+    /// resultatet, og så tillegget for rentene på skatt.
+    pub(crate) fn fradrag_rente(&self) -> i64 {
+        hele_kroner(self.rentekost()) - hele_kroner(self.res.rente_av_skatt)
+    }
+
     /// Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor, og det gjør nedskrivning av
     /// markedsbaserte aksjer og reversering av den: verdiendringen er ikke realisert. `u` = ubetalte regninger per 31.12.
     pub(crate) fn skl_inntekt(&self, u: i64) -> i64 {
-        self.skl_utbytte() + hele_kroner(self.res.fin) + hele_kroner(self.res.rente_konsern) - self.fradrag_drift(u) - hele_kroner(self.res.rente) - hele_kroner(self.res.rente_til_konsern)
+        self.skl_utbytte() + hele_kroner(self.res.fin) + hele_kroner(self.res.rente_konsern) - self.fradrag_drift(u) - self.fradrag_rente() - hele_kroner(self.res.rente_til_konsern)
     }
 
     /// Fremført underskudd slik skattemeldingen har det: uten øre.
@@ -773,6 +797,7 @@ impl Tilstand {
             Debetrente { belop } => vec![vec![(8150, belop), (1920, -belop)]],
             Driftskostnad { belop } => vec![vec![(7790, belop), (1920, -belop)]],
             KostnadUtenFradrag { belop } => vec![vec![(7791, belop), (1920, -belop)]],
+            RenteAvSkatt { belop } => vec![vec![(8155, belop), (1920, -belop)]],
             Kjop { belop, kategori } => vec![vec![(kategori.konto(), belop), (1920, -belop)]],
             Salg { belop, kost, kategori } => {
                 vec![vec![(1920, belop), (kategori.konto(), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
@@ -937,6 +962,10 @@ impl Tilstand {
             KostnadUtenFradrag { belop } => {
                 bal.bank -= belop;
                 res.uten_fradrag += belop;
+            }
+            RenteAvSkatt { belop } => {
+                bal.bank -= belop;
+                res.rente_av_skatt += belop;
             }
             Kjop { belop, kategori } => {
                 bal.bank -= belop;
@@ -1257,7 +1286,8 @@ impl Tilstand {
                     fin: self.res.fin,
                     rente_konsern: self.res.rente_konsern,
                     rente_til_konsern: self.res.rente_til_konsern,
-                    rente: self.res.rente,
+                    rente: self.rentekost(),
+                    rente_av_skatt: self.res.rente_av_skatt,
                     gevinst: self.res.gevinst,
                     tap: self.res.tap,
                     nedskrevet: self.res.nedskrevet,
@@ -1343,6 +1373,7 @@ impl Tilstand {
             && -s[&8030] == r.rente_konsern
             && s[&8130] == r.rente_til_konsern
             && s[&8150] == r.rente
+            && s[&8155] == r.rente_av_skatt
             && -s[&8078] == r.gevinst
             && s[&8178] == r.tap
             && -s[&8079] == r.reversert
@@ -1351,7 +1382,7 @@ impl Tilstand {
             && s[&8320] == r.utsatt
             && s[&8920] == 0
             && s[&8960] == 0;
-        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] + self.ub[&8320] == f.skattekostnad && self.ub[&8320] == f.utsatt && self.ub[&8920] == f.avsetning && self.ub[&7790] + self.ub[&7791] == f.drift && self.ub[&7791] == f.uten_fradrag);
+        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] + self.ub[&8320] == f.skattekostnad && self.ub[&8320] == f.utsatt && self.ub[&8920] == f.avsetning && self.ub[&7790] + self.ub[&7791] == f.drift && self.ub[&7791] == f.uten_fradrag && self.ub[&8150] + self.ub[&8155] == f.rente && self.ub[&8155] == f.rente_av_skatt);
         [
             ("Proevebalanse", sum(s, 0) == 0),
             ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
@@ -1410,6 +1441,7 @@ impl Tilstand {
             ("renteinntekt_fra_foretak_i_samme_konsern", f.rente_konsern),
             ("rentekostnad_til_foretak_i_samme_konsern", f.rente_til_konsern),
             ("rentekostnader", f.rente),
+            ("renter_paa_skatt", f.rente_av_skatt),
             ("tap_ved_realisasjon_av_aksjer", f.tap),
             ("nedskrivning_av_finansielle_eiendeler", f.nedskrevet),
             ("reversering_av_nedskrivning", f.reversert),

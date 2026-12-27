@@ -150,7 +150,10 @@ fn foretak_xml(el: &mut El, f: &Foretak) {
 /// Opplysningene om rentene i konsernet (skatteloven § 6-41), når netto rentekostnader i den
 /// norske delen av konsernet er 25 millioner kroner eller lavere. Da kuttes ikke fradraget,
 /// og det selskapet har ført til fradrag, er lik netto rentekostnader.
-fn rentebegrensning_xml(el: &mut El, r: &Aarsregnskap, rb: &Rentebegrensning) {
+///
+/// Renter på skatt (`rente_av_skatt`) gir ikke fradrag (§ 6-40 femte ledd), og er ikke med i
+/// rentekostnadene her.
+fn rentebegrensning_xml(el: &mut El, r: &Aarsregnskap, rb: &Rentebegrensning, rente_av_skatt: f64) {
     fn boolsk(el: &mut El, tag: &str, verdi: bool) {
         el.barn(tag).tekst("boolsk", if verdi { "true" } else { "false" });
     }
@@ -159,7 +162,7 @@ fn rentebegrensning_xml(el: &mut El, r: &Aarsregnskap, rb: &Rentebegrensning) {
     }
     // Samme tall som næringsspesifikasjonen har på rentekodene.
     let res = &r.resultat;
-    let kostnad = heltall(res.rentekostnad_til_foretak_i_samme_konsern) + heltall(res.rentekostnader);
+    let kostnad = heltall(res.rentekostnad_til_foretak_i_samme_konsern) + heltall(res.rentekostnader) - heltall(rente_av_skatt);
     let inntekt = heltall(res.renteinntekt_fra_foretak_i_samme_konsern) + heltall(res.andre_finansinntekter);
 
     boolsk(el, "harRentekostnadLavereEnnTerskelbeloepPerNorskDelAvKonsern", true);
@@ -256,7 +259,7 @@ fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: 
     if let Some(rb) = &konfig.rentebegrensning {
         // Delen heter «rentebegrensning» i skjemaet for 2025, og «rentebegrensningFastland» fra 2026.
         let del = if skjema == Skjema::Aar2025 { "rentebegrensning" } else { "rentebegrensningFastland" };
-        rentebegrensning_xml(rot.barn("begrensningAvRentefradragIKonsernOgMellomNaerstaaende").barn(del), r, rb);
+        rentebegrensning_xml(rot.barn("begrensningAvRentefradragIKonsernOgMellomNaerstaaende").barn(del), r, rb, konfig.rentekostnad_paa_skatt);
     }
     rot.skriv()
 }

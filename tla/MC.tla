@@ -265,6 +265,20 @@ MCUtenFradragAapning == [bank |-> 60, datter |-> 0, tilknyttet |-> 0, andre |-> 
                          andreLaan |-> 0, banklaan |-> 0, paalopt |-> 0, lev |-> 0, skatt |-> 0,
                          avsatt |-> 0, fremfoert |-> 0]
 
+\* Renter på skatt (MCRenteAvSkatt.cfg). Selskapet skylder 20 i skatt ved inngangen, og
+\* betaler den med og uten renter. Kronen er 4, så 1 er en kvart krone og 2 en halv:
+\* rentekostnadene i resultatet og tillegget rundes hver for seg, og avrundingen treffes
+\* begge veier. En renteinntekt gir skatt, så renter banken belaster senker den og renter
+\* på skatt ikke.
+MCRenteAvSkattHendelser ==
+         [type : {"rente_av_skatt"}, belop : {1, 2}]
+    \cup [type : {"debetrente"}, belop : {1, 2}]
+    \cup [type : {"skatt_betalt"}, belop : {20}]
+    \cup [type : {"renteinntekt"}, belop : {40}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0}]
+
+MCRenteAvSkattAapning == [MCUtenFradragAapning EXCEPT !.bank = 80, !.skatt = 20]
+
 MCInit == Init /\ steg = 0
 
 \* Grensene står først: TLC leser leddene i rekkefølge, og regner da ikke ut

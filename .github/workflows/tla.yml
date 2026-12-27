@@ -125,6 +125,9 @@ jobs:
       - name: Modellsjekk av motregning mot lån fra selskap (MCMotregning.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCMotregning.cfg MC.tla
+      - name: Modellsjekk av renter på skatt (MCRenteAvSkatt.cfg)
+        working-directory: tla
+        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCRenteAvSkatt.cfg MC.tla
       - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar

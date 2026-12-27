@@ -43,6 +43,8 @@ pub struct Skatteberegning {
     pub ikke_fradragsberettiget_tap_aksjer: f64,
     /// Driftskostnader som ikke gir fradrag, lagt til igjen i hele kroner.
     pub kostnader_uten_fradrag: f64,
+    /// Renter på skatt, som ikke gir fradrag, lagt til igjen i hele kroner.
+    pub rentekostnad_paa_skatt: f64,
 }
 
 pub fn beregn_skatt(r: &Resultatregnskap, konfig: &SkattemeldingKonfig) -> Skatteberegning {
@@ -77,7 +79,9 @@ pub fn beregn_skatt(r: &Resultatregnskap, konfig: &SkattemeldingKonfig) -> Skatt
     // Det samme gjelder driftskostnader som ikke gir fradrag: de står i driftsresultatet, og
     // legges til igjen i hele kroner.
     let uten_fradrag = konfig.kostnader_uten_fradrag.round_ties_even();
-    let brutto = r.driftsresultat() + uten_fradrag + skattepliktig_utbytte + r.sum_renteinntekter() + gevinst - fritatt_gevinst - (r.sum_finanskostnader() - ikke_fradrag_tap - r.nedskrivning_av_finansielle_eiendeler);
+    // Renter på skatt står i rentekostnadene, og legges til igjen på samme måte (§ 6-40 femte ledd).
+    let rente_av_skatt = konfig.rentekostnad_paa_skatt.round_ties_even();
+    let brutto = r.driftsresultat() + uten_fradrag + rente_av_skatt + skattepliktig_utbytte + r.sum_renteinntekter() + gevinst - fritatt_gevinst - (r.sum_finanskostnader() - ikke_fradrag_tap - r.nedskrivning_av_finansielle_eiendeler);
 
     // Skattemeldingen har underskuddet uten øre.
     let fremfoert = konfig.underskudd_til_fremfoering.trunc();
@@ -101,5 +105,6 @@ pub fn beregn_skatt(r: &Resultatregnskap, konfig: &SkattemeldingKonfig) -> Skatt
         fritatt_gevinst_aksjer: fritatt_gevinst,
         ikke_fradragsberettiget_tap_aksjer: ikke_fradrag_tap,
         kostnader_uten_fradrag: uten_fradrag,
+        rentekostnad_paa_skatt: rente_av_skatt,
     }
 }
