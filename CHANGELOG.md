@@ -495,6 +495,10 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   selges: forholdet 31.12 avgjør.
 - Skjemaet for selskapet beholder `samme_konsern` på långiveren når det lagres på nytt med
   samme långiver.
+- **Skjemaet for selskapet tar ikke lenger bort långivere det ikke viser.** Skjemaet har felt
+  for én långiver. Hadde du skrevet flere i `selskap.yaml`, forsvant de andre når skjemaet ble
+  lagret på nytt. Nå står de igjen, også når den første byttes. Står det flere i fila, tar et
+  tomt felt ikke bort noen av dem: det gjøres i fila.
 - Gjennomgangen sier fra når `regnskap.md` og `selskap.yaml` er uenige om långiveren er i
   konsernet. Et år som er ført før denne versjonen, stopper ikke i kontrollen av den grunn.
 - Det første året i Ekorn kan fjorårets rentekostnad til foretak i samme konsern oppgis sammen

@@ -74,6 +74,49 @@ fn laan_fra_et_annet_selskap_krever_laangiveren_og_lagres_med_den() {
     assert!(!Selskap::les(&byttet).unwrap().laan_fra_konsern(2025).unwrap());
 }
 
+/// Skjemaet har felt for én långiver. Har eieren selv skrevet flere i fila, står de andre
+/// igjen når skjemaet lagres på nytt, også når den første byttes. Med flere i fila tar ikke
+/// et tomt felt bort noen av dem: det gjøres i fila.
+#[test]
+fn laangivere_skjemaet_ikke_viser_staar_igjen() {
+    let t = tempfile::tempdir().unwrap();
+    let mut s = Skjema { bankinnskudd: 25_000, annen_egenkapital: -10_000, andre_langsiktige_laan: 1_000_000, laangiver: "Långiver Eiendom AS".into(), laangiver_org_nummer: "911111128".into(), ..jonas() };
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 1_000_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
+    skjema::skriv(t.path(), &s).unwrap();
+    let fil = t.path().join("selskap.yaml");
+    let yaml = fs::read_to_string(&fil).unwrap();
+    let org = "    org_nummer: \"911111128\"\n";
+    assert!(yaml.contains(org), "{yaml}");
+    let to = "  - selskap: \"Fjord Finans AS\"\n    org_nummer: \"922222223\"\n    samme_konsern: false\n";
+    fs::write(&fil, yaml.replacen(org, &format!("{org}{to}"), 1)).unwrap();
+    let begge = vec![("Långiver Eiendom AS".to_string(), "911111128".to_string()), ("Fjord Finans AS".to_string(), "922222223".to_string())];
+    assert_eq!(Selskap::les(&fs::read_to_string(&fil).unwrap()).unwrap().laangivere, begge);
+
+    // Lagret på nytt uten endring: begge står, med det eieren skrev på den andre.
+    assert_eq!(skjema::les_fil(t.path()).unwrap().laangiver, "Långiver Eiendom AS");
+    skjema::skriv(t.path(), &s).unwrap();
+    let paa_nytt = fs::read_to_string(&fil).unwrap();
+    assert_eq!(Selskap::les(&paa_nytt).unwrap().laangivere, begge, "{paa_nytt}");
+    assert!(paa_nytt.contains(to), "{paa_nytt}");
+
+    // Den første byttes: den andre står.
+    let byttet = Skjema { laangiver: "En Annen Långiver AS".into(), laangiver_org_nummer: "920000010".into(), ..s.clone() };
+    skjema::skriv(t.path(), &byttet).unwrap();
+    let etter = fs::read_to_string(&fil).unwrap();
+    assert_eq!(Selskap::les(&etter).unwrap().laangivere, vec![("En Annen Långiver AS".to_string(), "920000010".to_string()), begge[1].clone()], "{etter}");
+
+    // Feltet tømmes, og lånet med det: lista står som den var, også når skjemaet lagres to
+    // ganger uten å bli lest på nytt.
+    let uten = Skjema { laangiver: String::new(), laangiver_org_nummer: String::new(), andre_langsiktige_laan: 0, ..s };
+    let foer = Selskap::les(&etter).unwrap().laangivere;
+    for _ in 0..2 {
+        skjema::skriv(t.path(), &uten).unwrap();
+        let naa = fs::read_to_string(&fil).unwrap();
+        assert_eq!(Selskap::les(&naa).unwrap().laangivere, foer, "{naa}");
+        assert!(naa.contains(to), "{naa}");
+    }
+}
+
 /// Skjemaet har ikke felt for alt en eierpost kan ha. Det eieren selv har skrevet på posten,
 /// står igjen når skjemaet lagres på nytt, og faller bort når posten byttes ut.
 #[test]
