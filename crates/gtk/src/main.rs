@@ -740,6 +740,10 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
         let rot = rot.clone();
         move || Some(rot.clone())
     });
+    // En melding som får fokus, skal ikke stå med all teksten merket.
+    if let Some(innstillinger) = gtk::Settings::default() {
+        innstillinger.set_gtk_label_select_on_focus(false);
+    }
     let skjerm = gdk::Display::default().expect("en skjerm");
     let provider = gtk::CssProvider::new();
     provider.load_from_string(&format!("{}{}", deler::CSS, bevegelse::CSS));
