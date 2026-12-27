@@ -607,6 +607,69 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     if g.sjekk.selskapslaan_konsern && g.tall("andre_langsiktige_laan") != 0 {
         ut += &format!("  gjeld_til_foretak_i_samme_konsern: {}\n", k(g.tall("andre_langsiktige_laan")));
     }
+    // Morselskapet ved utgangen av fjoråret og av året, og opplysningene om rentene i konsernet.
+    let foretak = |innrykk: &str, f: &spor::Konsernselskap| format!("{innrykk}navn: {}\n{innrykk}org_nummer: {}\n", sitat(&f.navn), sitat(&f.org_nummer));
+    for (nokkel, dato) in [("morselskap_forrige_aar", format!("{}-12-31", aar - 1)), ("morselskap", format!("{aar}-12-31"))] {
+        if let Some(mor) = g.selskap.morselskap_ved(&dato) {
+            ut += &format!("  {nokkel}:\n{}", foretak("    ", &mor));
+        }
+    }
+    if let Some(oversikt) = &g.sjekk.renteoversikt {
+        ut += "  # Rentene i konsernet (skatteloven § 6-41), fra «Rentebegrensning» i regnskapet. Tallet for\n  # selskapet selv regner skattemeldingen ut av rentene i resultatet.\n  rentebegrensning:\n";
+        match oversikt {
+            spor::Renteoversikt::Annet(annet) => ut += &format!("    oversikt: annet\n{}", foretak("    ", annet)),
+            spor::Renteoversikt::Selv(rader) => {
+                let andre: Vec<_> = rader.iter().filter(|(f, _)| f.org_nummer != g.selskap.org_nummer).collect();
+                ut += if andre.is_empty() { "    oversikt: selv\n    selskaper: []\n" } else { "    oversikt: selv\n    selskaper:\n" };
+                for (f, netto) in andre {
+                    ut += &format!("      - {}        netto_rentekostnad: {}\n", foretak("        ", f).trim_start(), k(*netto));
+                }
+            }
+        }
+        // Rentene til og fra selskaper i samme konsern, for hvert selskap. Regnskapet har dem
+        // samlet, så Ekorn kan bare fordele dem når det er ett selskap på hver side.
+        let mut renter: Vec<(spor::Konsernselskap, i64, i64)> = Vec::new();
+        let kostnad = g.tall("rentekostnad_til_foretak_i_samme_konsern");
+        if kostnad != 0 {
+            let parter = g.selskap.laangivere_i_konsern(aar)?;
+            let [part] = parter.as_slice() else {
+                return Err(tr!(
+                    "Selskapet har {belop} i rentekostnader til selskaper i samme konsern, og selskap.yaml har {antall} långivere i konsernet. Skattemeldingen skal ha rentene for hvert selskap, og den fordelingen har ikke Ekorn. En regnskapsfører må lage skattemeldingen for {aar}.",
+                    belop = kr(kostnad),
+                    antall = parter.len(),
+                    aar
+                ));
+            };
+            renter.push((part.clone(), kostnad, 0));
+        }
+        let inntekt = g.tall("renteinntekt_fra_foretak_i_samme_konsern");
+        if inntekt != 0 {
+            let parter = g.selskap.laantakere_i_konsern(aar)?;
+            let [part] = parter.as_slice() else {
+                return Err(tr!(
+                    "Selskapet har {belop} i renteinntekter fra selskaper i samme konsern, og selskap.yaml har {antall} låntakere i konsernet. Skattemeldingen skal ha rentene for hvert selskap, og den fordelingen har ikke Ekorn. En regnskapsfører må lage skattemeldingen for {aar}.",
+                    belop = kr(inntekt),
+                    antall = parter.len(),
+                    aar
+                ));
+            };
+            match renter.iter_mut().find(|(f, ..)| f == part) {
+                Some(rad) => rad.2 = inntekt,
+                None => renter.push((part.clone(), 0, inntekt)),
+            }
+        }
+        if !renter.is_empty() {
+            ut += "    konsernrenter:\n";
+        }
+        for (f, kostnad, inntekt) in &renter {
+            ut += &format!("      - {}", foretak("        ", f).trim_start());
+            for (nokkel, belop) in [("rentekostnad", kostnad), ("renteinntekt", inntekt)] {
+                if *belop != 0 {
+                    ut += &format!("        {nokkel}: {}\n", k(*belop));
+                }
+            }
+        }
+    }
 
     // Aksjonærene. Hvert utbytte vedtatt i året fordeles etter antall aksjer (aksjeloven § 4-1).
     let har_utbytte = !inn.vedtak.is_empty() || g.sjekk.aapning.avsatt > 0 || g.tall("utbytte_vedtatt_i_aaret") > 0;

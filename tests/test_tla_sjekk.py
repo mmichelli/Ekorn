@@ -1120,10 +1120,10 @@ SELSKAP_KONSERN = SELSKAP_KORTSIKTIG.replace(
 ).replace('selskap: "Långiver Eiendom AS"', 'selskap: "Datter Drift AS"')
 
 
-def _konsernlaan(endringer: list[tuple[str, str]] = ()) -> dict:
+def _konsernlaan(endringer: list[tuple[str, str]] = (), fixtur: str = "regnskap.konsernlaan.2025.md") -> dict:
     """Kjører sporsjekken på året med lån fra et datterselskap: rentene står på linjen for
     rentekostnad til foretak i samme konsern."""
-    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.konsernlaan.2025.md").read_text(encoding="utf-8")
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / fixtur).read_text(encoding="utf-8")
     for gammel, ny in endringer:
         assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
         tekst = tekst.replace(gammel, ny)
@@ -1157,6 +1157,18 @@ def test_renter_til_selskap_i_samme_konsern() -> None:
     feil = _konsernlaan([("| Rentekostnad til foretak i samme konsern | 30 000 | 0 |", "| Rentekostnad til foretak i samme konsern | 0 | 0 |"),
                          ("| Rentekostnader | 0 | 0 |", "| Rentekostnader | 30 000 | 0 |")])["avvik"]
     assert any("rentekostnad" in a.lower() for a in feil), feil
+
+
+def test_rentebegrensning_er_ikke_bokfoering() -> None:
+    """«Rentebegrensning» i regnskap.md er opplysninger til skattemeldingen. Tabellen over
+    netto rentekostnader i konsernet har beløp, men de er ikke transaksjoner: sporsjekken gir
+    de samme tallene som uten den."""
+    fixtur = "regnskap.rentebegrensning-selv.2025.md"
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / fixtur).read_text(encoding="utf-8")
+    assert "## Rentebegrensning" in tekst and "| Datter Drift AS | 911111128 | -30 000 |" in tekst
+    ut = _konsernlaan(fixtur=fixtur)
+    assert ut["avvik"] == [], ut["avvik"]
+    assert ut["res"]["beregnet"] == _konsernlaan()["res"]["beregnet"], ut["res"]["beregnet"]
 
 
 def _overkurs(selskap: str = SELSKAP_OVERKURS, endringer: list[tuple[str, str]] = ()) -> dict:
@@ -1407,7 +1419,7 @@ def main() -> int:
                test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent,
                test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap,
                test_laan_fra_selskap_som_er_blitt_kortsiktig,
-               test_renter_til_selskap_i_samme_konsern]
+               test_renter_til_selskap_i_samme_konsern, test_rentebegrensning_er_ikke_bokfoering]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

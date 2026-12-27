@@ -49,13 +49,16 @@ fn grunnlag(aar: i32, selskap: &str, bank: &str, fjor: Option<&str>) -> Grunnlag
 
 /// Svarer på hvert spørsmål til veiviseren er ferdig, mangler et svar eller avviser et. Et
 /// spørsmål om en banklinje kjennes igjen på en bit av teksten i banken.
+/// Et annet selskap i konsernet gir oversikten over rentene, når testen ikke sier noe annet.
+const RENTEBEGRENSNING: (&str, &str, &[(&str, &str)]) = ("rentebegrensning", "annet", &[("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]);
+
 fn kjor(g: &mut Grunnlag, svar: Svarene, linjer: Svarene) -> v::Veiviser {
     let mut forrige = String::new();
     loop {
         let vv = v::kjor(g).unwrap();
         let Some(s) = vv.neste.as_ref().filter(|s| s.feil.is_none()) else { return vv };
         let funnet = if s.id.starts_with("linje-") { linjer.iter().find(|(bit, _, _)| s.tekst.contains(bit)) } else { svar.iter().find(|(id, _, _)| s.id == *id) };
-        let Some((_, valg, felt)) = funnet else { return vv };
+        let Some((_, valg, felt)) = funnet.or((s.id == RENTEBEGRENSNING.0).then_some(&RENTEBEGRENSNING)) else { return vv };
         if forrige == s.id {
             return vv;
         }

@@ -27,6 +27,9 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   Underskjemaet har fått en opplysning skjemaet krever, og rentekostnadene har byttet linje.
 - **Et år der en del av aksjene i et datterselskap eller tilknyttet selskap er solgt:** veiviseren
   spør om selskapet fortsatt er et datterselskap, eller fortsatt eies med 20 % eller mer, 31.12.
+- **Et år som ikke er sendt inn, i et selskap med et datterselskap eller et morselskap:**
+  veiviseren spør hvem i konsernet som gir oversikten over rentene i skattemeldingen. Svar, og
+  lag filene på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -471,13 +474,6 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   alt som gjeld og renter til andre, og regnskapet får en merknad om at fordelingen må avklares
   med regnskapsføreren. Det samme gjelder det året aksjene i et datterselskap som er långiver,
   selges: forholdet 31.12 avgjør.
-- **Et selskap i konsern med netto rentekostnader får en merknad om grensen for
-  rentefradraget.** For selskap i konsern gjelder grensen konsernet samlet: 25 millioner kroner
-  i netto rentekostnader for den norske delen (skatteloven § 6-41 fjerde ledd). Ekorn ser bare
-  dette selskapets renter, og stopper som før først når selskapet alene er over 5 millioner
-  kroner. Har selskapet et datterselskap, en långiver med `samme_konsern: true`, eller en eier
-  som er et selskap med over halvparten av aksjene, sier regnskapet nå fra om at de andre
-  selskapenes lån kan ha betydning for fradraget.
 - Skjemaet for selskapet beholder `samme_konsern` på långiveren når det lagres på nytt med
   samme långiver.
 - Gjennomgangen sier fra når `regnskap.md` og `selskap.yaml` er uenige om långiveren er i
@@ -485,6 +481,44 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Det første året i Ekorn kan fjorårets rentekostnad til foretak i samme konsern oppgis sammen
   med de andre tallene fra fjorårets resultat, når selskapet skyldte et konsernselskap penger
   01.01.
+
+### Rentene i konsernet
+
+- **Et selskap i konsern får opplysningene om rentene i konsernet med i skattemeldingen.** Et
+  holdingselskap med et datterselskap er selskap i konsern etter skatteloven § 6-41 femte ledd,
+  også når ingen lager konsernregnskap. Da skal skattemeldingen ha opplysninger om rentene i den
+  norske delen av konsernet, selv om rentene er små. Ekorn sendte ingenting om dette. Nå spør
+  veiviseren ved årets slutt hvem som gir oversikten over netto rentekostnader: et annet selskap
+  i konsernet, som skattemeldingen da viser til, eller selskapet selv. Gir selskapet den selv,
+  oppgir du netto rentekostnader for hvert av de andre norske selskapene i konsernet, og Ekorn
+  regner ut selskapets eget tall. Er netto rentekostnader i den norske delen av konsernet over
+  25 millioner kroner til sammen (fjerde ledd), stopper året: da må skattemeldingen ha hele
+  beregningen av rentebegrensningen, og den lager ikke Ekorn. Bokføringsmodellen er ikke endret.
+- Selskapet regnes som selskap i konsern når det eide et datterselskap ved inngangen til året,
+  eller har en aksjonær som er et selskap med over halvparten av aksjene. Et datterselskap kjøpt
+  i året teller fra året etter. Har du bare skrevet `samme_konsern: true` på en långiver, eller
+  ført opp selskaper under `konsern`, spør veiviseren om selskapet var i konsern alt ved
+  utgangen av året før.
+- `selskap.yaml` har fått `konsern` (andre norske selskaper i konsernet som ikke står andre
+  steder i fila), `konsernspiss` (det øverste morselskapet, når det ikke er aksjonæren selv) og
+  `utenlandsk: true` på en eierpost (et utenlandsk datterselskap hører ikke til den norske delen
+  av konsernet). For å gi oversikten selv må hvert selskap i konsernet stå med et gyldig
+  organisasjonsnummer.
+- `regnskap.md` har seksjonen «Rentebegrensning», og `config.yaml` har `rentebegrensning` under
+  `skattemelding`, med `morselskap` og `morselskap_forrige_aar` når selskapet har et morselskap.
+  Skattemeldingen har opplysningene i skjemaene for både 2025 og 2026, sammen med rentene til og
+  fra hvert selskap i konsernet. Regnskapet har de rentene samlet, så med flere långivere eller
+  flere låntakere i konsernet sier `ekorn config` fra, og en regnskapsfører må lage
+  skattemeldingen.
+- Kontrollen holder oversikten mot regnskapet: tallet for selskapet selv skal være rentene i
+  resultatet, og summen kan ikke være over 25 millioner kroner.
+- Gjennomgangen sier fra når selskapet var i konsern ved inngangen til året og regnskapet
+  mangler «Rentebegrensning». Merknaden om grensen for konsernet, som sto i regnskapet til et
+  selskap i konsern med netto rentekostnader, er erstattet av spørsmålet.
+- Skjemaet for selskapet beholder `datterselskap` og `utenlandsk` på en eierpost når det lagres
+  på nytt med samme eierpost. Før falt `datterselskap` bort.
+- Opplysningene er bygd etter Skatteetatens skjema og veiledning, og er kontrollert mot
+  skjemaene. De er ikke prøvd mot Skatteetatens tjeneste.
 
 ### Motregning mot lån fra selskap
 

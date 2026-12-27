@@ -2730,5 +2730,89 @@ en: {laangiver} is in the same group as the company, but not all the lenders are
 nb: Aksjene i {laangiver} er solgt i {aar}, og selskapet har lånt penger av {laangiver}. Fram til salget var {laangiver} et datterselskap. Er det renter på lånet i {aar}, skulle rentene fram til salget stått på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1). Ekorn fører alle rentene i {aar} som andre rentekostnader. Avklar det med regnskapsføreren.
 en: The shares in {laangiver} were sold in {aar}, and the company has borrowed money from {laangiver}. Until the sale {laangiver} was a subsidiary. If the loan carried interest in {aar}, the interest up to the sale belonged on the line “Rentekostnad til foretak i samme konsern” (the Accounting Act, section 6-1). Ekorn books all the interest in {aar} as other interest expense. Settle it with your accountant.
 
-nb: Selskapet er i konsern med {konsern}, og har {renter} i netto rentekostnader i {aar}. For selskap i konsern gjelder grensen for rentefradraget konsernet samlet: er netto rentekostnader i den norske delen av konsernet over 25 millioner kroner til sammen, kan fradraget avskjæres (skatteloven § 6-41 fjerde ledd). Ekorn ser bare dette selskapets renter, og fører fullt fradrag. Har selskapene i konsernet store lån, avklar det med regnskapsføreren.
-en: The company is in a group with {konsern}, and has {renter} in net interest expense in {aar}. For a company in a group, the limit on the interest deduction counts the group as a whole: if net interest expense in the Norwegian part of the group is over 25 million kroner in total, the deduction may be cut (the Tax Act, section 6-41, fourth paragraph). Ekorn sees only this company's interest, and books the full deduction. If the companies in the group have large loans, settle it with your accountant.
+nb: rentene i konsernet
+en: the interest in the group
+
+nb: Rentene i konsernet
+en: Interest in the group
+
+nb: Et selskap er i konsern etter denne regelen når det ved utgangen av året før var med i et konsernregnskap, eller kunne ha vært det. Det gjelder også små konsern som ikke lager konsernregnskap: et holdingselskap med et datterselskap er nok (skatteloven § 6-41 femte ledd).
+en: A company is in a group under this rule when, at the end of the year before, it was included in consolidated accounts or could have been. That also covers small groups that prepare no consolidated accounts: a holding company with one subsidiary is enough (the Tax Act, section 6-41, fifth paragraph).
+
+nb: Netto rentekostnader er rentekostnadene minus renteinntektene. Er de 25 millioner kroner eller lavere til sammen i den norske delen av konsernet, kuttes ikke fradraget, og det er nok med en oversikt over tallet for hvert selskap. Ett selskap gir den, og de andre viser til det i sine skattemeldinger.
+en: Net interest expense is interest expense minus interest income. If it is 25 million kroner or less in total in the Norwegian part of the group, the deduction is not cut, and a list of the figure for each company is enough. One company gives the list, and the others point to that company in their own tax returns.
+
+nb: Ekorn kjenner ingen andre norske selskaper i konsernet per 31.12.{aar}. Har konsernet flere, skriv dem under konsern i selskap.yaml.
+en: Ekorn knows of no other Norwegian companies in the group on 31.12.{aar}. If the group has more, add them under konsern in selskap.yaml.
+
+nb: Ekorn kjenner disse andre norske selskapene i konsernet per 31.12.{aar}: {selskaper}. Har konsernet flere, skriv dem under konsern i selskap.yaml.
+en: Ekorn knows of these other Norwegian companies in the group on 31.12.{aar}: {selskaper}. If the group has more, add them under konsern in selskap.yaml.
+
+nb: Skattemeldingen oppgir {mor} som det øverste morselskapet. Er det et selskap lenger opp, skriv det under konsernspiss i selskap.yaml.
+en: The tax return names {mor} as the ultimate parent company. If there is a company further up, add it under konsernspiss in selskap.yaml.
+
+nb: Et annet selskap i konsernet gir oversikten, og {navn} er med i den
+en: Another company in the group gives the list, and {navn} is on it
+
+nb: Skattemeldingen viser til det selskapet. Du står inne for at oversikten er riktig, og at netto rentekostnader i den norske delen av konsernet er 25 millioner kroner eller lavere til sammen.
+en: The tax return points to that company. You vouch that the list is right, and that net interest expense in the Norwegian part of the group is 25 million kroner or less in total.
+
+nb: Navnet på selskapet som gir oversikten
+en: The name of the company that gives the list
+
+nb: Organisasjonsnummeret til det selskapet
+en: That company's organisation number
+
+nb: {navn} gir oversikten
+en: {navn} gives the list
+
+nb: Skattemeldingen får netto rentekostnader for hvert norske selskap i konsernet. Tallet for {navn} regner Ekorn ut: {egen}.
+en: The tax return gets net interest expense for each Norwegian company in the group. Ekorn works out the figure for {navn}: {egen}.
+
+nb: Netto rentekostnader i {selskap} i {aar}, med minus foran når renteinntektene er størst (tomt er 0)
+en: Net interest expense in {selskap} in {aar}, with a minus sign when interest income is the larger (blank is 0)
+
+nb: {selskap} mangler et gyldig organisasjonsnummer. Skriv org_nummer for selskapet i selskap.yaml. Er selskapet utenlandsk, skriv utenlandsk: true på eierposten: da hører det ikke til den norske delen av konsernet.
+en: {selskap} has no valid organisation number. Add org_nummer for the company in selskap.yaml. If the company is foreign, write utenlandsk: true on the holding: then it is not part of the Norwegian part of the group.
+
+nb: Netto rentekostnader i den norske delen av konsernet er over 25 millioner kroner til sammen
+en: Net interest expense in the Norwegian part of the group is over 25 million kroner in total
+
+nb: Da kan rentefradraget avskjæres, og skattemeldingen må ha hele beregningen av rentebegrensningen (skatteloven § 6-41). Den lager ikke Ekorn.
+en: Then the interest deduction may be cut, and the tax return must have the full interest limitation calculation (the Tax Act, section 6-41). Ekorn does not produce that.
+
+nb: {navn} var i konsern med {med} ved inngangen til {aar}. Da skal skattemeldingen ha opplysninger om rentene i den norske delen av konsernet, også når rentene er små. Ett av selskapene gir oversikten for alle. Hvem gir den for {aar}?
+en: {navn} was in a group with {med} at the start of {aar}. The tax return must then have information about the interest in the Norwegian part of the group, even when the interest is small. One of the companies gives the list for all of them. Who gives it for {aar}?
+
+nb: Etter selskap.yaml er {navn} i konsern med {med}. Var {navn} i konsern alt ved utgangen av {fjor}, skal skattemeldingen for {aar} ha opplysninger om rentene i den norske delen av konsernet, også når rentene er små. Ett av selskapene gir oversikten for alle. Hvem gir den for {aar}?
+en: According to selskap.yaml, {navn} is in a group with {med}. If {navn} was already in a group at the end of {fjor}, the tax return for {aar} must have information about the interest in the Norwegian part of the group, even when the interest is small. One of the companies gives the list for all of them. Who gives it for {aar}?
+
+nb: {navn} var ikke i konsern ved utgangen av {fjor}
+en: {navn} was not in a group at the end of {fjor}
+
+nb: Da regnes selskapet ikke som selskap i konsern i {aar}, og skattemeldingen skal ikke ha oversikten.
+en: Then the company does not count as a company in a group in {aar}, and the tax return is not to have the list.
+
+nb: {navn} var ikke i konsern ved utgangen av {fjor}. Skattemeldingen får ikke oversikten over rentene i konsernet.
+en: {navn} was not in a group at the end of {fjor}. The tax return does not get the list of interest in the group.
+
+nb: Navnet på selskapet som gir oversikten, mangler.
+en: The name of the company that gives the list is missing.
+
+nb: {org} er organisasjonsnummeret til {navn} selv. Gir {navn} oversikten, velg det svaret. Ellers skriv et annet selskap i konsernet.
+en: {org} is the organisation number of {navn} itself. If {navn} gives the list, choose that answer. Otherwise enter another company in the group.
+
+nb: «{org}» er ikke et gyldig organisasjonsnummer. Det har ni sifre, og det siste er et kontrollsiffer.
+en: “{org}” is not a valid organisation number. It has nine digits, and the last one is a check digit.
+
+nb: {selskap} (org.nr. {org}) gir oversikten over rentene i konsernet.
+en: {selskap} (org. no. {org}) gives the list of interest in the group.
+
+nb: Skriv netto rentekostnader i {selskap} som et beløp i kroner, for eksempel 12500, eller -12500 når renteinntektene er størst.
+en: Enter net interest expense in {selskap} as an amount in kroner, for example 12500, or -12500 when interest income is the larger.
+
+nb: Netto rentekostnader i den norske delen av konsernet blir {sum}, som er over 25 millioner kroner. Da er det ikke nok med en oversikt. Stemmer tallene, velg det siste svaret.
+en: Net interest expense in the Norwegian part of the group comes to {sum}, which is over 25 million kroner. A list is then not enough. If the figures are right, choose the last answer.
+
+nb: {navn} gir oversikten. Netto rentekostnader i den norske delen av konsernet: {sum}.
+en: {navn} gives the list. Net interest expense in the Norwegian part of the group: {sum}.

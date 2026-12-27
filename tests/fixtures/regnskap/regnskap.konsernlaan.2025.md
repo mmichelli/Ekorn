@@ -94,6 +94,13 @@ Långiver: Datter Drift AS (org.nr. 911111128).
 | Renter lagt til lånet | 25 000 |
 | **Lån fra selskap 31.12** | 1 025 000 |
 
+## Rentebegrensning
+Selskapet var i konsern ved inngangen til 2025 (skatteloven § 6-41 femte ledd). Et annet selskap i konsernet gir oversikten over netto rentekostnader i den norske delen av konsernet, og skattemeldingen viser til det.
+
+| Oversikten gis av | Org.nr. |
+|---|---|
+| Konsernregnskap AS | 911111128 |
+
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |
 |---|---|--:|---|
@@ -124,4 +131,3 @@ Aksjekapitalen er 30 000 kr. Egenkapitalen var 20 000 kr ved inngangen til året
 - Saldoen 31.12 er kontrollert mot banken.
 - 30.06.2025 Renter Datter Drift AS (-5 000 kr): ført som «Renter på lån fra selskap i samme konsern» etter svar i veiviseren.
 - Egenkapitalen er -10 300 kr per 31.12.2025. Er egenkapitalen lavere enn forsvarlig, skal styret straks behandle det, innkalle generalforsamlingen innen rimelig tid og foreslå tiltak (aksjeloven § 3-5). Snakk med regnskapsføreren om hva som trengs.
-- Selskapet er i konsern med Datter Drift AS, og har 30 000 kr i netto rentekostnader i 2025. For selskap i konsern gjelder grensen for rentefradraget konsernet samlet: er netto rentekostnader i den norske delen av konsernet over 25 millioner kroner til sammen, kan fradraget avskjæres (skatteloven § 6-41 fjerde ledd). Ekorn ser bare dette selskapets renter, og fører fullt fradrag. Har selskapene i konsernet store lån, avklar det med regnskapsføreren.

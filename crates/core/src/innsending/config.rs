@@ -457,15 +457,56 @@ pub struct SkattemeldingKonfig {
     /// Alle aksjonærene er personer: ingen av dem står med org_nummer. Gjeld til personlige
     /// eiere har egne koder i næringsspesifikasjonen.
     pub eiere_er_personer: bool,
+    /// Det øverste morselskapet ved utgangen av året før, og ved utgangen av året. `None` når
+    /// selskapet ikke har noe morselskap.
+    pub morselskap_forrige_aar: Option<Foretak>,
+    pub morselskap: Option<Foretak>,
+    /// Opplysningene om rentene i konsernet (skatteloven § 6-41). `None` når selskapet ikke
+    /// var i konsern ved inngangen til året.
+    pub rentebegrensning: Option<Rentebegrensning>,
     /// Overstyrer den beregnede netto formuesverdien bak aksjene.
     pub samlet_verdi_bak_aksjene: Option<f64>,
     /// Valgfri, komplett kodefordeling for næringsspesifikasjonen.
     pub naeringsspesifikasjonsposter: Vec<NaeringsPost>,
 }
 
+/// Et norsk foretak skattemeldingen viser til. Organisasjonsnummeret er uten mellomrom, og
+/// tomt når det ikke er kjent.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Foretak {
+    pub navn: String,
+    pub org_nummer: String,
+}
+
+/// Hvem som gir oversikten over netto rentekostnader i den norske delen av konsernet.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Renteoversikt {
+    /// Et annet selskap i konsernet gir den, og skattemeldingen viser til det.
+    Annet(Foretak),
+    /// Selskapet gir den selv: de andre selskapene, med netto rentekostnader i kroner. Netto
+    /// renteinntekter er negative. Selskapets eget tall følger av resultatet.
+    Selv(Vec<(Foretak, f64)>),
+}
+
+/// Renter til og fra ett selskap i samme konsern.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Konsernrente {
+    pub foretak: Foretak,
+    pub rentekostnad: f64,
+    pub renteinntekt: f64,
+}
+
+/// Det skattemeldingen skal ha om rentene når selskapet er i konsern, og netto rentekostnader
+/// i den norske delen av konsernet er 25 millioner kroner eller lavere.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rentebegrensning {
+    pub oversikt: Renteoversikt,
+    pub konsernrenter: Vec<Konsernrente>,
+}
+
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, gjeld_til_foretak_i_samme_konsern: None, eiere_er_personer: true, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, gjeld_til_foretak_i_samme_konsern: None, eiere_er_personer: true, morselskap_forrige_aar: None, morselskap: None, rentebegrensning: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -962,6 +1003,52 @@ fn skatteseksjon(rot: &Yaml) -> Result<&Yaml, KonfigFeil> {
     if matches!(sm, Yaml::Null | Yaml::BadValue | Yaml::Hash(_)) { Ok(sm) } else { feil(ikke_seksjon("skattemelding"), "skattemelding") }
 }
 
+/// Navnet og organisasjonsnummeret under en nøkkel. `None` når nøkkelen mangler.
+fn les_foretak(y: &Yaml, felt: &str) -> Result<Option<Foretak>, KonfigFeil> {
+    if er_tom(y) {
+        return Ok(None);
+    }
+    let navn = tekst(hent(y, "navn")).trim().to_string();
+    if navn.is_empty() {
+        return feil(tr!("{felt} mangler navnet på selskapet.", felt), felt);
+    }
+    Ok(Some(Foretak { navn, org_nummer: tekst(hent(y, "org_nummer")).split_whitespace().collect() }))
+}
+
+fn les_rentebegrensning(sm: &Yaml) -> Result<Option<Rentebegrensning>, KonfigFeil> {
+    const FELT: &str = "skattemelding.rentebegrensning";
+    let rb = hent(sm, "rentebegrensning");
+    if er_tom(rb) {
+        return Ok(None);
+    }
+    let liste = |nokkel: &str| hent(rb, nokkel).as_vec().map(Vec::as_slice).unwrap_or_default();
+    let med_nummer = |y: &Yaml| match les_foretak(y, FELT)? {
+        Some(f) if crate::kjerne::orgnr_ok(&f.org_nummer) => Ok(f),
+        _ => feil(tr!("{felt} må ha navnet og et gyldig organisasjonsnummer for hvert selskap.", felt = FELT), FELT),
+    };
+    let oversikt = match tekst(hent(rb, "oversikt")).as_str() {
+        "annet" => Renteoversikt::Annet(med_nummer(rb)?),
+        "selv" => {
+            let mut selskaper = Vec::new();
+            for s in liste("selskaper") {
+                selskaper.push((med_nummer(s)?, tall(hent(s, "netto_rentekostnad"), "skattemelding.rentebegrensning.selskaper.netto_rentekostnad")?));
+            }
+            Renteoversikt::Selv(selskaper)
+        }
+        annet => return feil(tr!("{felt}.oversikt må være «annet» eller «selv» (fikk «{verdi}»).", felt = FELT, verdi = annet.to_string()), FELT),
+    };
+    let mut konsernrenter = Vec::new();
+    for k in liste("konsernrenter") {
+        let Some(foretak) = les_foretak(k, "skattemelding.rentebegrensning.konsernrenter")? else { continue };
+        konsernrenter.push(Konsernrente {
+            foretak,
+            rentekostnad: tall(hent(k, "rentekostnad"), "skattemelding.rentebegrensning.konsernrenter.rentekostnad")?,
+            renteinntekt: tall(hent(k, "renteinntekt"), "skattemelding.rentebegrensning.konsernrenter.renteinntekt")?,
+        });
+    }
+    Ok(Some(Rentebegrensning { oversikt, konsernrenter }))
+}
+
 fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
     let sm = skatteseksjon(rot)?;
     Ok(SkattemeldingKonfig {
@@ -981,6 +1068,9 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         laan_fra_aksjonaer: valgfritt_tall(hent(sm, "laan_fra_aksjonaer"), "skattemelding.laan_fra_aksjonaer")?,
         gjeld_til_foretak_i_samme_konsern: valgfritt_tall(hent(sm, "gjeld_til_foretak_i_samme_konsern"), "skattemelding.gjeld_til_foretak_i_samme_konsern")?,
         eiere_er_personer: hent(rot, "aksjonaerer").as_vec().is_none_or(|eiere| eiere.iter().all(|a| tekst(hent(a, "org_nummer")).trim().is_empty())),
+        morselskap_forrige_aar: les_foretak(hent(sm, "morselskap_forrige_aar"), "skattemelding.morselskap_forrige_aar")?,
+        morselskap: les_foretak(hent(sm, "morselskap"), "skattemelding.morselskap")?,
+        rentebegrensning: les_rentebegrensning(sm)?,
         samlet_verdi_bak_aksjene: valgfritt_tall(hent(sm, "samlet_verdi_bak_aksjene"), "skattemelding.samlet_verdi_bak_aksjene")?,
         naeringsspesifikasjonsposter: les_naeringsposter(rot)?,
     })

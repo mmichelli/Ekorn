@@ -505,7 +505,14 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     // Eierpostene: eksempelets post ut, forklaringene (kommentarene) beholdes.
     if let Some(start) = linjer.iter().position(|l| l == "eierposter:" || l.starts_with("eierposter: [")) {
         let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || (!l.starts_with(' ') && !l.starts_with('#'))).map_or(linjer.len(), |(i, _)| i);
-        let kommentarer: Vec<String> = linjer[start + 1..slutt].iter().filter(|l| l.trim_start().starts_with('#')).cloned().collect();
+        let gamle = &linjer[start + 1..slutt];
+        let kommentarer: Vec<String> = gamle.iter().filter(|l| l.trim_start().starts_with('#')).cloned().collect();
+        // Det skjemaet ikke har felt for, og som eieren selv har skrevet på en post, står igjen
+        // så lenge posten er den samme.
+        let beholdt = |selskap: &str| -> Vec<String> {
+            let egne = gamle.iter().skip_while(|l| l.as_str() != selskap).skip(1).take_while(|l| !l.starts_with("  - "));
+            egne.filter(|l| ["datterselskap:", "utenlandsk:"].iter().any(|nokkel| l.trim_start().starts_with(nokkel))).cloned().collect()
+        };
         let mut nye = Vec::new();
         for p in &s.eierposter {
             nye.push(format!("  - selskap: {}", sitat(&p.selskap)));
@@ -521,6 +528,7 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
             if let Some(a) = p.solgt_aar {
                 nye.push(format!("    solgt_aar: {a}"));
             }
+            nye.extend(beholdt(&format!("  - selskap: {}", sitat(&p.selskap))));
         }
         let hode = if s.eierposter.is_empty() { "eierposter: []".to_string() } else { "eierposter:".to_string() };
         let ny: Vec<String> = std::iter::once(hode).chain(nye).chain(kommentarer).collect();

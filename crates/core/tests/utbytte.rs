@@ -133,6 +133,7 @@ impl Mappe {
             (None, "verdifall") => ("ja", vec![]),
                 (None, "utbytte_forfall") => ("forfalt", vec![]),
                 (None, "saldo") => ("oppgi", vec![("belop", saldo)]),
+                (None, "rentebegrensning") => ("annet", vec![("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]),
                 (None, _) => panic!("ubesvart: {} {}", s.id, s.tekst),
             };
             match kjerne::veiviser_svar(self.rot(), aar, &s, valg, &felt).unwrap() {

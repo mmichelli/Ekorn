@@ -31,6 +31,7 @@ fn foer(aar: i32, selskap: &str, linjer: &[(&str, &str, i64)], fjor: Option<&str
             (None, "utbytte_aapning") => ("foer", vec![]),
             (None, "laan") => ("langsiktig", vec![]),
             (None, "saldo") => ("oppgi", vec![("belop", saldo)]),
+            (None, "rentebegrensning") => ("annet", vec![("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]),
             (None, _) => panic!("ubesvart: {} {}", s.id, s.tekst),
         };
         g.svar.legg_til(Svar::ny(&s, valg, &felt));
@@ -389,6 +390,7 @@ fn et_salg_som_er_borte_fra_banken_gir_ikke_sjablonen() {
             "verdifall" => ("ja", vec![]),
             "laan" => ("langsiktig", vec![]),
             "saldo" => ("oppgi", vec![("belop", saldo)]),
+            "rentebegrensning" => ("annet", vec![("navn", "Konsernregnskap AS"), ("org_nummer", "911111128")]),
             id if id.starts_with("linje-") => ("salg", vec![("slag", "datter"), ("kostpris", "50000")]),
             _ => ("ingen", vec![]),
         };

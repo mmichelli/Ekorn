@@ -53,7 +53,9 @@ fn foer_aaret(laantaker: &str, eierandel: &str, slag: &str) -> tempfile::TempDir
     assert_eq!(kode, 0, "{ut}");
     let linjer = ekorn_core::veiviser::linje_ider(&ekorn_core::veiviser::les_bankeksport(&bank, 2025).unwrap());
     let (renter, saldo) = (format!("renter_{slag}=6000"), format!("saldo_{slag}=186000"));
-    let svar: [&[&str]; 12] = [
+    // Med et datterselskap ved inngangen til året spør veiviseren også om rentene i konsernet.
+    let i_konsern = eierandel == "100";
+    let svar: [&[&str]; 13] = [
         &["fremfoert", "ingen"],
         &["fjor", "ingen"],
         &[&linjer[0], "utlaan:0"],
@@ -63,11 +65,12 @@ fn foer_aaret(laantaker: &str, eierandel: &str, slag: &str) -> tempfile::TempDir
         &["utenfor_ekorn", "nei"],
         &["verdifall", "ja"],
         &["utlaan", "oppgi", &renter, &saldo],
+        &["rentebegrensning", "annet", "navn=Konsernregnskap AS", "org_nummer=911111128"],
         &["saldo", "oppgi", "belop=123100"],
         &["ubetalte", "ingen"],
         &["utbytte", "ingen"],
     ];
-    for s in svar {
+    for s in svar.into_iter().filter(|s| i_konsern || s[0] != "rentebegrensning") {
         let mut a = vec!["foer", "2025", "--svar"];
         a.extend(s);
         let (kode, ut) = kjor(rot, &a);
