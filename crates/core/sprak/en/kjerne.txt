@@ -1863,3 +1863,6 @@ en: Last year's tax is only booked as assessed lower when the assessed tax is st
 
 nb: «Beregnet skatt» ({beregnet}) med tilleggene og fradragene under «Skattemessig», der skatten for fjoråret er fastsatt annerledes enn avsatt ({fastsatt}), skal være «Skattekostnad» ({kostnad}).
 en: "Beregnet skatt" ({beregnet}) with the additions and deductions under "Skattemessig", where last year's tax was assessed at a different amount than was set aside ({fastsatt}), should equal "Skattekostnad" ({kostnad}).
+
+nb: Skatt for fjoråret føres bare som fastsatt høyere uten en betaling når det var avsatt skatt ved inngangen til året, og det som manglet, ikke er mer enn skatten selskapet har til gode.
+en: Last year's tax is only booked as assessed higher without a payment when tax was set aside at the start of the year, and what was missing is no more than the tax refund due to the company.

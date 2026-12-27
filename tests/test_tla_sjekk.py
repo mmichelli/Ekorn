@@ -1124,6 +1124,21 @@ def test_skatt_fastsatt() -> None:
     assert ut["avvik"] == [], ut["avvik"]
     b = ut["res"]["beregnet"]
     assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"], b["renter_paa_tilbakebetalt_skatt"]) == (-100000, -9800, 90200, 1000), b
+    # Fastsatt 500 kr høyere mens selskapet hadde 1 000 kr til gode: bare 500 kommer tilbake.
+    ut = _skatt_fastsatt("mindre-tilbake")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (50000, 140200, 90200), b
+    assert ut["res"]["ub"][1579] == 0 and ut["res"]["ub"][8300] == 140200, ut["res"]["ub"]
+    # Fastsatt 1 500 kr høyere mens selskapet hadde 1 000 kr til gode: 500 kr betales.
+    ut = _skatt_fastsatt("restskatt-til-gode")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (150000, 240200, 90200), b
+    # Uten raden står de 500 fortsatt til gode 31.12, og året kan ikke avsluttes.
+    rad = "| For lite (+) / for mye (−) avsatt skatt for 2025 (skatteoppgjøret) | 500 |\n"
+    feil = _skatt_fastsatt("mindre-tilbake", [(rad, "")])["avvik"]
+    assert any("skatt til gode 31.12" in a for a in feil), feil
     # Uten raden under «Skattemessig» er de 500 som kom tilbake alt, og skatten står igjen i balansen.
     rad = "| For lite (+) / for mye (−) avsatt skatt for 2025 (skatteoppgjøret) | -1 000 |\n"
     feil = _skatt_fastsatt("tilbake", [(rad, "")])["avvik"]

@@ -436,6 +436,10 @@ pub enum Hendelse {
     /// Skatten for fjoråret er fastsatt lavere enn det som var avsatt, og det som står igjen i
     /// balansen, skal ikke betales. Ingen banktransaksjon: skatteoppgjøret er bilaget.
     SkattFastsattLavere { belop: i64 },
+    /// Skatten for fjoråret er fastsatt høyere enn det som var avsatt, mens selskapet har
+    /// skatt til gode: det som manglet, kommer ikke tilbake, og går fra skatt til gode til
+    /// skattekostnaden. Ingen banktransaksjon: skatteoppgjøret er bilaget.
+    SkattFastsattMotTilGode { belop: i64 },
     Kjop { belop: i64, kategori: Kategori },
     Salg { belop: i64, kost: i64, kategori: Kategori },
     /// Aksjer som er solgt uten at salgssummen er betalt. `belop` er hele salgssummen. Ingen
@@ -559,6 +563,7 @@ impl Hendelse {
             Self::SkattFastsattHoyere { .. } => "skatt_fastsatt_hoyere",
             Self::SkattFastsattTilbake { .. } => "skatt_fastsatt_tilbake",
             Self::SkattFastsattLavere { .. } => "skatt_fastsatt_lavere",
+            Self::SkattFastsattMotTilGode { .. } => "skatt_fastsatt_mot_til_gode",
             Self::Kjop { .. } => "kjop",
             Self::Salg { .. } => "salg",
             Self::SalgPaaKreditt { .. } => "salg_paa_kreditt",
@@ -642,14 +647,14 @@ impl Hendelse {
             | Self::KildeskattMarked { belop }
             | Self::RenteMegler { belop }
             | Self::KostnadMegler { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::SkattFastsattLavere { .. } | Self::UtsattSkattefordel { .. } | Self::FordringMotregnet { .. } | Self::SalgssumMotregnet { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::SkattFastsattLavere { .. } | Self::SkattFastsattMotTilGode { .. } | Self::UtsattSkattefordel { .. } | Self::FordringMotregnet { .. } | Self::SalgssumMotregnet { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } | Self::SkattFastsattLavere { belop } | Self::UtsattSkattefordel { belop } | Self::FordringMotregnet { belop } | Self::SalgssumMotregnet { belop } | Self::RenterLagtTilLaan { belop, .. } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::SkattFastsattLavere { belop } | Self::SkattFastsattMotTilGode { belop } | Self::UtsattSkattefordel { belop } | Self::FordringMotregnet { belop } | Self::SalgssumMotregnet { belop } | Self::RenterLagtTilLaan { belop, .. } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
             _ => None,
         }
     }
@@ -868,6 +873,7 @@ impl Tilstand {
             SkattFastsattHoyere { belop } => vec![vec![(8300, belop), (1920, -belop)]],
             SkattFastsattTilbake { belop } => vec![vec![(1920, belop), (8300, -belop)]],
             SkattFastsattLavere { belop } => vec![vec![(2500, belop), (8300, -belop)]],
+            SkattFastsattMotTilGode { belop } => vec![vec![(8300, belop), (1579, -belop)]],
             Kjop { belop, kategori } => vec![vec![(kategori.konto(), belop), (1920, -belop)]],
             Salg { belop, kost, kategori } => {
                 vec![vec![(1920, belop), (kategori.konto(), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
@@ -1081,6 +1087,14 @@ impl Tilstand {
                 }
                 bal.skatt -= belop;
                 res.skatt_fastsatt -= belop;
+            }
+            // Høyst det selskapet har til gode: det som manglet utover det, er en betaling.
+            SkattFastsattMotTilGode { belop } => {
+                if belop <= 0 || belop > bal.skatt_til_gode || self.skatt_ib <= 0 || res.skatt_fastsatt < 0 {
+                    return None;
+                }
+                bal.skatt_til_gode -= belop;
+                res.skatt_fastsatt += belop;
             }
             Kjop { belop, kategori } => {
                 bal.bank -= belop;

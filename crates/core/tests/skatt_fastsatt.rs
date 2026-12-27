@@ -382,3 +382,151 @@ fn noten_om_skattekostnaden_viser_beloepet_i_resultatregnskapet() {
     assert!(md.contains("Skattekostnaden for 2026 er 1 402 kr: årets skatt er 902 kr"), "{md}");
     assert!(md.contains("Skattekostnaden er betalbar skatt for året og for lite eller for mye avsatt skatt for året før."), "{md}");
 }
+
+/// Selskapet har betalt 6 000 kr i forskuddsskatt mot 5 000 kr avsatt, og har 1 000 kr til gode.
+/// Skatten ble fastsatt til 5 500 kr, så bare 500 kr kommer tilbake. De 500 som ikke kommer,
+/// er for lite avsatt skatt, og går fra skatt til gode til skattekostnaden.
+const MINDRE_TILBAKE: &str = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskuddsskatt 1. termin,-3000\n2026-03-31,Gebyr nettbank,-900\n2026-04-15,Skatteetaten forskuddsskatt 2. termin,-3000\n2026-06-30,Kreditrenter,5000\n2026-10-20,Skatteetaten tilbakebetaling,500\n";
+
+#[test]
+fn tilbakebetalingen_kan_vaere_mindre_enn_det_som_sto_til_gode() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    // Svaret for skatt til gode alene stemmer ikke, og viser videre.
+    let vanlig = foer(MINDRE_TILBAKE, &aarsslutt(&[("belop", "48600")], &[forskudd, ("Skatteetaten tilbakebetaling", "skatt_tilbake", &[])]));
+    assert!(vanlig.neste.as_ref().and_then(|s| s.feil.as_ref()).is_some_and(|f| f.contains("fastsatt høyere")), "{:?}", vanlig.neste.as_ref().map(|s| &s.feil));
+    let vv = foer(MINDRE_TILBAKE, &aarsslutt(&[("belop", "48600")], &[forskudd, ("Skatteetaten tilbakebetaling", "skatt_tilbake_hoyere", &[("fastsatt", "5500")])]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    let har = |h: Hendelse| kontroll.spor.iter().any(|p| p.hendelse == h);
+    assert!(har(Hendelse::SkattTilbake { belop: 50_000 }) && har(Hendelse::SkattFastsattMotTilGode { belop: 50_000 }), "{md}");
+    assert!(rad(md, RAD).contains("| 500 |") && rad(md, "Skattekostnad").contains("| 1 402 |"), "{md}");
+    assert!(rad(md, "Betalbar skatt").contains("| 902 | 5 000 |"), "{md}");
+    assert!(rad(md, "**Årsresultat**").contains("2 698"), "{md}");
+    assert!(vv.bilag.iter().any(|b| b.paakrevd && b.dokument.contains("Skatteoppgjøret")), "{:?}", vv.bilag.iter().map(|b| &b.dokument).collect::<Vec<_>>());
+    fixtur("regnskap.skatt-fastsatt-mindre-tilbake.2026.md", md);
+}
+
+/// Med renter: 500 kr tilbake og 12 kr i renter, som er skattefrie.
+#[test]
+fn den_mindre_tilbakebetalingen_kan_ha_renter() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    let bank = MINDRE_TILBAKE.replace("tilbakebetaling,500", "tilbakebetaling,512");
+    let vv = foer(&bank, &aarsslutt(&[("belop", "48612")], &[forskudd, ("Skatteetaten tilbakebetaling", "skatt_tilbake_hoyere", &[("fastsatt", "5500"), ("renter", "12")])]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    assert!(kontroll.spor.iter().any(|p| p.hendelse == Hendelse::RenteSkattTilbake { belop: 1_200 }), "{md}");
+    assert!(rad(md, "Skattepliktig inntekt før fradrag").contains("| 4 100 |"), "{md}");
+}
+
+/// Tallene skal stemme: det som kommer tilbake uten rentene, er det selskapet hadde til gode
+/// minus det skatten ble fastsatt høyere. Spiser økningen hele beløpet, fører ikke Ekorn det.
+#[test]
+fn den_mindre_tilbakebetalingen_skal_stemme_med_den_fastsatte_skatten() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    for fastsatt in ["5400", "5000", "4000", "6000", ""] {
+        let vv = foer(MINDRE_TILBAKE, &aarsslutt(&[("belop", "48600")], &[forskudd, ("Skatteetaten tilbakebetaling", "skatt_tilbake_hoyere", &[("fastsatt", fastsatt)])]));
+        let s = vv.neste.as_ref().unwrap_or_else(|| panic!("{fastsatt} ble godtatt"));
+        assert!(s.feil.as_ref().is_some_and(|f| f.contains("1 000 kr")), "{fastsatt} {:?}", s.feil);
+        assert!(vv.regnskap_md.is_none());
+    }
+}
+
+/// Uten skatt til gode finnes ikke svaret.
+#[test]
+fn uten_skatt_til_gode_finnes_ikke_svaret_for_en_mindre_tilbakebetaling() {
+    let vv = foer(TILBAKE, &aarsslutt(&[("belop", "50110")], &[]));
+    let s = vv.neste.as_ref().expect("spørsmålet om innbetalingen");
+    assert!(s.valg.iter().all(|v| v.id != "skatt_tilbake_hoyere"), "{:?}", s.valg.iter().map(|v| &v.id).collect::<Vec<_>>());
+}
+
+/// Selskapet har 1 000 kr til gode etter forskuddsskatten, og skatten ble fastsatt 1 500 kr
+/// høyere enn avsatt. Det selskapet hadde til gode, dekker de første 1 000, og 500 kr betales.
+const RESTSKATT_MED_TIL_GODE: &str = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskuddsskatt 1. termin,-3000\n2026-03-31,Gebyr nettbank,-900\n2026-04-15,Skatteetaten forskuddsskatt 2. termin,-3000\n2026-06-30,Kreditrenter,5000\n2026-10-20,Skatteetaten restskatt,-500\n";
+
+#[test]
+fn restskatt_kan_betales_mens_selskapet_har_skatt_til_gode() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    let vv = foer(RESTSKATT_MED_TIL_GODE, &aarsslutt(&[("belop", "47600")], &[forskudd, ("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", "6500")])]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    let har = |h: Hendelse| kontroll.spor.iter().any(|p| p.hendelse == h);
+    assert!(har(Hendelse::SkattFastsattMotTilGode { belop: 100_000 }) && har(Hendelse::SkattFastsattHoyere { belop: 50_000 }), "{md}");
+    assert!(rad(md, RAD).contains("| 1 500 |") && rad(md, "Skattekostnad").contains("| 2 402 |"), "{md}");
+    assert!(rad(md, "Betalbar skatt").contains("| 902 | 5 000 |"), "{md}");
+    fixtur("regnskap.skatt-fastsatt-restskatt-til-gode.2026.md", md);
+}
+
+/// Betalingen skal være det som manglet minus det selskapet hadde til gode, pluss rentene.
+#[test]
+fn restskatten_skal_stemme_naar_selskapet_har_skatt_til_gode() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    for fastsatt in ["6000", "6400", "5500", ""] {
+        let vv = foer(RESTSKATT_MED_TIL_GODE, &aarsslutt(&[("belop", "47600")], &[forskudd, ("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", fastsatt)])]));
+        let s = vv.neste.as_ref().unwrap_or_else(|| panic!("{fastsatt} ble godtatt"));
+        assert!(s.feil.is_some(), "{fastsatt}");
+        assert!(vv.regnskap_md.is_none());
+    }
+    let bank = RESTSKATT_MED_TIL_GODE.replace("restskatt,-500", "restskatt,-520");
+    let vv = foer(&bank, &aarsslutt(&[("belop", "47580")], &[forskudd, ("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", "6500"), ("renter", "20")])]));
+    let kontroll = uten_avvik(md(&vv));
+    assert!(kontroll.spor.iter().any(|p| p.hendelse == Hendelse::RenteAvSkatt { belop: 2_000 }));
+}
+
+/// Etter den mindre tilbakebetalingen betaler selskapet en termin til ved en feil, og får den
+/// tilbake. Kontrollen skal følge samme rekkefølge som veiviseren.
+#[test]
+fn en_betaling_etter_den_mindre_tilbakebetalingen_gaar_gjennom_kontrollen() {
+    let bank = MINDRE_TILBAKE.to_string() + "2026-11-01,Skatteetaten forskuddsskatt ekstra,-700\n2026-11-20,Skatteetaten andre tilbakebetaling,700\n";
+    let vv = foer(&bank, &aarsslutt(&[("belop", "48600")], &[
+        ("forskuddsskatt 2. termin", "skatt_forskudd", &[]),
+        ("Skatteetaten andre tilbakebetaling", "skatt_tilbake", &[]),
+        ("Skatteetaten tilbakebetaling", "skatt_tilbake_hoyere", &[("fastsatt", "5500")]),
+        ("forskuddsskatt ekstra", "skatt_forskudd", &[]),
+    ]));
+    let md = md(&vv);
+    uten_avvik(md);
+    assert!(rad(md, RAD).contains("| 500 |") && rad(md, "Skattekostnad").contains("| 1 402 |"), "{md}");
+}
+
+/// Skattemeldingen har det som manglet på 8323, også når det gikk mot skatt til gode.
+#[test]
+fn skattemeldingen_har_for_lite_avsatt_paa_8323_naar_det_gikk_mot_skatt_til_gode() {
+    use innsending_felles::post;
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    let vv = foer(MINDRE_TILBAKE, &aarsslutt(&[("belop", "48600")], &[forskudd, ("Skatteetaten tilbakebetaling", "skatt_tilbake_hoyere", &[("fastsatt", "5500")])]));
+    let yaml = d::config(md(&vv), SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(20_000), ..Default::default() }).unwrap();
+    let b = kontroller("for lite avsatt mot skatt til gode", &yaml);
+    let ns = &b.naeringsspesifikasjon;
+    assert_eq!((post(ns, "8300"), post(ns, "8323"), post(ns, "8324")), (Some(902), Some(500), None));
+}
+
+/// En ny endring av skatten i samme år, etter at den alt er ført som fastsatt høyere, føres
+/// ikke mot skatt til gode: svaret tilbys ikke, og året stopper ikke i en intern feil.
+#[test]
+fn en_ny_endring_i_samme_aar_foeres_ikke_mot_skatt_til_gode() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    // Restskatt mot skatt til gode først, så en ny forskuddsskatt og en mindre tilbakebetaling.
+    let bank = RESTSKATT_MED_TIL_GODE.to_string() + "2026-11-01,Skatteetaten forskuddsskatt ekstra,-700\n2026-11-20,Skatteetaten andre tilbakebetaling,500\n";
+    let vv = foer(&bank, &aarsslutt(&[("belop", "47400")], &[forskudd, ("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", "6500")]), ("forskuddsskatt ekstra", "skatt_forskudd", &[])]));
+    let s = vv.neste.as_ref().expect("spørsmålet om den andre tilbakebetalingen");
+    assert!(s.tittel.contains("andre tilbakebetaling") || s.tekst.contains("andre tilbakebetaling"), "{} {}", s.tittel, s.tekst);
+    assert!(s.valg.iter().all(|v| v.id != "skatt_tilbake_hoyere"), "{:?}", s.valg.iter().map(|v| &v.id).collect::<Vec<_>>());
+    // Fastsatt høyere uten skatt til gode først, så forskuddsskatt og en mindre tilbakebetaling.
+    let bank = "dato,beskrivelse,belop\n2026-01-20,Skatteetaten restskatt,-5500\n2026-02-15,Skatteetaten forskuddsskatt 2. termin,-1000\n2026-03-31,Gebyr nettbank,-900\n2026-06-30,Kreditrenter,5000\n2026-10-20,Skatteetaten tilbakebetaling,800\n";
+    let vv = foer(bank, &aarsslutt(&[("belop", "48400")], &[("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", "5500")]), forskudd]));
+    let s = vv.neste.as_ref().expect("spørsmålet om tilbakebetalingen");
+    assert!(s.valg.iter().all(|v| v.id != "skatt_tilbake_hoyere"), "{:?}", s.valg.iter().map(|v| &v.id).collect::<Vec<_>>());
+}
+
+/// Dekker det selskapet har til gode hele økningen, er betalingen ikke restskatt: meldingen
+/// sier det, også når rentene får regnestykket til å gå opp.
+#[test]
+fn restskatt_som_er_dekket_av_skatt_til_gode_faar_en_tydelig_melding() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    for (betaling, saldo, fastsatt, renter) in [("-20", "48080", "6000", "20"), ("-500", "47600", "5500", "1000"), ("-500", "47600", "5500", "")] {
+        let bank = RESTSKATT_MED_TIL_GODE.replace("restskatt,-500", &format!("restskatt,{betaling}"));
+        let vv = foer(&bank, &aarsslutt(&[("belop", saldo)], &[forskudd, ("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", fastsatt), ("renter", renter)])]));
+        let feil = vv.neste.as_ref().and_then(|s| s.feil.clone()).unwrap_or_else(|| panic!("{fastsatt} ble godtatt"));
+        assert!(feil.contains("1 000 kr til gode") && !feil.contains("-"), "{feil}");
+    }
+}

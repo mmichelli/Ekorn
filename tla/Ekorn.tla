@@ -362,6 +362,8 @@ Bilag(h) ==
             <<(1920 :> h.belop) @@ (8300 :> -h.belop)>>
       [] h.type = "skatt_fastsatt_lavere" ->
             <<(2500 :> h.belop) @@ (8300 :> -h.belop)>>
+      [] h.type = "skatt_fastsatt_mot_til_gode" ->
+            <<(8300 :> h.belop) @@ (1579 :> -h.belop)>>
       [] h.type = "skatt_ikke_krevd" ->
             <<(2500 :> h.belop) @@ (8300 :> -h.belop)>>
       [] h.type = "leverandor_betalt" ->
@@ -810,6 +812,19 @@ SkattFastsattLavere(h) ==
     /\ res' = [res EXCEPT !.skattFastsatt = @ - h.belop]
     /\ Uendret
 
+\* Fastsatt høyere mens selskapet har skatt til gode: det som manglet, kommer ikke
+\* tilbake, og går fra skatt til gode til skattekostnaden. Høyst det selskapet har
+\* til gode. Ingen banktransaksjon: skatteoppgjøret er bilaget.
+SkattFastsattMotTilGode(h) ==
+    /\ h.type = "skatt_fastsatt_mot_til_gode"
+    /\ h.belop > 0
+    /\ h.belop <= bal.skattTilGode
+    /\ skattIB > 0
+    /\ res.skattFastsatt >= 0
+    /\ bal' = [bal EXCEPT !.skattTilGode = @ - h.belop]
+    /\ res' = [res EXCEPT !.skattFastsatt = @ + h.belop]
+    /\ Uendret
+
 \* Betalbar skatt fra fjoråret som Skatteetaten ikke krever inn. Ingen
 \* banktransaksjon: skatteoppgjøret er bilaget. «Skatte- og avgiftskrav samt
 \* tilgodebeløp ... som alene utgjør under 100 kroner, betales eller
@@ -1203,6 +1218,7 @@ Modell(h) ==
     \/ SkattFastsattHoyere(h)
     \/ SkattFastsattTilbake(h)
     \/ SkattFastsattLavere(h)
+    \/ SkattFastsattMotTilGode(h)
     \/ Kjop(h)
     \/ Salg(h)
     \/ SalgPaaKreditt(h)
@@ -1434,9 +1450,11 @@ RenteAvSkattGirIkkeFradrag ==
 
 \* Skatt til gode er penger flyttet mellom banken og Skatteetaten: det som betales
 \* for mye og det som kommer tilbake, rører verken resultatet, egenkapitalen,
-\* betalbar skatt eller underskuddet til fremføring.
+\* betalbar skatt eller underskuddet til fremføring. Unntaket er fjorårets skatt
+\* fastsatt høyere enn avsatt, som går fra skatt til gode til skattekostnaden: den
+\* følger FastsattSkattErSkattekostnad.
 SkattTilGodeErIkkeResultat ==
-    [][bal'.skattTilGode # bal.skattTilGode =>
+    [][(bal'.skattTilGode # bal.skattTilGode /\ res'.skattFastsatt = res.skattFastsatt) =>
          /\ bal'.bank + bal'.skattTilGode = bal.bank + bal.skattTilGode
          /\ bal'.skatt = bal.skatt
          /\ fremfoert' = fremfoert
@@ -1461,15 +1479,22 @@ RenteSkattefriErIkkeInntekt ==
 \* Fjorårets skatt fastsatt annerledes enn avsatt er skattekostnad, krone for
 \* krone: ingen annen post i resultatet røres, så skattepliktig inntekt og
 \* underskuddet til fremføring er de samme som uten. Egenkapitalen endres med det
-\* samme, og pengene går enten gjennom banken eller mot betalbar skatt i balansen.
+\* samme, og pengene går gjennom banken, mot betalbar skatt eller mot skatt til gode.
+\* Skatt til gode røres bare når skatten er fastsatt høyere, og da går hele beløpet
+\* dit: banken og betalbar skatt står urørt.
 \* Årsavslutningen nullstiller året, og er ikke en slik endring.
 FastsattSkattErSkattekostnad ==
     [][(res'.skattFastsatt # res.skattFastsatt /\ aarNr' = aarNr) =>
          LET d == res'.skattFastsatt - res.skattFastsatt
          IN  /\ res' = [res EXCEPT !.skattFastsatt = @ + d]
              /\ fremfoert' = fremfoert
-             /\ bal'.skattTilGode = bal.skattTilGode
-             /\ bal'.bank - bal'.skatt = bal.bank - bal.skatt - d
+             /\ bal'.bank + bal'.skattTilGode - bal'.skatt
+                    = bal.bank + bal.skattTilGode - bal.skatt - d
+             /\ \/ bal'.skattTilGode = bal.skattTilGode
+                \/ /\ d > 0
+                   /\ bal'.skattTilGode = bal.skattTilGode - d
+                   /\ bal'.bank = bal.bank
+                   /\ bal'.skatt = bal.skatt
              /\ Egenkapital' = Egenkapital - d]_vars
 
 \* Oppgjør av avsatt utbytte rører ikke egenkapitalen (ingen dobbeltføring).
