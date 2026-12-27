@@ -895,10 +895,18 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                        if h["type"] in ("skatt_fastsatt_hoyere", "skatt_fastsatt_tilbake"))
         if endring - i_loggen > 0:
             # Veiviseren fører det samme dag som betalingen eller tilbakebetalingen det hører
-            # til, rett foran den: resten av året møter da samme balanse. Ellers 31.12.
-            hoyere = [i for i, h in enumerate(hendelser) if h["type"] == "skatt_fastsatt_hoyere"]
-            tilbake = [i for i, h in enumerate(hendelser) if h["type"] == "skatt_tilbake"]
-            foran = hoyere[0] if hoyere else tilbake[-1] if tilbake else None
+            # til, rett foran den: resten av året møter da samme balanse. Det er den første
+            # betalingen som er ført som fastsatt høyere, eller den første tilbakebetalingen
+            # som er mindre enn det selskapet har til gode. Ellers 31.12.
+            foran, til_gode = None, 0
+            for i, h in enumerate(hendelser):
+                if h["type"] == "skatt_fastsatt_hoyere" or (h["type"] == "skatt_tilbake" and h["belop"] < til_gode):
+                    foran = i
+                    break
+                if h["type"] == "skatt_for_mye":
+                    til_gode += h["belop"]
+                elif h["type"] == "skatt_tilbake":
+                    til_gode -= h["belop"]
             plass = len(hendelser) if foran is None else foran
             dato = f"{aar}-12-31" if foran is None else hendelser[foran]["dato"]
             hendelser.insert(plass, {"type": "skatt_fastsatt_mot_til_gode", "belop": endring - i_loggen,

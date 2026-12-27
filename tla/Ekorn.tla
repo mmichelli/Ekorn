@@ -1480,6 +1480,8 @@ RenteSkattefriErIkkeInntekt ==
 \* krone: ingen annen post i resultatet røres, så skattepliktig inntekt og
 \* underskuddet til fremføring er de samme som uten. Egenkapitalen endres med det
 \* samme, og pengene går gjennom banken, mot betalbar skatt eller mot skatt til gode.
+\* Skatt til gode røres bare når skatten er fastsatt høyere, og da går hele beløpet
+\* dit: banken og betalbar skatt står urørt.
 \* Årsavslutningen nullstiller året, og er ikke en slik endring.
 FastsattSkattErSkattekostnad ==
     [][(res'.skattFastsatt # res.skattFastsatt /\ aarNr' = aarNr) =>
@@ -1488,6 +1490,11 @@ FastsattSkattErSkattekostnad ==
              /\ fremfoert' = fremfoert
              /\ bal'.bank + bal'.skattTilGode - bal'.skatt
                     = bal.bank + bal.skattTilGode - bal.skatt - d
+             /\ \/ bal'.skattTilGode = bal.skattTilGode
+                \/ /\ d > 0
+                   /\ bal'.skattTilGode = bal.skattTilGode - d
+                   /\ bal'.bank = bal.bank
+                   /\ bal'.skatt = bal.skatt
              /\ Egenkapital' = Egenkapital - d]_vars
 
 \* Oppgjør av avsatt utbytte rører ikke egenkapitalen (ingen dobbeltføring).

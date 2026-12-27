@@ -117,5 +117,5 @@ Aksjekapitalen er 30 000 kr. Egenkapitalen var 65 000 kr ved inngangen til året
 - Balansekontroll: sum eiendeler = sum EK og gjeld (✓)
 - Saldoen 31.12 er kontrollert mot banken.
 - 15.04.2026 Skatteetaten forskuddsskatt 2. termin (-3 000 kr): ført som «Betalbar skatt + Skatt til gode» etter svar i veiviseren.
-- 20.10.2026 Skatteetaten tilbakebetaling (500 kr): ført som «Skatt fastsatt høyere enn avsatt + Skatt til gode» etter svar i veiviseren.
+- 20.10.2026 Skatteetaten tilbakebetaling (500 kr): ført som «For lite avsatt skatt, mot skatt til gode + Skatt til gode» etter svar i veiviseren.
 - Skattekostnaden for 2026 er 1 402 kr: årets skatt er 902 kr, og skatten for 2025 ble fastsatt 500 kr høyere enn avsatt. Det som manglet, er skattekostnad i år, og endrer ikke skattepliktig inntekt.

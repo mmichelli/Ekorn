@@ -307,7 +307,7 @@ MCSkattFastsattHendelser ==
          [type : {"skatt_betalt"}, belop : {12, 20}]
     \cup [type : {"skatt_ikke_krevd"}, belop : {8}]
     \cup [type : {"skatt_for_mye"}, belop : {8}]
-    \cup [type : {"skatt_tilbake"}, belop : {8}]
+    \cup [type : {"skatt_tilbake"}, belop : {4, 8}]
     \cup [type : {"skatt_fastsatt_hoyere"}, belop : {4}]
     \cup [type : {"skatt_fastsatt_tilbake"}, belop : {4, 8}]
     \cup [type : {"skatt_fastsatt_lavere"}, belop : {8, 20}]

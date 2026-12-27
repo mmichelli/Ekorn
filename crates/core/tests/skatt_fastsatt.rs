@@ -499,3 +499,34 @@ fn skattemeldingen_har_for_lite_avsatt_paa_8323_naar_det_gikk_mot_skatt_til_gode
     let ns = &b.naeringsspesifikasjon;
     assert_eq!((post(ns, "8300"), post(ns, "8323"), post(ns, "8324")), (Some(902), Some(500), None));
 }
+
+/// En ny endring av skatten i samme år, etter at den alt er ført som fastsatt høyere, føres
+/// ikke mot skatt til gode: svaret tilbys ikke, og året stopper ikke i en intern feil.
+#[test]
+fn en_ny_endring_i_samme_aar_foeres_ikke_mot_skatt_til_gode() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    // Restskatt mot skatt til gode først, så en ny forskuddsskatt og en mindre tilbakebetaling.
+    let bank = RESTSKATT_MED_TIL_GODE.to_string() + "2026-11-01,Skatteetaten forskuddsskatt ekstra,-700\n2026-11-20,Skatteetaten andre tilbakebetaling,500\n";
+    let vv = foer(&bank, &aarsslutt(&[("belop", "47400")], &[forskudd, ("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", "6500")]), ("forskuddsskatt ekstra", "skatt_forskudd", &[])]));
+    let s = vv.neste.as_ref().expect("spørsmålet om den andre tilbakebetalingen");
+    assert!(s.tittel.contains("andre tilbakebetaling") || s.tekst.contains("andre tilbakebetaling"), "{} {}", s.tittel, s.tekst);
+    assert!(s.valg.iter().all(|v| v.id != "skatt_tilbake_hoyere"), "{:?}", s.valg.iter().map(|v| &v.id).collect::<Vec<_>>());
+    // Fastsatt høyere uten skatt til gode først, så forskuddsskatt og en mindre tilbakebetaling.
+    let bank = "dato,beskrivelse,belop\n2026-01-20,Skatteetaten restskatt,-5500\n2026-02-15,Skatteetaten forskuddsskatt 2. termin,-1000\n2026-03-31,Gebyr nettbank,-900\n2026-06-30,Kreditrenter,5000\n2026-10-20,Skatteetaten tilbakebetaling,800\n";
+    let vv = foer(bank, &aarsslutt(&[("belop", "48400")], &[("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", "5500")]), forskudd]));
+    let s = vv.neste.as_ref().expect("spørsmålet om tilbakebetalingen");
+    assert!(s.valg.iter().all(|v| v.id != "skatt_tilbake_hoyere"), "{:?}", s.valg.iter().map(|v| &v.id).collect::<Vec<_>>());
+}
+
+/// Dekker det selskapet har til gode hele økningen, er betalingen ikke restskatt: meldingen
+/// sier det, også når rentene får regnestykket til å gå opp.
+#[test]
+fn restskatt_som_er_dekket_av_skatt_til_gode_faar_en_tydelig_melding() {
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    for (betaling, saldo, fastsatt, renter) in [("-20", "48080", "6000", "20"), ("-500", "47600", "5500", "1000"), ("-500", "47600", "5500", "")] {
+        let bank = RESTSKATT_MED_TIL_GODE.replace("restskatt,-500", &format!("restskatt,{betaling}"));
+        let vv = foer(&bank, &aarsslutt(&[("belop", saldo)], &[forskudd, ("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", fastsatt), ("renter", renter)])]));
+        let feil = vv.neste.as_ref().and_then(|s| s.feil.clone()).unwrap_or_else(|| panic!("{fastsatt} ble godtatt"));
+        assert!(feil.contains("1 000 kr til gode") && !feil.contains("-"), "{feil}");
+    }
+}

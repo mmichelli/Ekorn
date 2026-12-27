@@ -1462,8 +1462,23 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
         if endring - i_loggen > 0 {
             let fjor = aar - 1;
             // Veiviseren fører det samme dag som betalingen eller tilbakebetalingen det hører
-            // til, rett foran den: resten av året møter da samme balanse. Ellers 31.12.
-            let foran = spor.iter().position(|p| matches!(p.hendelse, Hendelse::SkattFastsattHoyere { .. })).or_else(|| spor.iter().rposition(|p| matches!(p.hendelse, Hendelse::SkattTilbake { .. })));
+            // til, rett foran den: resten av året møter da samme balanse. Det er den første
+            // betalingen som er ført som fastsatt høyere, eller den første tilbakebetalingen
+            // som er mindre enn det selskapet har til gode. Ellers 31.12.
+            let mut til_gode = 0;
+            let foran = spor.iter().position(|p| match p.hendelse {
+                Hendelse::SkattFastsattHoyere { .. } => true,
+                Hendelse::SkattForMye { belop } => {
+                    til_gode += belop;
+                    false
+                }
+                Hendelse::SkattTilbake { belop } if belop < til_gode => true,
+                Hendelse::SkattTilbake { belop } => {
+                    til_gode -= belop;
+                    false
+                }
+                _ => false,
+            });
             let (plass, dato) = foran.map_or((spor.len(), format!("{aar}-12-31")), |i| (i, spor[i].dato.clone()));
             spor.insert(plass, Post { dato, beskrivelse: format!("Skatt for {fjor} fastsatt høyere enn avsatt"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattFastsattMotTilGode { belop: endring - i_loggen } });
         }

@@ -1131,7 +1131,8 @@ fn betegnelse(h: &Hendelse) -> String {
         RenteAvSkatt { .. } => tr!("Renter på skatt uten fradrag"),
         SkattForMye { .. } | SkattTilbake { .. } => tr!("Skatt til gode"),
         RenteSkattTilbake { .. } => tr!("Renter på tilbakebetalt skatt"),
-        SkattFastsattHoyere { .. } | SkattFastsattMotTilGode { .. } => tr!("Skatt fastsatt høyere enn avsatt"),
+        SkattFastsattHoyere { .. } => tr!("Skatt fastsatt høyere enn avsatt"),
+        SkattFastsattMotTilGode { .. } => tr!("For lite avsatt skatt, mot skatt til gode"),
         SkattFastsattTilbake { .. } | SkattFastsattLavere { .. } => tr!("Skatt fastsatt lavere enn avsatt"),
         Kjop { kategori: Kategori::Datter, .. } => tr!("Kjøp av eierpost (datterselskap)"),
         Kjop { kategori: Kategori::Tilknyttet, .. } => tr!("Kjøp av eierpost (tilknyttet selskap)"),
@@ -1520,7 +1521,7 @@ impl Regler<'_> {
             // står igjen i balansen, det som manglet er skattekostnad i år, og rentene
             // Skatteetaten har lagt på, gir ikke fradrag. Tallene står i svaret, og skal til
             // sammen være betalingen. Har selskapet skatt til gode, går det mot økningen først.
-            "skatt_hoyere" if t.skatt_ib > 0 && belop > skyldig_skatt => {
+            "skatt_hoyere" if t.skatt_ib > 0 && belop > skyldig_skatt && (til_gode == 0 || t.res.skatt_fastsatt == 0) => {
                 let felt = |navn: &str| svar.and_then(|s| s.felt.get(navn)).filter(|r| !r.trim().is_empty());
                 let renter = match felt("renter") {
                     Some(r) => til_ore(r).filter(|r| *r >= 0),
@@ -1536,13 +1537,13 @@ impl Regler<'_> {
                     ));
                 };
                 let mer = fastsatt - avsatt_skatt;
-                if til_gode > 0 && belop != mer - til_gode + renter {
+                // Dekker det selskapet har til gode hele økningen, er dette ikke restskatt.
+                if til_gode > 0 && (mer <= til_gode || belop != mer - til_gode + renter) {
                     return Err(tr!(
-                        "Selskapet har {til_gode} til gode hos Skatteetaten, og betalingen er {belop}. Med {fastsatt} i fastsatt skatt skulle den vært {forventet}: {mer} som manglet, minus {til_gode} som selskapet har til gode, pluss {renter} i renter. Kontroller tallene mot skatteoppgjøret. Dekker det selskapet har til gode, hele økningen, kommer resten tilbake, og da hører svaret til den innbetalingen. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.",
+                        "Selskapet har {til_gode} til gode hos Skatteetaten, og betalingen er {belop}. Med {fastsatt} i fastsatt skatt manglet det {mer}. Betalingen skal være det som manglet, minus det selskapet har til gode, pluss rentene ({renter}). Kontroller tallene mot skatteoppgjøret. Dekker det selskapet har til gode, hele økningen, kommer resten tilbake, og da hører svaret til den innbetalingen. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.",
                         til_gode = kr(til_gode),
                         belop = kr(belop),
                         fastsatt = kr(fastsatt),
-                        forventet = kr(mer - til_gode + renter),
                         mer = kr(mer),
                         renter = kr(renter)
                     ));
@@ -1621,7 +1622,7 @@ impl Regler<'_> {
             // Skatten for fjoråret ble fastsatt høyere enn avsatt mens selskapet hadde skatt til
             // gode, så mindre kommer tilbake. Det som manglet, går fra skatt til gode til
             // skattekostnaden, og resten kommer tilbake, med eller uten renter.
-            "skatt_tilbake_hoyere" if t.skatt_ib > 0 && til_gode > 0 => {
+            "skatt_tilbake_hoyere" if t.skatt_ib > 0 && til_gode > 0 && t.res.skatt_fastsatt == 0 => {
                 let felt = |navn: &str| svar.and_then(|s| s.felt.get(navn)).filter(|r| !r.trim().is_empty());
                 let renter = match felt("renter") {
                     Some(r) => til_ore(r).filter(|r| *r >= 0 && *r < belop),
@@ -1904,8 +1905,8 @@ impl Regler<'_> {
                 alle.push(tilbake);
             }
             // Skatten for fjoråret fastsatt høyere enn avsatt mens selskapet har skatt til gode:
-            // mindre kommer tilbake.
-            if tilstand.skatt_ib > 0 && b.skatt_til_gode > 0 {
+            // mindre kommer tilbake. Bare første gang skatten endres i året.
+            if tilstand.skatt_ib > 0 && b.skatt_til_gode > 0 && tilstand.res.skatt_fastsatt == 0 {
                 let mut hoyere = valg(
                     "skatt_tilbake_hoyere",
                     &tr!("Skatt tilbake fra Skatteetaten, mindre enn selskapet hadde til gode fordi skatten for {fjoraar} ble fastsatt høyere enn avsatt", fjoraar = aar_i(&l.dato) - 1),
@@ -2094,7 +2095,7 @@ impl Regler<'_> {
                     alle.push(forsinket);
                 }
                 // Skatten for fjoråret fastsatt høyere enn avsatt: det som manglet, er skattekostnad.
-                if tilstand.skatt_ib > 0 && belop > b.skatt {
+                if tilstand.skatt_ib > 0 && belop > b.skatt && (b.skatt_til_gode == 0 || tilstand.res.skatt_fastsatt == 0) {
                     let avsatt = kr(tilstand.skatt_ib + tilstand.res.skatt_fastsatt);
                     let forklaring = if b.skatt_til_gode > 0 {
                         tr!("Skatten var avsatt med {avsatt}, og selskapet har {til_gode} til gode hos Skatteetaten, som går mot økningen. Det skatten ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag.", avsatt, til_gode = kr(b.skatt_til_gode))
