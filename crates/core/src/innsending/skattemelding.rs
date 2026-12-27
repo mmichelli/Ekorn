@@ -160,7 +160,8 @@ fn rentebegrensning_xml(el: &mut El, r: &Aarsregnskap, rb: &Rentebegrensning, re
     fn beloep(el: &mut El, tag: &str, verdi: i64) {
         el.barn(tag).tekst("beloepSomHeltall", verdi.to_string());
     }
-    // Samme tall som næringsspesifikasjonen har på rentekodene.
+    // Samme tall som næringsspesifikasjonen har på rentekodene, uten rentene på skatt: de gir
+    // ikke fradrag, og er ikke med i netto rentekostnader.
     let res = &r.resultat;
     let kostnad = heltall(res.rentekostnad_til_foretak_i_samme_konsern) + heltall(res.rentekostnader) - heltall(rente_av_skatt);
     let inntekt = heltall(res.renteinntekt_fra_foretak_i_samme_konsern) + heltall(res.andre_finansinntekter);
