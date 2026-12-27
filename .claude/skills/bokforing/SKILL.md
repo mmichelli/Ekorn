@@ -40,7 +40,8 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Penger ut til banken, bekreftet som betaling på lånet i banken | Avdrag, renter og gebyrer i ett beløp. Fordeles ved årets slutt. Se «Lån i banken» under |
 | Renter og gebyrer banken har belastet lånet i året, og renter som er påløpt 31.12 (ikke banktransaksjoner) | Rentekostnader. Resten av det som er betalt, er avdrag. Se «Lån i banken» under |
 | Renter Skatteetaten har lagt på skatten: rentetillegg på restskatt som ikke er betalt innen 31. mai året etter inntektsåret, eller renter fordi skatten er økt ved en endring. Brukeren bekrefter det mot skatteoppgjøret | Renter på skatt uten fradrag: rentekostnad i regnskapet, men ikke med i fradraget i skattepliktig inntekt (skatteloven § 6-40 femte ledd bokstav b og c, slå opp med `ekorn lov sktl 6-40`). Er betalingen til Skatteetaten større enn betalbar skatt i balansen, **spør** om resten er renter etter skatteoppgjøret: da føres betalingen som to linjer, skatten mot betalbar skatt og resten som renter på skatt. Krevde Skatteetaten en annen skatt enn den i balansen, er det utenfor modellen. Skatteoppgjøret er påkrevd bilag |
-| Renter betalt til eier (f.eks. på aksjonærlån), eller forsinkelsesrenter til Skatteetaten fordi skatten ble betalt etter forfall | **Flagg og spør.** Renter til eier forutsetter en låneavtale, og forsinkelsesrenter er ikke rentetillegg og følger ikke samme regel. Renter på lånet i banken er en del av betalingen på lånet |
+| Forsinkelsesrenter til Skatteetaten fordi skatten ble betalt etter forfall. Brukeren bekrefter det mot kravet fra Skatteetaten | Rentekostnader, med fradrag som andre renter av gjeld: forsinkelsesrenter er ikke blant unntakene i skatteloven § 6-40 femte ledd (slå opp med `ekorn lov sktl 6-40`). Er de betalt sammen med skatten, **spør** hvor mye de er: betalingen føres som skatten mot betalbar skatt, forsinkelsesrentene som rentekostnader, og det som er igjen som renter på skatt uten fradrag. Kravet fra Skatteetaten er påkrevd bilag |
+| Renter betalt til eier (f.eks. på aksjonærlån) | **Flagg og spør.** Renter til eier forutsetter en låneavtale. Renter på lånet i banken er en del av betalingen på lånet |
 | Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
 | Penger ut til eier for noe eieren har betalt for selskapet, med kvittering | Andre driftskostnader (utlegg). Flagg linja for regnskapsføreren. Lønn og honorar til eier er utenfor modellen |
 | Penger inn for arbeid, leie eller et styreverv, også fra et selskap på lista | Utenfor modellen: ikke utbytte, og fullt skattepliktig. Flagg og stopp |
@@ -535,7 +536,7 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Utbytte fra andre aksjer (NN %)` | Mottatt utbytte, eierandel under 20 % |
 | `Utbytte selskapet hadde til gode` | Betaling av et utbytte som ble vedtatt og inntektsført et tidligere år |
 | `Andre finansinntekter` | Renteinntekt fra banken |
-| `Rentekostnader` | Renter belastet av banken på kontoen |
+| `Rentekostnader` | Renter belastet av banken på kontoen, og forsinkelsesrenter til Skatteetaten |
 | `Andre driftskostnader` | Alle andre utbetalinger |
 | `Andre driftskostnader uten fradrag` | Utbetaling eieren har bekreftet ikke gir fradrag i skatten: tvangsmulkt, forsinkelsesgebyr, tilleggsskatt, bot eller gave |
 | `Kjøp av eierpost (datterselskap)`, `(tilknyttet selskap)` eller `(andre aksjer)` | Kjøp av eierpost |

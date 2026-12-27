@@ -214,3 +214,97 @@ fn kontrollen_fanger_renter_som_er_flyttet() {
     let avvik = sjekk(&endret, Some(&Selskap::les(SELSKAP).unwrap())).unwrap().avvik;
     assert!(!avvik.is_empty(), "{endret}");
 }
+
+// --- Forsinkelsesrenter ----------------------------------------------------------------
+//
+// Betales skatten etter forfall, kommer forsinkelsesrenter i tillegg (skattebetalingsloven
+// § 11-1). De er ikke blant unntakene i skatteloven § 6-40 femte ledd, og gir fradrag som
+// andre renter av gjeld (første ledd).
+
+fn med_saldo<'a>(saldo: &'a [(&'a str, &'a str)], ekstra: Svarene<'a>) -> Vec<(&'a str, &'a str, &'a [(&'a str, &'a str)])> {
+    AARSSLUTT.iter().map(|s| if s.0 == "saldo" { (s.0, s.1, saldo) } else { *s }).chain(ekstra.iter().copied()).collect()
+}
+
+/// Skatten for 2025 betalt for sent, i januar året etter forfall: 5 000 kr i skatt, 58 kr i
+/// rentetillegg og 40 kr i forsinkelsesrenter.
+const BANK_SENT: &str = "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-900\n2026-06-30,Kreditrenter,5000\n2026-12-15,Skatteetaten restskatt 2025,-5098\n";
+
+/// Spørsmålet om en betaling som er større enn skatten, har et svar for forsinkelsesrenter,
+/// med et felt for hvor mye de er, og et svar for forsinkelsesrenter alene.
+#[test]
+fn betalingen_kan_ha_forsinkelsesrenter() {
+    let vv = foer(BANK_SENT, AARSSLUTT);
+    let s = vv.neste.as_ref().expect("spørsmålet om betalingen til Skatteetaten");
+    let ider: Vec<&String> = s.valg.iter().map(|v| &v.id).collect();
+    let valg = s.valg.iter().find(|v| v.id == "skatt_forsinket").unwrap_or_else(|| panic!("{ider:?}"));
+    assert!(valg.felt.iter().any(|f| f.id == "forsinkelsesrenter"), "{:?}", valg.felt.iter().map(|f| &f.id).collect::<Vec<_>>());
+    assert!(valg.forklaring.contains("fradrag"), "{}", valg.forklaring);
+    let alene = s.valg.iter().find(|v| v.id == "forsinkelsesrente").unwrap_or_else(|| panic!("{ider:?}"));
+    assert!(alene.forklaring.contains("fradrag") && !alene.utenfor, "{}", alene.forklaring);
+    assert!(s.hjelp.iter().any(|h| h.contains("forsinkelsesrenter") && !h.contains("utenfor det Ekorn fører.") || h.contains("forfall")), "{:?}", s.hjelp);
+    // Det som er utenfor, nevner ikke lenger forsinkelsesrenter.
+    assert!(s.valg.iter().filter(|v| v.utenfor).all(|v| !v.tekst.contains("forsinkelsesrenter")), "{:?}", s.valg.iter().filter(|v| v.utenfor).map(|v| &v.tekst).collect::<Vec<_>>());
+}
+
+/// Skatten gjør opp gjelden, rentetillegget er uten fradrag, og forsinkelsesrentene gir
+/// fradrag: renter 5 000 kr minus gebyret på 900 kr og forsinkelsesrentene på 40 kr er
+/// 4 060 kr, og 22 % er 893 kr.
+#[test]
+fn forsinkelsesrentene_gir_fradrag_og_rentetillegget_ikke() {
+    let vv = foer(BANK_SENT, &med_saldo(&[("belop", "49002")], &[("Skatteetaten restskatt", "skatt_forsinket", &[("forsinkelsesrenter", "40")])]));
+    let md = md(&vv);
+    let kontroll = sjekk(md, Some(&Selskap::les(SELSKAP).unwrap())).unwrap();
+    assert_eq!(kontroll.avvik, Vec::<String>::new(), "{md}");
+    assert!(kontroll.spor.iter().any(|p| matches!(p.hendelse, Hendelse::SkattBetalt { belop: 500_000 })), "{md}");
+    assert!(kontroll.spor.iter().any(|p| matches!(p.hendelse, Hendelse::RenteAvSkatt { belop: 5_800 })), "{md}");
+    assert!(kontroll.spor.iter().any(|p| matches!(p.hendelse, Hendelse::Debetrente { belop: 4_000 })), "{md}");
+    assert!(rad(md, "Rentekostnader").contains("| 98 |"), "{md}");
+    assert!(rad(md, "Renter på skatt uten fradrag").contains("| 58 |"), "{md}");
+    assert!(rad(md, "Skattepliktig inntekt før fradrag").contains("| 4 060 |"), "{md}");
+    assert!(rad(md, "Skattekostnad").contains("| 893 |"), "{md}");
+    let linjer: Vec<&str> = md.lines().filter(|l| l.starts_with("| 2026-12-15 | Skatteetaten restskatt 2025 |")).collect();
+    assert_eq!(linjer.len(), 3, "{md}");
+    assert!(linjer.iter().any(|l| l.contains("| -40 |") && l.ends_with("| Rentekostnader |")), "{linjer:?}");
+    // Kravet fra Skatteetaten er bilaget, også for forsinkelsesrentene.
+    let krav: Vec<&v::Bilagskrav> = vv.bilag.iter().filter(|b| b.gjelder.contains("Skatteetaten restskatt 2025")).collect();
+    assert!(!krav.is_empty() && krav.iter().all(|b| b.paakrevd), "{:?}", vv.bilag.iter().map(|b| (&b.gjelder, &b.dokument)).collect::<Vec<_>>());
+}
+
+/// Er hele resten forsinkelsesrenter, er det ikke noe rentetillegg: 5 000 kr i skatt og 98 kr
+/// i forsinkelsesrenter gir fradrag for alle 98.
+#[test]
+fn hele_resten_kan_vaere_forsinkelsesrenter() {
+    let vv = foer(BANK_SENT, &med_saldo(&[("belop", "49002")], &[("Skatteetaten restskatt", "skatt_forsinket", &[("forsinkelsesrenter", "98")])]));
+    let md = md(&vv);
+    assert_eq!(sjekk(md, Some(&Selskap::les(SELSKAP).unwrap())).unwrap().avvik, Vec::<String>::new(), "{md}");
+    assert!(rad(md, "Rentekostnader").contains("| 98 |"), "{md}");
+    assert!(!md.contains("Renter på skatt uten fradrag"), "{md}");
+    assert!(rad(md, "Skattepliktig inntekt før fradrag").contains("| 4 002 |"), "{md}");
+}
+
+/// Forsinkelsesrentene kan ikke være null eller mer enn det betalingen overstiger skatten med.
+#[test]
+fn forsinkelsesrentene_maa_vaere_en_del_av_resten() {
+    for feil in ["0", "99", ""] {
+        let vv = foer(BANK_SENT, &med_saldo(&[("belop", "49002")], &[("Skatteetaten restskatt", "skatt_forsinket", &[("forsinkelsesrenter", feil)])]));
+        let s = vv.neste.as_ref().unwrap_or_else(|| panic!("{feil}: året ble ført"));
+        assert!(s.feil.as_ref().is_some_and(|f| f.contains("98 kr")), "{feil}: {:?}", s.feil);
+    }
+}
+
+/// Forsinkelsesrenter på en egen linje i banken: rentekostnad med fradrag, og kravet fra
+/// Skatteetaten er bilaget.
+#[test]
+fn forsinkelsesrenter_paa_en_egen_linje() {
+    let bank = "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-900\n2026-06-30,Kreditrenter,5000\n2026-10-20,Skatteetaten restskatt 2025,-5000\n2026-12-15,Skatteetaten forsinkelsesrenter,-40\n";
+    let vv = foer(bank, &med_saldo(&[("belop", "49060")], &[("Skatteetaten forsinkelsesrenter", "forsinkelsesrente", &[])]));
+    let md = md(&vv);
+    assert_eq!(sjekk(md, Some(&Selskap::les(SELSKAP).unwrap())).unwrap().avvik, Vec::<String>::new(), "{md}");
+    assert!(rad(md, "Rentekostnader").contains("| 40 |"), "{md}");
+    assert!(!md.contains("Renter på skatt uten fradrag"), "{md}");
+    assert!(rad(md, "Skattekostnad").contains("| 893 |"), "{md}");
+    let krav: Vec<&v::Bilagskrav> = vv.bilag.iter().filter(|b| b.gjelder.contains("forsinkelsesrenter")).collect();
+    assert!(krav.len() == 1 && krav[0].paakrevd && krav[0].dokument.contains("Skatteetaten"), "{:?}", vv.bilag.iter().map(|b| (&b.gjelder, &b.dokument)).collect::<Vec<_>>());
+    // Ekorn velger ikke selv, heller ikke når teksten sier det.
+    assert!(vv.ferdige.iter().filter(|f| f.automatisk).all(|f| f.utfall != "Rentekostnader"), "{:?}", vv.ferdige.iter().map(|f| (&f.utfall, f.automatisk)).collect::<Vec<_>>());
+}

@@ -444,8 +444,8 @@ en: Purchase of shares in another company
 nb: Føres i balansen til kostpris. Det er ikke en kostnad.
 en: Entered in the balance sheet at cost price. It is not an expense.
 
-nb: Noe annet (renter til eier, forsinkelsesrenter til Skatteetaten, utlån, forskuddsbetaling)
-en: Something else (interest to the owner, late-payment interest to the Norwegian Tax Administration, a loan from the company, an advance payment)
+nb: Noe annet (renter til eier, utlån, forskuddsbetaling)
+en: Something else (interest to the owner, a loan from the company, an advance payment)
 
 nb: Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
 en: Outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
@@ -453,8 +453,8 @@ en: Outside what Ekorn can do. The year stops here, and your accountant must do 
 nb: Renter banken belaster kontoen er rentekostnad.
 en: Interest the bank charges to the account is interest expense.
 
-nb: Renter ut kan være renter banken belaster kontoen, renter på et lån i banken, renter til eier, eller renter til Skatteetaten. Renter på lånet i banken er en del av betalingen på lånet. Renter Skatteetaten har lagt på skatten, har et eget svar. Renter til eier er utenfor det Ekorn fører.
-en: Interest out can be interest the bank charges to the account, interest on a bank loan, interest to the owner, or interest to the Norwegian Tax Administration (Skatteetaten). Interest on the bank loan is part of the payment on the loan. Interest Skatteetaten has added to the tax has an answer of its own. Interest to the owner is outside what Ekorn can do.
+nb: Renter ut kan være renter banken belaster kontoen, renter på et lån i banken, renter til eier, eller renter til Skatteetaten. Renter på lånet i banken er en del av betalingen på lånet. Renter til Skatteetaten har egne svar: renter Skatteetaten har lagt på skatten, gir ikke fradrag, og forsinkelsesrenter gir fradrag. Renter til eier er utenfor det Ekorn fører.
+en: Interest out can be interest the bank charges to the account, interest on a bank loan, interest to the owner, or interest to the Norwegian Tax Administration (Skatteetaten). Interest on the bank loan is part of the payment on the loan. Interest to Skatteetaten has answers of its own: interest Skatteetaten has added to the tax is not deductible, and late-payment interest is. Interest to the owner is outside what Ekorn can do.
 
 nb: Betaling til Skatteetaten, innenfor betalbar skatt i balansen, gjør opp skattegjelden.
 en: A payment to the Norwegian Tax Administration (Skatteetaten), within the tax payable in the balance sheet, settles the tax debt.
@@ -2820,8 +2820,8 @@ en: {navn} gives the list. Net interest expense in the Norwegian part of the gro
 nb: Betaling av selskapets skatt, med renter Skatteetaten har lagt på
 en: Payment of the company's tax, with interest added by the Norwegian Tax Administration
 
-nb: Betalingen er {mer} mer enn betalbar skatt i balansen ({skatt}). Restskatt som ikke er betalt innen 31. mai året etter inntektsåret, får rentetillegg (skattebetalingsloven § 11-5), og rentetillegget gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Står {mer} som renter i skatteoppgjøret, velg skatten med renter. Krevde Skatteetaten en annen skatt enn den som står i balansen, eller er noe av beløpet forsinkelsesrenter, er det utenfor det Ekorn fører.
-en: The payment is {mer} more than the tax payable in the balance sheet ({skatt}). Tax that is not paid by 31 May in the year after the income year carries an interest charge (rentetillegg, the Tax Payment Act, section 11-5), and that charge is not deductible (the Tax Act, section 6-40, fifth paragraph). If the tax assessment shows {mer} as interest, choose the tax with interest. If Skatteetaten claimed a different tax from the one in the balance sheet, or part of the amount is late-payment interest, that is outside what Ekorn can do.
+nb: Betalingen er {mer} mer enn betalbar skatt i balansen ({skatt}). Restskatt som ikke er betalt innen 31. mai året etter inntektsåret, får rentetillegg (skattebetalingsloven § 11-5), og rentetillegget gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Står {mer} som renter i skatteoppgjøret, velg skatten med renter. Ble skatten betalt etter forfall, er noe av beløpet forsinkelsesrenter, som gir fradrag: velg skatten med forsinkelsesrenter, og skriv hvor mye de er. Krevde Skatteetaten en annen skatt enn den som står i balansen, er det utenfor det Ekorn fører.
+en: The payment is {mer} more than the tax payable in the balance sheet ({skatt}). Tax that is not paid by 31 May in the year after the income year carries an interest charge (rentetillegg, the Tax Payment Act, section 11-5), and that charge is not deductible (the Tax Act, section 6-40, fifth paragraph). If the tax assessment shows {mer} as interest, choose the tax with interest. If the tax was paid after its due date, part of the amount is late-payment interest, which is deductible: choose the tax with late-payment interest, and enter how much it is. If Skatteetaten claimed a different tax from the one in the balance sheet, that is outside what Ekorn can do.
 
 nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Dokumentet viser også at beløpet er renter på skatt, og dermed hvorfor det ikke er trukket fra i skattepliktig inntekt.
 en: Recorded entries must be documented (the Bookkeeping Act, section 10). The document also shows that the amount is interest on tax, and so why it has not been deducted from taxable income.
@@ -2832,8 +2832,8 @@ en: Entered as "interest expense" and added back in the tax return: interest on 
 nb: Renter Skatteetaten har lagt på skatten (rentetillegg)
 en: Interest the Norwegian Tax Administration has added to the tax (rentetillegg)
 
-nb: Renter Skatteetaten har lagt på skatten, er rentetillegg på restskatt som ikke ble betalt innen 31. mai året etter inntektsåret, eller renter fordi skatten er økt ved en endring. De er rentekostnad i regnskapet og gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Renter fordi skatten ble betalt etter forfall (forsinkelsesrenter) er noe annet, og er utenfor det Ekorn fører. Skatteoppgjøret viser hva rentene er.
-en: Interest Skatteetaten has added to the tax is either the interest charge on tax that was not paid by 31 May in the year after the income year (rentetillegg), or interest because the tax was increased by a later change. It is an interest expense in the accounts and is not deductible (the Tax Act, section 6-40, fifth paragraph). Interest because the tax was paid after its due date (forsinkelsesrenter) is something else, and is outside what Ekorn can do. The tax assessment shows what the interest is.
+nb: Renter Skatteetaten har lagt på skatten, er rentetillegg på restskatt som ikke ble betalt innen 31. mai året etter inntektsåret, eller renter fordi skatten er økt ved en endring. De er rentekostnad i regnskapet og gir ikke fradrag i skatten (skatteloven § 6-40 femte ledd). Renter fordi skatten ble betalt etter forfall (forsinkelsesrenter) er noe annet: de gir fradrag som andre renter, og har et eget svar. Skatteoppgjøret eller kravet fra Skatteetaten viser hva rentene er.
+en: Interest Skatteetaten has added to the tax is either the interest charge on tax that was not paid by 31 May in the year after the income year (rentetillegg), or interest because the tax was increased by a later change. It is an interest expense in the accounts and is not deductible (the Tax Act, section 6-40, fifth paragraph). Interest because the tax was paid after its due date (forsinkelsesrenter) is something else: it is deductible like other interest, and has an answer of its own. The tax assessment or the demand from Skatteetaten shows what the interest is.
 
 nb: Renter på skatt uten fradrag
 en: Interest on tax without deduction
@@ -2843,3 +2843,21 @@ en: The tax assessment or the demand from the Norwegian Tax Administration (Skat
 
 nb: {skatt} gjør opp «betalbar skatt» i balansen. Resten, {rente}, føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.
 en: {skatt} settles "tax payable" in the balance sheet. The rest, {rente}, is entered as "interest expense" and added back in the tax return: interest on tax is not deductible.
+
+nb: Kravet fra Skatteetaten, som viser forsinkelsesrentene
+en: The demand from the Norwegian Tax Administration (Skatteetaten), showing the late-payment interest
+
+nb: Oppgi hvor mye av {belop} som er forsinkelsesrenter: mer enn 0, og ikke mer enn {rest}, som er det betalingen er større enn skatten i balansen med.
+en: Enter how much of {belop} is late-payment interest: more than 0, and no more than {rest}, which is the amount by which the payment exceeds the tax in the balance sheet.
+
+nb: Betaling av selskapets skatt etter forfall, med forsinkelsesrenter
+en: Payment of the company's tax after its due date, with late-payment interest
+
+nb: {skatt} gjør opp «betalbar skatt» i balansen. Forsinkelsesrentene føres som «rentekostnader», og gir fradrag i skatten. Er det noe igjen av {rente}, er det renter Skatteetaten har lagt på skatten, uten fradrag.
+en: {skatt} settles "tax payable" in the balance sheet. The late-payment interest is entered as "interest expense" and is deductible. Whatever is left of {rente} is interest Skatteetaten has added to the tax, without deduction.
+
+nb: Hvor mye av beløpet er forsinkelsesrenter?
+en: How much of the amount is late-payment interest?
+
+nb: Forsinkelsesrenter til Skatteetaten (skatten ble betalt etter forfall)
+en: Late-payment interest to the Norwegian Tax Administration (the tax was paid after its due date)

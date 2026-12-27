@@ -429,8 +429,13 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   «rentekostnader» i regnskapet, på en egen rad under «Skattemessig», og skattemeldingen legger
   dem til igjen som «rentekostnad på fastsatt skatt». Skatteoppgjøret er bilaget.
 - Ekorn velger ikke svaret selv: du ser i skatteoppgjøret at resten er renter. Krevde
-  Skatteetaten en annen skatt enn den i balansen, eller er noe av beløpet forsinkelsesrenter
-  fordi skatten ble betalt etter forfall, er det fortsatt utenfor det Ekorn fører.
+  Skatteetaten en annen skatt enn den i balansen, er det fortsatt utenfor det Ekorn fører.
+- **Forsinkelsesrenter til Skatteetaten kan føres.** Betales skatten etter forfall, kommer
+  forsinkelsesrenter i tillegg. De er ikke blant unntakene i skatteloven § 6-40 femte ledd, og
+  føres som vanlige rentekostnader med fradrag. Spørsmålet om betalingen har et svar for
+  forsinkelsesrenter alene, og et for skatten betalt etter forfall, der du skriver hvor mye av
+  beløpet som er forsinkelsesrenter. Er det noe igjen, er det renter Skatteetaten har lagt på
+  skatten, uten fradrag. Kravet fra Skatteetaten er bilaget.
 - Bokføringsmodellen har fått hendelsen i alle tre utgavene, med konto 8155 i hovedboken og
   SAF-T-fila, og modellsjekken har fått `MCRenteAvSkatt.cfg`.
 - `config.yaml` har fått `rentekostnad_paa_skatt` under `skattemelding`. Et tallgrunnlag der
