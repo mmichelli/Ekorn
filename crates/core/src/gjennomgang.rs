@@ -224,7 +224,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
             // Fjorårets skatt under 100 kr som ikke kreves inn, går ut mot skattekostnaden.
             .chain((tall("skatt_ikke_krevd") != 0).then(|| ("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd"))))
             // Fjorårets skatt fastsatt annerledes enn avsatt er skattekostnad i år.
-            .chain((tall("skatt_fastsatt_endring") != 0).then(|| ("Skatt for fjoråret fastsatt annerledes enn avsatt (høyere +, lavere −), lagt til", tall("skatt_fastsatt_endring"))))
+            .chain((tall("skatt_fastsatt_endring") != 0).then(|| ("Skatt for fjoråret mer (+) eller mindre (−) enn avsatt, lagt til", tall("skatt_fastsatt_endring"))))
             // Kildeskatt trukket i utlandet på utbytte kommer i tillegg til den norske skatten.
             .chain((tall("kildeskatt") != 0).then(|| ("Kildeskatt trukket i utlandet på utbytte, uten fradrag i norsk skatt (skatteloven § 16-20), lagt til", tall("kildeskatt"))))
             // Endringen i utsatt skattefordel er skattekostnad uten å være skatt for året.

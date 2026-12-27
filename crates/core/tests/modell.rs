@@ -322,7 +322,7 @@ fn steg(t: &Tilstand, h: H) -> Tilstand {
 #[test]
 fn skatt_under_100_kr_som_ikke_kreves_inn_reduserer_aarets_skattekostnad() {
     // Fjorårets skatt var 63 kr. Krav under 100 kr betales ikke (skattebetalingsforskriften
-    // § 10-4-1), og kan inntektsføres (§ 10-4-3): gjelden går ut mot skattekostnaden.
+    // § 10-4-1): gjelden går ut mot skattekostnaden.
     let t = med_skatt(6_300);
     assert_eq!(t.skatt_ib, 6_300);
     let (etter, bilag) = t.utfoer(&H::SkattIkkeKrevd { belop: 6_300 }).expect("63 kr som ikke kreves inn");
@@ -365,6 +365,18 @@ fn skatt_som_ikke_kreves_har_vakter() {
     nektes(&delvis, H::SkattIkkeKrevd { belop: 3_301 });
     let rest = steg(&delvis, H::SkattIkkeKrevd { belop: 3_300 });
     nektes(&rest, H::SkattIkkeKrevd { belop: 1 });
+    // Grensen gjelder skatten slik den er fastsatt, ikke det som var avsatt. Etterpå er
+    // skatten gjort opp, og den endres ikke igjen i året.
+    let fastsatt = steg(&med_skatt(500_000), H::SkattFastsattLavere { belop: 493_700 });
+    nektes(&steg(&med_skatt(500_000), H::SkattFastsattLavere { belop: 490_000 }), H::SkattIkkeKrevd { belop: 10_000 });
+    let ute = steg(&fastsatt, H::SkattIkkeKrevd { belop: 6_300 });
+    nektes(&ute, H::SkattFastsattTilbake { belop: 100 });
+    // I flere deler går det heller aldri ut mer enn den fastsatte skatten, selv om mer står
+    // igjen i balansen fordi penger er kommet tilbake.
+    let tilbake = steg(&steg(&med_skatt(9_000), H::SkattFastsattTilbake { belop: 5_000 }), H::SkattIkkeKrevd { belop: 3_000 });
+    nektes(&tilbake, H::SkattIkkeKrevd { belop: 1_001 });
+    steg(&tilbake, H::SkattIkkeKrevd { belop: 1_000 });
+    nektes(&steg(&med_skatt(6_300), H::SkattIkkeKrevd { belop: 6_300 }), H::SkattFastsattHoyere { belop: 5_000 });
     // Grensen gjelder skatten 01.01, ikke det som står igjen etter en betaling.
     let betalt = steg(&med_skatt(20_000), H::SkattBetalt { belop: 15_000 });
     nektes(&betalt, H::SkattIkkeKrevd { belop: 5_000 });

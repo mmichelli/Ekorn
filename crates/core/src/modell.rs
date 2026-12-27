@@ -1066,7 +1066,7 @@ impl Tilstand {
             // Bare når det var avsatt skatt for fjoråret, og bare én vei i året. Det som var
             // avsatt, gjøres opp først, og selskapet kan ikke ha skatt til gode samtidig.
             SkattFastsattHoyere { belop } => {
-                if belop <= 0 || self.skatt_ib <= 0 || bal.skatt != 0 || bal.skatt_til_gode != 0 || res.skatt_fastsatt < 0 {
+                if belop <= 0 || self.skatt_ib <= 0 || bal.skatt != 0 || bal.skatt_til_gode != 0 || res.skatt_fastsatt < 0 || res.ikke_krevd != 0 {
                     return None;
                 }
                 bal.bank -= belop;
@@ -1075,14 +1075,14 @@ impl Tilstand {
             // Den fastsatte skatten er fortsatt over 0: en skatt fastsatt til 0 kan bety et
             // underskudd modellen ikke kjenner.
             SkattFastsattTilbake { belop } => {
-                if belop <= 0 || bal.skatt_til_gode != 0 || res.skatt_fastsatt > 0 || self.fastsatt_fjor() - belop <= 0 {
+                if belop <= 0 || res.ikke_krevd != 0 || bal.skatt_til_gode != 0 || res.skatt_fastsatt > 0 || self.fastsatt_fjor() - belop <= 0 {
                     return None;
                 }
                 bal.bank += belop;
                 res.skatt_fastsatt -= belop;
             }
             SkattFastsattLavere { belop } => {
-                if belop <= 0 || belop > bal.skatt || res.skatt_fastsatt > 0 || self.fastsatt_fjor() - belop <= 0 {
+                if belop <= 0 || res.ikke_krevd != 0 || belop > bal.skatt || res.skatt_fastsatt > 0 || self.fastsatt_fjor() - belop <= 0 {
                     return None;
                 }
                 bal.skatt -= belop;
@@ -1090,7 +1090,7 @@ impl Tilstand {
             }
             // Høyst det selskapet har til gode: det som manglet utover det, er en betaling.
             SkattFastsattMotTilGode { belop } => {
-                if belop <= 0 || belop > bal.skatt_til_gode || self.skatt_ib <= 0 || res.skatt_fastsatt < 0 {
+                if belop <= 0 || belop > bal.skatt_til_gode || self.skatt_ib <= 0 || res.skatt_fastsatt < 0 || res.ikke_krevd != 0 {
                     return None;
                 }
                 bal.skatt_til_gode -= belop;
@@ -1163,7 +1163,9 @@ impl Tilstand {
             }
             SkattIkkeKrevd { belop } => {
                 // Bare et krav under 100 kr betales ikke (skattebetalingsforskriften § 10-4-1).
-                if belop <= 0 || belop > bal.skatt || self.skatt_ib >= 100 * KRONE {
+                // Kravet er skatten slik den er fastsatt, ikke det som var avsatt. Etterpå er
+                // den gjort opp, og endres ikke igjen i året. Samlet går aldri mer ut enn det.
+                if belop <= 0 || belop > bal.skatt || res.ikke_krevd + belop > self.fastsatt_fjor() || self.fastsatt_fjor() >= 100 * KRONE {
                     return None;
                 }
                 bal.skatt -= belop;
@@ -1532,7 +1534,7 @@ impl Tilstand {
             ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt - f.utsatt - f.skatt_fastsatt <= 0 || self.fremfoert == 0),
             ("SkattKreverInntekt", f.skattekostnad - f.kildeskatt - f.utsatt - f.skatt_fastsatt <= 0 || f.skl_inntekt > f.anvendt),
             ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),
-            ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.skatt_ib && self.skatt_ib < 100 * KRONE)),
+            ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.fastsatt_fjor() && self.fastsatt_fjor() < 100 * KRONE)),
             ("FastsattSkattErOverNull", r.skatt_fastsatt == 0 || (self.skatt_ib > 0 && self.skatt_ib + r.skatt_fastsatt > 0)),
             ("AvsluttetAarErDisponert", disponert),
             ("SkattTilGodeBareUtenGjeld", b.skatt == 0 || b.skatt_til_gode == 0),

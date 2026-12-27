@@ -275,6 +275,12 @@ mod tester {
         // var for stor, så den tillates sjelden: flere forløp til.
         let mot_til_gode: Vec<bool> = (1..=300).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).filter(|(h, _)| matches!(h, Hendelse::SkattFastsattMotTilGode { .. })).map(|(_, ok)| ok).collect();
         assert!(mot_til_gode.contains(&true) && mot_til_gode.contains(&false), "{} prøvd, {} tillatt", mot_til_gode.len(), mot_til_gode.iter().filter(|ok| **ok).count());
+        // Avsatt 100 kr eller mer, og fastsatt til under 100 kr: først da kreves skatten ikke inn.
+        let over_100 = (1..=300).any(|f| {
+            let (_, _, tilstander, proever) = tilfeldig_forloep(f, 40, 6);
+            tilstander.iter().zip(&proever).any(|(t, p)| t.skatt_ib >= 100 * KRONE && p.iter().any(|(h, ok)| *ok && matches!(h, Hendelse::SkattIkkeKrevd { .. })))
+        });
+        assert!(over_100);
         // Et salg av nedskrevne aksjer skal også ha gått gjennom, ikke bare salg uten nedskrivning.
         let nedskrevet_solgt = (1..=12).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).any(|(h, ok)| ok && matches!(h, Hendelse::SalgMarked { nedskrevet, .. } if nedskrevet > 0));
         assert!(nedskrevet_solgt);

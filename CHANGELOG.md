@@ -471,8 +471,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Rentene er inntekt i regnskapet, men ikke skattepliktig inntekt (skatteloven § 5-60). De står
   i «andre finansinntekter», på en egen rad under «Skattemessig», og skattemeldingen trekker
   dem fra igjen som «renteinntekt på tilbakebetalt skatt».
-- Står skatten fortsatt til gode 31.12, stopper året med en forklaring: skatt til gode over
-  årsskiftet fører ikke Ekorn. Det samme gjelder renter fordi skatten er satt ned ved en
+- Står skatten til gode over årsskiftet fordi pengene ikke er kommet tilbake ennå, stopper året
+  med en forklaring: det fører ikke Ekorn. Det samme gjelder renter fordi skatten er satt ned ved en
   endring.
 - Bokføringsmodellen har fått de tre hendelsene i alle tre utgavene, med kontoene 1579 og 8055
   i hovedboken og SAF-T-fila, og modellsjekken har fått `MCSkattTilGode.cfg`.
@@ -506,6 +506,16 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   kommer tilbake, også når det er mer enn selskapet hadde til gode. Har selskapet betalt det
   skatten ble fastsatt til, spør veiviseren ved årets slutt, og resten går ut av balansen.
   Skattekostnaden kan da bli negativ, og merknadene sier hvorfor.
+- **Fastsatt til under 100 kr:** var det avsatt 100 kr eller mer og ingenting er betalt, har
+  spørsmålet om skatteoppgjøret et svar for det. Hele beløpet går ut av balansen: Skatteetaten
+  krever ikke inn under 100 kr (skattebetalingsforskriften § 10-4-1). Før hadde spørsmålet
+  bare «Noe annet», og året stoppet.
+- **Skatt til gode som ikke kommer tilbake:** Skatteetaten betaler heller ikke tilbake under
+  100 kr. Har selskapet skatt til gode 31.12, spør veiviseren hva skatteoppgjøret viste, og et
+  slikt beløp blir skattekostnad. Det samme gjelder når skatten ble fastsatt så mye høyere at
+  ingenting kom tilbake.
+- Tekstene om skatt som ikke kreves inn, viser ikke lenger til skattebetalingsforskriften
+  § 10-4-3: den gjelder restbeløp under 50 kr. Føringen er den samme.
 - Tallene skal stemme med banken på kronen. Gjør de ikke det, sier Ekorn hva som mangler, og
   fører ingenting. Skatteoppgjøret er bilaget.
 - Ekorn fører det bare når det var avsatt skatt, og den fastsatte skatten er over 0. En skatt

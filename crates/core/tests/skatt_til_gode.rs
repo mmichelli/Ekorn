@@ -239,7 +239,7 @@ fn tilbakebetalingen_er_ikke_stoerre_enn_det_selskapet_har_til_gode() {
 #[test]
 fn skatt_til_gode_31_12_stopper_aaret() {
     let bank = BANK.replace("2026-10-20,Skatteetaten tilbakebetaling,3034\n", "");
-    let vv = foer(&bank, &med_saldo(&[("belop", "46100")], &[FORSKUDD]));
+    let vv = foer(&bank, &med_saldo(&[("belop", "46100")], &[FORSKUDD, ("skatt_til_gode", "annet", &[])]));
     assert!(vv.regnskap_md.is_none());
     let grunn = vv.utenfor.clone().or_else(|| vv.neste.as_ref().and_then(|s| s.feil.clone())).unwrap_or_else(|| panic!("{:?}", vv.neste.as_ref().map(|s| (&s.id, &s.tekst))));
     assert!(grunn.contains("3 000 kr") && grunn.contains("til gode"), "{grunn}");

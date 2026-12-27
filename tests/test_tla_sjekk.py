@@ -1080,9 +1080,9 @@ def test_skatt_til_gode() -> None:
     assert any("skatt til gode 31.12" in a for a in feil), feil
 
 
-def _skatt_fastsatt(navn: str, endringer: list[tuple[str, str]] = ()) -> dict:
+def _skatt_fastsatt(navn: str, endringer: list[tuple[str, str]] = (), start: str = "skatt-fastsatt-") -> dict:
     """Kjører sporsjekken på et år der fjorårets skatt ble fastsatt annerledes enn avsatt."""
-    tekst = (ROT / "tests" / "fixtures" / "regnskap" / f"regnskap.skatt-fastsatt-{navn}.2026.md").read_text(encoding="utf-8")
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / f"regnskap.{start}{navn}.2026.md").read_text(encoding="utf-8")
     for gammel, ny in endringer:
         assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
         tekst = tekst.replace(gammel, ny)
@@ -1135,6 +1135,20 @@ def test_skatt_fastsatt() -> None:
     assert ut["avvik"] == [], ut["avvik"]
     b = ut["res"]["beregnet"]
     assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (150000, 240200, 90200), b
+    # Avsatt 5 000 kr, fastsatt til 63 kr: 4 937 er for mye avsatt, og de 63 kreves ikke inn.
+    ut = _skatt_fastsatt("under-100")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skatt_ikke_krevd"], b["skattekostnad"], b["betalbar_skatt"]) == (-493700, 6300, -409800, 90200), b
+    # Er den fastsatte skatten 100 kr, kreves den inn.
+    feil = _skatt_fastsatt("under-100", [("| -4 937 |", "| -4 900 |"), ("| -63 |", "| -100 |")])["avvik"]
+    assert any("fastsatt til under 100 kr" in a for a in feil), feil
+    # 50 kr til gode kommer ikke tilbake, og er skattekostnad.
+    ut = _skatt_fastsatt("under-100", start="skatt-til-gode-")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (5000, 95200, 90200), b
+    assert ut["res"]["ub"][1579] == 0, ut["res"]["ub"]
     # Uten raden står de 500 fortsatt til gode 31.12, og året kan ikke avsluttes.
     rad = "| For lite (+) / for mye (−) avsatt skatt for 2025 (skatteoppgjøret) | 500 |\n"
     feil = _skatt_fastsatt("mindre-tilbake", [(rad, "")])["avvik"]

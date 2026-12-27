@@ -173,9 +173,9 @@ HVORFOR = {
     "skatt_fastsatt_lavere": "Skatt for fjoråret føres bare som fastsatt lavere når den "
                              "fastsatte skatten fortsatt er over 0, det som går ut ikke er mer "
                              "enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.",
-    "skatt_ikke_krevd": "Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke "
-                        "inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som "
-                        "står igjen. Avklar med regnskapsfører.",
+    "skatt_ikke_krevd": "Bare en skatt for fjoråret som er fastsatt til under 100 kr, kreves "
+                        "ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn "
+                        "det som står igjen. Avklar med regnskapsfører.",
     "leverandor_betalt": "Betalingen er større enn leverandørgjelden i balansen.",
     "nedbetaling_selskapslaan": "Nedbetalingen er større enn utestående lån fra selskap.",
     "banklaan_betalt": "Selskapet har ikke noe lån i banken å betale på.",
@@ -877,13 +877,6 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                               "beskrivelse": beskrivelse,
                               "bilag": f"Oppgaven fra megleren over beholdningen 31.12.{aar}"})
 
-    # Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig».
-    ikke_krevd = skatt_ikke_krevd(r)
-    if ikke_krevd:
-        hendelser.append({"type": "skatt_ikke_krevd", "belop": ikke_krevd,
-                          "dato": f"{aar}-12-31",
-                          "beskrivelse": f"Betalbar skatt for {aar - 1} som ikke kreves inn",
-                          "bilag": f"Skatteoppgjøret for {aar - 1}"})
     # Fjorårets skatt fastsatt annerledes enn avsatt er ikke alltid en banklinje. Raden under
     # «Skattemessig» har hele endringen. Det av den som ikke står i transaksjonsloggen, går ut
     # av betalbar skatt når skatten ble fastsatt lavere, og ut av skatt til gode når den ble
@@ -911,7 +904,7 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
             dato = f"{aar}-12-31" if foran is None else hendelser[foran]["dato"]
             hendelser.insert(plass, {"type": "skatt_fastsatt_mot_til_gode", "belop": endring - i_loggen,
                               "dato": dato,
-                              "beskrivelse": f"Skatt for {aar - 1} fastsatt høyere enn avsatt",
+                              "beskrivelse": f"Skatt for {aar - 1} mer enn avsatt, mot skatt til gode",
                               "bilag": f"Skatteoppgjøret for {aar - 1}"})
         if i_loggen - endring > 0:
             # Kom det også penger tilbake, går resten ut samme dag, rett etter innbetalingen:
@@ -923,6 +916,14 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                               "dato": dato,
                               "beskrivelse": f"Skatt for {aar - 1} fastsatt lavere enn avsatt",
                               "bilag": f"Skatteoppgjøret for {aar - 1}"})
+    # Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig»,
+    # og går ut til slutt: grensen på 100 kr gjelder skatten slik den er fastsatt.
+    ikke_krevd = skatt_ikke_krevd(r)
+    if ikke_krevd:
+        hendelser.append({"type": "skatt_ikke_krevd", "belop": ikke_krevd,
+                          "dato": f"{aar}-12-31",
+                          "beskrivelse": f"Betalbar skatt for {aar - 1} som ikke kreves inn",
+                          "bilag": f"Skatteoppgjøret for {aar - 1}"})
     # Renter långiveren har lagt til lånet, er ikke en banklinje. De står under «Lån fra selskap».
     renter = tall(r["selskapslaan"], 1, "renter lagt til lånet")
     if renter:

@@ -983,8 +983,8 @@ en: Ekorn: deadlines
 nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn.
 en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. It can't be filed in Altinn: since June 2026 it can only be sent from accounting software, such as Ekorn.
 
-nb: Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører.
-en: Only tax payable of less than 100 kr at the start of the year goes uncollected (skattebetalingsforskriften § 10-4-1), and never more than what is still owed. Check this with your accountant.
+nb: Bare en skatt for fjoråret som er fastsatt til under 100 kr, kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører.
+en: Only tax for last year that was assessed at less than 100 kr goes uncollected (skattebetalingsforskriften § 10-4-1), and never more than what is still owed. Check this with your accountant.
 
 nb: «Beregnet skatt» ({beregnet}) minus skatt som ikke kreves inn ({ikke_krevd}) skal være «Skattekostnad» ({kostnad}).
 en: "Beregnet skatt" ({beregnet}) minus the tax that won't be collected ({ikke_krevd}) should equal "Skattekostnad" ({kostnad}).
@@ -1849,8 +1849,8 @@ en: Rentebegrensning: the list in regnskap.md has no row for the company itself.
 nb: Rentebegrensning: netto rentekostnader i den norske delen av konsernet er {sum}, som er over 25 millioner kroner. Da er det ikke nok med en oversikt, og skattemeldingen må ha hele beregningen av rentebegrensningen.
 en: Rentebegrensning: net interest expense in the Norwegian part of the group is {sum}, which is over 25 million kroner. A list is then not enough, and the tax return must have the full interest limitation calculation.
 
-nb: Av skattekostnaden er {fastsatt} skatt for fjoråret som ble fastsatt høyere enn avsatt. Den er ikke en del av årets skatt.
-en: Of the tax expense, {fastsatt} is tax for last year that was assessed at more than was set aside. It is not part of this year's tax.
+nb: Av skattekostnaden er {fastsatt} skatt for fjoråret utover det som var avsatt. Den er ikke en del av årets skatt.
+en: Of the tax expense, {fastsatt} is tax for last year beyond what was set aside. It is not part of this year's tax.
 
 nb: Skattekostnaden er trukket ned med {fastsatt}, fordi skatten for fjoråret ble fastsatt lavere enn avsatt. Det er ikke en del av årets skatt.
 en: The tax expense is reduced by {fastsatt}, because the tax for last year was assessed at less than was set aside. That is not part of this year's tax.
