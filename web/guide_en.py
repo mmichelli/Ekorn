@@ -37,7 +37,8 @@ MODEL_EN = [
     ("A dividend or a sale price that the lender owes the company and has deducted from the loan", "This is a set-off (motregning), and no money passes through the account. The dividend is income in the year it was decided, and a sale is booked with its gain or loss in the year the shares passed to the buyer. The loan and the amount owed to the company then fall by the same sum. The set-off agreement is the supporting document"),
     ("A loan the company gives to another company", "A receivable, not an expense. Repayments reduce the receivable, and the interest is financial income that is fully taxable. The app does not book a loan to you or to those close to you"),
     ("A bank loan repaid in instalments", "Debt to credit institutions (gjeld til kredittinstitusjoner). What the company pays on the loan is divided at the end of the year according to the bank’s annual statement: the instalments reduce the debt, and the interest and fees are interest expenses"),
-    ("Interest to the owner or interest to Skatteetaten", "The app asks you what it was"),
+    ("Interest to Skatteetaten", "An interest expense. Interest that Skatteetaten has added to the tax is not deductible, and the app adds it back in the tax return. Late-payment interest, which runs when the tax is paid after its due date, is deductible. The app asks you which it is, and you enter the amount as the tax settlement (skatteoppgjøret) shows it"),
+    ("Interest to the owner", "The app asks you what it was"),
     ("All other payments", "Operating expense. If the payment goes to the public authorities, as a tax, a fee or a fine, it is marked, because it is not always deductible"),
     ("The account is overdrawn on 31 December", "The app stops the year. An overdraft facility and an overdrawn account are outside the model"),
     ("Purchase of a shareholding", "A financial fixed asset, booked at cost. With control (more than 50 % of the votes) it is shares in a subsidiary, with significant influence (normally 20 % of the votes or more) an investment in an associate, and otherwise other shares"),
@@ -46,9 +47,11 @@ MODEL_EN = [
     ("Sale of a shareholding", "The cost price comes out of the balance sheet. The difference between the cost price and the sale price is a gain or loss on the realisation of shares, and is booked as a finance item"),
     ("Sale of a shareholding where the buyer has not paid everything by 31 December", "The sale is booked in the year the shares passed to the buyer, and what the buyer owes stands as a receivable. When the money arrives, it is not a new gain"),
     ("Payment of tax to Skatteetaten", "Reduces tax payable (betalbar skatt), which is a liability. The payment is not an expense"),
+    ("Advance tax (forskuddsskatt) that comes to more than the tax the company owes", "Advance tax is set from the previous year’s tax, so it can be more than this year’s. What the company has overpaid is owed to it by Skatteetaten, and is not an expense"),
+    ("Tax the company gets back from Skatteetaten", "Settles what the company was owed. The interest Skatteetaten pays on the amount is income in the accounts but is not taxable, and the app leaves it out of taxable income in the tax return. You enter the interest as the tax settlement shows it. If the money has not come back by 31 December, the app stops the year"),
     ("Last year’s tax that is not collected because the tax settlement (skatteoppgjøret) shows less than 100 kr (not in the bank)", "The tax payable is written off against this year’s tax expense, which is lower by the same amount. If the tax was 100 kr or more, or if Skatteetaten claimed a different amount, the app asks you"),
     ("A deferred tax asset (utsatt skattefordel) that was already in the balance sheet (not in the bank)", "At the end of the year you choose whether it should follow the loss carried forward, stay as it is or be taken out of the balance sheet. The change is a tax expense, and nothing is paid"),
-    ("A bill for the year that was unpaid on 31 December (not in the bank)", "An operating expense in the year, with accounts payable (leverandørgjeld) as the other side of the entry. When the bill is paid the following year, that is not a new expense"),
+    ("A bill for the year that was unpaid on 31 December (not in the bank)", "An operating expense in the year, with accounts payable (leverandørgjeld) as the other side of the entry. When the bill is paid the following year, that is not a new expense. If the bill came to more than you set aside, only the difference is an expense in the year it is paid"),
 ]
 
 BILAG_EN = [
@@ -57,6 +60,7 @@ BILAG_EN = [
     ("A purchase or sale of shares", "The purchase agreement or the contract note", "required"),
     ("Payment of tax", "The tax settlement", "required"),
     ("Tax under 100 kr that is not collected", "The tax settlement", "required"),
+    ("Tax the company gets back, and interest to or from Skatteetaten", "The tax settlement", "required"),
     ("The money in the bank account on 31 December", "The bank’s annual statement (årsoppgaven)", "required"),
     ("Money you have lent the company", "The loan agreement", "required"),
     ("The opening balance and last year’s figures, when you have typed them in yourself", "Last year’s annual accounts, as they were filed", "required"),
@@ -207,6 +211,7 @@ chapter("datterselskap-eller-andre-aksjer", "The shares the company owns",
 <h2>When the company has control: a subsidiary</h2>
 <p>A company is a parent company when it has a controlling influence over another company. It always has that when it owns enough shares to represent a majority of the votes, or when it has the right to appoint or remove a majority of the board (aksjeloven § 1-3). Control can also follow from an agreement.</p>
 <p>The distinction matters for more than the line the shareholding stands on: a company with shares in a subsidiary must be stated to be a parent company in its annual accounts. A parent company in a small group may nevertheless choose not to prepare group accounts (regnskapsloven § 3-2, third ledd).</p>
+<p>A company with a subsidiary also counts as a company in a group under the rule that limits the deduction for interest (skatteloven § 6-41), even when the group is small and prepares no group accounts. The tax return must then list the net interest expense of each company in the Norwegian part of the group. {NAME} asks which company provides the list, and draws it up when it is yours. If the interest comes to more than 25 million kroner in all, the deduction may be cut, and the app stops the year.</p>
 <h2>When the company has significant influence: an associate</h2>
 <p>Even without control, the company may have significant influence over another company. The other company is then an associate, and the shareholding has a line of its own in the balance sheet, «Investeringer i tilknyttet selskap» (investments in associates). Significant influence «skal normalt anses å foreligge når den regnskapspliktige eier så mange aksjer eller andeler at de representerer minst 20 prosent av stemmene i foretaket» (regnskapsloven § 1-4): it is normally taken to exist when the company owns enough shares to represent at least 20 per cent of the votes. Otherwise the shareholding stands as other shares (andre aksjer).</p>
 <p>The annual accounts as {NAME} sends them have no line of their own for an associate, so there the shareholding stands under other shares. In the business specification (næringsspesifikasjonen) that goes with the tax return it has a code of its own, 1332.</p>
@@ -220,7 +225,7 @@ chapter("datterselskap-eller-andre-aksjer", "The shares the company owns",
          "Asks at the end of the year whether the company owns, or has owned during the year, shares in a foreign company, and stops the year when the answer is yes.",
          "Asks for the agreement or the contract note as a supporting document when shares are bought or sold."],
         ["Control or significant influence that follows from an agreement, or from voting rights that do not follow the ownership share.", "Whether a shareholding has fallen permanently in value, and what it is then worth. The app books the write-down once you give the value, but the judgment is yours.", "Foreign shareholdings."],
-        [("asl", "1-3", "groups and controlling influence"), ("rskl", "1-3", "groups under the Accounting Act"), ("rskl", "1-4", "associates"), ("rskl", "3-2", "small groups may choose not to prepare group accounts"),
+        [("asl", "1-3", "groups and controlling influence"), ("rskl", "1-3", "groups under the Accounting Act"), ("rskl", "1-4", "associates"), ("rskl", "3-2", "small groups may choose not to prepare group accounts"), ("sktl", "6-41", "the interest deduction in groups"),
          ("rskl", "6-1", "the lines of the income statement"), ("sktl", "10-4", "more than nine tenths"), ("sktl", "2-38", "the participation exemption")])
 
 chapter("bilag", "Supporting documents: the papers behind the figures",
