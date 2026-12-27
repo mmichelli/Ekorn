@@ -509,6 +509,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Endringen står på raden «For lite (+) / for mye (−) avsatt skatt» under «Skattemessig».
   Kontrollen av skattemeldingen og gjennomgangen (`ekorn gjennomgang`) holder den utenfor årets
   skatt.
+- I skattemeldingen står for lite avsatt skatt på kode 8323 og for mye avsatt på 8324, ved
+  siden av årets betalbare skatt på 8300. `config.yaml` har fått linjen `for_lite_avsatt_skatt`.
 - Bokføringsmodellen har fått de tre hendelsene i alle tre utgavene, og modellsjekken har fått
   `MCSkattFastsatt.cfg`.
 

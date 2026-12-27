@@ -1114,6 +1114,12 @@ def test_skatt_fastsatt() -> None:
     b = ut["res"]["beregnet"]
     assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (-100000, -9800, 90200), b
     # Fastsatt 1 000 kr lavere: 500 kommer tilbake med renter, og 500 går ut av balansen.
+    # Skatteoppgjøret kom tidlig, og en termin ble betalt etterpå: resten går ut av balansen
+    # samme dag som pengene kom tilbake, så den senere betalingen er betalt for mye.
+    ut = _skatt_fastsatt("tidlig")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (-300000, -209800, 90200), b
     ut = _skatt_fastsatt("tilbake")
     assert ut["avvik"] == [], ut["avvik"]
     b = ut["res"]["beregnet"]

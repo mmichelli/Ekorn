@@ -2986,8 +2986,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             alle.push(valg("under_100", &tr!("Ingenting å betale: beløpet var under 100 kr"), &tr!("Skatten for {fjoraar} ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skatteoppgjøret er bilaget.", fjoraar, rest = kr(rest))));
         }
         // Skatten ble fastsatt lavere enn avsatt, og selskapet har betalt det den ble fastsatt
-        // til. Resten skal ikke betales. Uten en betaling ville skatten vært fastsatt til 0,
-        // og det fører ikke Ekorn.
+        // til. Resten skal ikke betales. Uten en betaling er skatten fastsatt til 0, eller til
+        // under 100 kr som ikke kreves inn, og det fører ikke Ekorn.
         let betalt = skatt_ib + tilstand.res.skatt_fastsatt - rest;
         if betalt > 0 && tilstand.res.skatt_fastsatt <= 0 {
             let mut lavere = valg(
@@ -4563,16 +4563,16 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     // En negativ skattekostnad er ikke en feil, men den må forklares.
     if foer.res.ikke_krevd > 0 {
         let (ikke_krevd, skatt) = (foer.res.ikke_krevd, aarets_skatt.max(0));
-        merknader.legg(|| tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(skatt - ikke_krevd), skatt = kr(skatt), ikke_krevd = kr(ikke_krevd), fjoraar = aar - 1));
+        merknader.legg(|| tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(slutt.fjor.skattekostnad), skatt = kr(skatt), ikke_krevd = kr(ikke_krevd), fjoraar = aar - 1));
     }
     // Fjorårets skatt fastsatt annerledes enn avsatt står i årets skattekostnad.
     if foer.res.skatt_fastsatt != 0 {
-        let (fastsatt, skatt) = (foer.res.skatt_fastsatt, aarets_skatt.max(0));
+        let (fastsatt, skatt, kostnad) = (foer.res.skatt_fastsatt, aarets_skatt.max(0), slutt.fjor.skattekostnad);
         merknader.legg(|| {
             if fastsatt > 0 {
-                tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} høyere enn avsatt. Det som manglet, er skattekostnad i år, og endrer ikke skattepliktig inntekt.", aar, kostnad = kr(skatt + fastsatt), skatt = kr(skatt), fastsatt = kr(fastsatt), fjoraar = aar - 1)
+                tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} høyere enn avsatt. Det som manglet, er skattekostnad i år, og endrer ikke skattepliktig inntekt.", aar, kostnad = kr(kostnad), skatt = kr(skatt), fastsatt = kr(fastsatt), fjoraar = aar - 1)
             } else {
-                tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} lavere enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(skatt + fastsatt), skatt = kr(skatt), fastsatt = kr(-fastsatt), fjoraar = aar - 1)
+                tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} lavere enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(kostnad), skatt = kr(skatt), fastsatt = kr(-fastsatt), fjoraar = aar - 1)
             }
         });
     }
@@ -5102,6 +5102,7 @@ fn noter(g: &Grunnlag, slutt: &Tilstand, kortsiktig: Kortsiktig, laansdel: Selsk
     } else {
         "Skattekostnaden er betalbar skatt for året. Utsatt skatt og utsatt skattefordel er ikke regnskapsført."
     };
+    let skatteprinsipp = if slutt.fjor.skatt_fastsatt == 0 { skatteprinsipp.to_string() } else { skatteprinsipp.replacen("betalbar skatt for året", "betalbar skatt for året og for lite eller for mye avsatt skatt for året før", 1) };
     note(
         "Regnskapsprinsipper",
         format!("Årsregnskapet er satt opp etter regnskapsloven og god regnskapsskikk for små foretak, under forutsetning om fortsatt drift. Aksjer i datterselskap, investeringer i tilknyttet selskap og andre aksjer er vurdert til kostpris.{nedskrivningsprinsipp} {utbytteprinsipp}{salgsprinsipp} Gjeld er ført til pålydende. {skatteprinsipp}{boers_prinsipp}"),

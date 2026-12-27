@@ -337,3 +337,48 @@ fn kontrollen_sier_hvorfor_en_fastsatt_skatt_nektes() {
     let avvik = sjekk(&gal, Some(&Selskap::les(SELSKAP).unwrap())).map(|k| k.avvik).unwrap_or_else(|e| vec![e]);
     assert!(avvik.iter().any(|a| a.contains("over 0")), "{avvik:?}");
 }
+
+/// I skattemeldingen står årets betalbare skatt på 8300, det som var for lite avsatt på 8323
+/// og det som var for mye avsatt på 8324, som trekker skattekostnaden ned.
+#[test]
+fn skattemeldingen_har_egne_koder_for_for_lite_og_for_mye_avsatt_skatt() {
+    use innsending_felles::post;
+    let koder = |navn: &str, vv: &v::Veiviser| {
+        let yaml = d::config(md(vv), SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(20_000), ..Default::default() }).unwrap();
+        let b = kontroller(navn, &yaml);
+        let ns = &b.naeringsspesifikasjon;
+        (post(ns, "8300"), post(ns, "8323"), post(ns, "8324"))
+    };
+    let hoyere = foer(HOYERE, &aarsslutt(&[("belop", "48600")], &[("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", "5500")])]));
+    assert_eq!(koder("for lite avsatt", &hoyere), (Some(902), Some(500), None));
+    let lavere = foer(LAVERE, &aarsslutt(&[("belop", "50100")], &[("skatteoppgjoer", "lavere", &[("fastsatt", "4000")])]));
+    assert_eq!(koder("for mye avsatt", &lavere), (Some(902), None, Some(1_000)));
+}
+
+/// Skatteoppgjøret kom tidlig: avsatt 5 000 kr, første termin på 2 250 kr betalt, og skatten ble
+/// fastsatt til 2 000 kr, så 250 kr kom tilbake og resten gikk ut av balansen. Andre termin ble
+/// likevel betalt, og kom tilbake. Kontrollen skal følge samme rekkefølge som veiviseren.
+#[test]
+fn en_betaling_etter_et_tidlig_skatteoppgjoer_gaar_gjennom_kontrollen() {
+    let bank = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskuddsskatt 1. termin,-2250\n2026-03-20,Skatteetaten tilbakebetaling,250\n2026-03-31,Gebyr nettbank,-900\n2026-04-15,Skatteetaten forskuddsskatt 2. termin,-2250\n2026-05-10,Skatteetaten andre tilbakebetaling,2250\n2026-06-30,Kreditrenter,5000\n";
+    let vv = foer(bank, &aarsslutt(&[("belop", "52100")], &[
+        ("Skatteetaten andre tilbakebetaling", "skatt_tilbake", &[]),
+        ("Skatteetaten tilbakebetaling", "skatt_tilbake_lavere", &[("fastsatt", "2000")]),
+        ("forskuddsskatt 2. termin", "skatt_forskudd", &[]),
+    ]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    let har = |h: Hendelse| kontroll.spor.iter().any(|p| p.hendelse == h);
+    assert!(har(Hendelse::SkattFastsattLavere { belop: 275_000 }) && har(Hendelse::SkattForMye { belop: 225_000 }), "{md}");
+    assert!(rad(md, RAD).contains("| -3 000 |") && rad(md, "Skattekostnad").contains("| -2 098 |"), "{md}");
+    fixtur("regnskap.skatt-fastsatt-tidlig.2026.md", md);
+}
+
+/// Noten om skattekostnaden viser samme beløp som resultatregnskapet.
+#[test]
+fn noten_om_skattekostnaden_viser_beloepet_i_resultatregnskapet() {
+    let vv = foer(HOYERE, &aarsslutt(&[("belop", "48600")], &[("Skatteetaten restskatt", "skatt_hoyere", &[("fastsatt", "5500")])]));
+    let md = md(&vv);
+    assert!(md.contains("Skattekostnaden for 2026 er 1 402 kr: årets skatt er 902 kr"), "{md}");
+    assert!(md.contains("Skattekostnaden er betalbar skatt for året og for lite eller for mye avsatt skatt for året før."), "{md}");
+}

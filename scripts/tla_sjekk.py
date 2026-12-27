@@ -890,8 +890,13 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                        for h in hendelser
                        if h["type"] in ("skatt_fastsatt_hoyere", "skatt_fastsatt_tilbake"))
         if i_loggen - endring > 0:
-            hendelser.append({"type": "skatt_fastsatt_lavere", "belop": i_loggen - endring,
-                              "dato": f"{aar}-12-31",
+            # Kom det også penger tilbake, går resten ut samme dag, rett etter innbetalingen:
+            # betalinger senere i året møter da en balanse uten betalbar skatt. Ellers 31.12.
+            tilbake = [i for i, h in enumerate(hendelser) if h["type"] == "skatt_fastsatt_tilbake"]
+            plass = tilbake[-1] + 1 if tilbake else len(hendelser)
+            dato = hendelser[tilbake[-1]]["dato"] if tilbake else f"{aar}-12-31"
+            hendelser.insert(plass, {"type": "skatt_fastsatt_lavere", "belop": i_loggen - endring,
+                              "dato": dato,
                               "beskrivelse": f"Skatt for {aar - 1} fastsatt lavere enn avsatt",
                               "bilag": f"Skatteoppgjøret for {aar - 1}"})
     # Renter långiveren har lagt til lånet, er ikke en banklinje. De står under «Lån fra selskap».

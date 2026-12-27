@@ -51,8 +51,11 @@ pub(crate) fn standardposter(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> 
         post("finanskostnad", "8174", res.tap_ved_realisasjon_av_aksjer),
         post("finanskostnad", "8115", res.nedskrivning_av_finansielle_eiendeler),
         // Betalbar skatt for seg, og endringen i utsatt skattefordel for seg: nedgang er 8321,
-        // økning er 8322, som står med positivt beløp og trekker skattekostnaden ned.
-        post("skattekostnad", "8300", res.skattekostnad - res.endring_utsatt_skattefordel),
+        // økning er 8322, som står med positivt beløp og trekker skattekostnaden ned. Det samme
+        // gjelder fjorårets skatt fastsatt annerledes enn avsatt: for lite avsatt er 8323, og
+        // for mye avsatt er 8324, som trekker ned.
+        post("skattekostnad", "8300", res.skattekostnad - res.endring_utsatt_skattefordel - res.for_lite_avsatt_skatt),
+        post("skattekostnad", if res.for_lite_avsatt_skatt >= 0.0 { "8323" } else { "8324" }, res.for_lite_avsatt_skatt.abs()),
         post("skattekostnad", if res.endring_utsatt_skattefordel >= 0.0 { "8321" } else { "8322" }, res.endring_utsatt_skattefordel.abs()),
         post("balanseverdiForAnleggsmiddel", "1070", b.utsatt_skattefordel),
         post("balanseverdiForAnleggsmiddel", "1313", b.aksjer_i_datterselskap),

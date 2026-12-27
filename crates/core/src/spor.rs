@@ -1459,7 +1459,11 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
             .sum();
         if i_loggen - endring > 0 {
             let fjor = aar - 1;
-            spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Skatt for {fjor} fastsatt lavere enn avsatt"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattFastsattLavere { belop: i_loggen - endring } });
+            // Kom det også penger tilbake, går resten ut samme dag, rett etter innbetalingen:
+            // betalinger senere i året møter da en balanse uten betalbar skatt. Ellers 31.12.
+            let etter = spor.iter().rposition(|p| matches!(p.hendelse, Hendelse::SkattFastsattTilbake { .. }));
+            let (plass, dato) = etter.map_or((spor.len(), format!("{aar}-12-31")), |i| (i + 1, spor[i].dato.clone()));
+            spor.insert(plass, Post { dato, beskrivelse: format!("Skatt for {fjor} fastsatt lavere enn avsatt"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattFastsattLavere { belop: i_loggen - endring } });
         }
     }
     // Renter långiveren har lagt til lånet, er ikke en banklinje. De står under «Lån fra selskap».
