@@ -415,6 +415,37 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   blir avvist før noe bygges. Det samme gjelder `utbytte_med_sjablon_fra_datterselskap` mot
   utbyttet fra datterselskap og tilknyttet selskap.
 
+### Motregning mot lån fra selskap
+
+- **Ny regel i bokføringsmodellen: utbytte eller salgssum selskapet har til gode hos
+  långiveren, kan gjøres opp mot lånet fra långiveren (motregning).** Et holdingselskap som har
+  lånt penger av et selskap det eier aksjer i, får ofte utbyttet trukket fra lånet i stedet for
+  betalt, eller selger aksjer til långiveren mot lånet. Ingen av delene står i bankeksporten, og
+  før stoppet Ekorn året. Nå føres det i to steg ved årets slutt: utbyttet eller salget føres som
+  noe selskapet har til gode (svarene i sjekklista for utbytte og salgssum som ikke var kommet
+  inn 31.12), og spørsmålet om lånet spør, sammen med rentene og saldoen, hvor mye av det som er
+  gjort opp mot lånet. Fordringen og lånet går ned like mye (konto 1570 eller 1575 mot 2290), og
+  ingenting er ny inntekt, kostnad eller bank. Beløpet kan ikke være større enn det som står til
+  gode, og ikke større enn lånet med årets renter, så hele lånet kan gjøres opp. Avtalen eller
+  erklæringen om motregning er påkrevd bilag
+  (bokføringsloven § 10). Regelen står i tabellen, i `tla/Ekorn.tla` (`FordringMotregnet` og
+  `SalgssumMotregnet`, med den nye egenskapen `SelskapslaanNedBetaltEllerMotregnet`, og
+  `InnbetaltFordringErIkkeInntekt` og `InnbetaltSalgssumErIkkeInntekt` utvidet til å gjelde
+  begge måtene en fordring gjøres opp på) og i `modell.rs`, og er modellsjekket med en egen
+  sjekk, `tla/MCMotregning.cfg`.
+- `regnskap.md` viser motregningen på egne rader under «Lån fra selskap» og under «Fordringer»,
+  og noten om lånet nevner den. «Innbetalt (+) / nedbetalt (−) i året» og «Betalt inn i året» er
+  bare det som gikk over kontoen. `ekorn sjekk` og `scripts/tla_sjekk.py` fører motregningen fra
+  radene.
+- Feltene for motregning vises bare når selskapet både har lån fra et annet selskap og noe til
+  gode i utbytte eller salgssum. Sjekklista og spørsmålet om lånet sier hvor en motregning føres,
+  og stemmer ikke saldoen fra långiveren, sier feilmeldingen det samme. Spørsmålet om salgssum
+  selskapet har til gode 31.12 kommer nå etter spørsmålet om lånet, og gjelder det som står igjen
+  etter motregningen.
+- Et lån som er ettergitt, gjort om til aksjer, eller gjort opp mot noe annet enn utbytte eller
+  salgssum selskapet har til gode, stopper fortsatt året. Ekorn kan ikke se hvem som skylder
+  selskapet pengene: at det er långiveren, bygger på svaret ditt og på avtalen om motregningen.
+
 ### Utbytte fra flere eierposter
 
 - **Regel i bokføringsmodellen endret: et år kan ha utbytte både fra et datterselskap selskapet

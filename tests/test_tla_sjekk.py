@@ -993,6 +993,66 @@ def test_kostnad_uten_fradrag() -> None:
     assert any("Skattekostnad" in a for a in feil) and any("uten fradrag" in a for a in feil), feil
 
 
+SELSKAP_MOTREGNING = """
+selskap:
+  navn: "Eksempel Holding AS"
+  org_nummer: "123456789"
+  stiftelsesaar: 2022
+  aksjekapital: 30000
+aksjonaerer:
+  - navn: "Kari Nordmann"
+    antall_aksjer: 1000
+aapningsbalanse:
+  bankinnskudd: 20000
+  annen_egenkapital: 490000
+  andre_langsiktige_laan: 1000000
+eierposter:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+    eierandel_prosent: 25
+    kostpris: 1000000
+  - selskap: "Bakke Invest AS"
+    org_nummer: "912345678"
+    eierandel_prosent: 10
+    kostpris: 500000
+laangivere:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+"""
+
+
+def _motregning(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der utbytte til gode er gjort opp mot lånet fra selskap."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.motregning.2025.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_MOTREGNING, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_motregning_mot_laan_fra_selskap() -> None:
+    ut = _motregning()
+    assert ut["avvik"] == [], ut["avvik"]
+    typer = [h["type"] for h in ut["spor"]]
+    # Utbyttet blir til gode før det gjøres opp mot lånet.
+    assert typer.index("utbytte_til_gode") < typer.index("fordring_motregnet"), typer
+    b = ut["res"]["beregnet"]
+    # Utbyttet er inntekt, ingenting står til gode, og lånet er gått ned uten at banken er rørt.
+    assert (b["utbytte_fra_datterselskap"], b["kortsiktige_fordringer"], b["andre_langsiktige_laan"], b["bankinnskudd"]) == (
+        20000000, 0, 82500000, 1970000), b
+    assert ut["res"]["ub"][2290] == -82500000 and ut["res"]["ub"].get(1570, 0) == 0, ut["res"]["ub"]
+    # Uten motregningen stemmer verken lånet eller det som står til gode.
+    rad = "| Motregnet mot utbytte til gode | -200 000 |"
+    feil = _motregning([(rad + "\n", "")])["avvik"]
+    assert any("lån" in a.lower() for a in feil), feil
+    # Mer enn det selskapet har til gode kan ikke gjøres opp.
+    feil = _motregning([(rad, rad.replace("-200 000", "-200 001"))])["avvik"]
+    assert any("Motregningen er større" in a for a in feil), feil
+
+
 def _overkurs(selskap: str = SELSKAP_OVERKURS, endringer: list[tuple[str, str]] = ()) -> dict:
     """Kjører sporsjekken på året der overkurs er betalt tilbake, mot selskap.yaml."""
     tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.overkurs.2026.md").read_text(encoding="utf-8")
@@ -1239,7 +1299,7 @@ def main() -> int:
                test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
                test_aksjer_skrevet_ned_foer_det_foerste_aaret, test_kapitalforhoyelse,
                test_overkurs_tilbakebetalt, test_utbytte_fra_begge_sider_av_90_prosent,
-               test_kostnad_uten_fradrag]
+               test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

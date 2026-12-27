@@ -228,8 +228,9 @@ fn saldoen_fra_laangiveren_maa_stemme() {
     assert!(s.feil.as_deref().is_some_and(|f| f.contains("stemmer ikke")), "{:?}", s.feil);
 }
 
-/// Selger selskapet aksjer til långiveren og gjøres salget opp mot lånet, står det ikke i
-/// banken. Det fører ikke Ekorn: svaret stopper året.
+/// Et lån som er ettergitt, gjort om til aksjer, eller gjort opp mot noe annet enn utbytte
+/// eller salgssum selskapet har til gode, står ikke i banken. Det fører ikke Ekorn: svaret
+/// stopper året. Motregning mot utbytte eller salgssum til gode føres (tests/motregning.rs).
 #[test]
 fn oppgjoer_mot_laanet_uten_bank_stopper_aaret() {
     let mut g = grunnlag();

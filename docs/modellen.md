@@ -206,7 +206,11 @@ Har selskapet lånt penger av et annet selskap, for eksempel til å kjøpe aksje
 
 Ofte betales ikke rentene, men legges til lånet. Da står de ikke i bankeksporten. Ved årets slutt spør Ekorn hvor mye renter som er lagt til, og hva saldoen er 31.12 ifølge oppgaven fra långiveren. Rentene føres som rentekostnader med lånet som motpost, og saldoen skal stemme med det Ekorn kommer fram til. Oppgaven og låneavtalen er påkrevde bilag.
 
-Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn. Et lån som skal betales tilbake innen ett år, eller kan kreves tilbake når som helst, er kortsiktig gjeld og utenfor modellen. Det samme er et oppgjør uten bank: selger selskapet aksjer til långiveren og gjøres salget opp mot lånet, står verken salget eller nedbetalingen i bankeksporten, og Ekorn stopper året.
+Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn. Et lån som skal betales tilbake innen ett år, eller kan kreves tilbake når som helst, er kortsiktig gjeld og utenfor modellen.
+
+Noen ganger gjøres lånet opp uten penger. Långiveren har vedtatt et utbytte til selskapet, eller kjøpt aksjer av selskapet, og i stedet for å betale trekker den beløpet fra lånet. Det heter motregning, og da står verken inntekten eller nedbetalingen i bankeksporten. Ekorn fører det i to steg ved årets slutt. Først svarer du i sjekklista at utbyttet eller salgssummen ikke var kommet inn på kontoen 31.12: da føres utbyttet som inntekt, eller salget med gevinst eller tap, og beløpet står som noe selskapet har til gode. Deretter spør Ekorn, i spørsmålet om lånet og sammen med rentene og saldoen, hvor mye av det som er gjort opp mot lånet. Det selskapet har til gode og lånet går ned like mye, og ingenting føres som ny inntekt. Beløpet kan ikke være større enn det som står til gode, og ikke større enn lånet med årets renter. Avtalen eller erklæringen om motregning er påkrevd bilag, og saldoen i oppgaven fra långiveren skal være etter motregningen. Motregning gjelder bare det långiveren selv skylder selskapet: Ekorn spør, men kan ikke se hvem som skylder pengene.
+
+Et lån som er ettergitt, gjort om til aksjer, eller gjort opp mot noe annet enn utbytte eller salgssum selskapet har til gode, fører ikke Ekorn. Da stopper året.
 
 ## Lån i banken
 
