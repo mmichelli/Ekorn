@@ -34,7 +34,7 @@ def home():
 
 <section class="watch">
   <p class="watch-quote">“My company had seven bank transactions last year, and it still has to keep accounts.”</p>
-  <div class="stage wide-demo">{shot("veiviser", "The guide in the app asks what a payment of 10 000 kr to the owner was, with an explanation under each choice", "This is the guide, the part of the app that asks you about the year. It is shown here in Norwegian, in the Linux app, with the example company that comes with the source code. Under each choice it says what that choice does to the accounts.")}</div>
+  <div class="stage wide-demo">{shot("veiviser", "The guide in the app asks what a payment of 20 000 kr from the owner was, with an explanation under each choice", "This is the guide, the part of the app that asks you about the year. It is shown here in Norwegian, in the Mac app, with a made-up company. Under each choice it says what that choice does to the accounts.")}</div>
   <p class="more-link">{a(url("en", "how"), "See how a year goes, step by step")}</p>
 </section>
 

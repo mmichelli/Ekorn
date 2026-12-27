@@ -112,7 +112,7 @@ def home():
 
 <section class="watch">
   <p class="watch-quote">«Det var sju linjer på kontoen i fjor, og likevel skal det føres regnskap.»</p>
-  <div class="stage wide-demo">{shot("veiviser", "Veiviseren i appen spør hva en utbetaling på 10 000 kr til eier var, med fem valg og en forklaring under hvert", "Veiviseren er den delen av appen som går gjennom året sammen med deg. Her spør den om en utbetaling i eksempelselskapet som følger med, og under hvert valg står det hva valget gjør med regnskapet.")}</div>
+  <div class="stage wide-demo">{shot("veiviser", "Veiviseren i appen spør hva en innbetaling på 20 000 kr fra eier var, med en forklaring under hvert valg", "Veiviseren er den delen av appen som går gjennom året sammen med deg. Her spør den om en innbetaling fra eieren i et oppdiktet selskap, og under hvert valg står det hva valget gjør med regnskapet.")}</div>
   <p class="more-link">{a(u("how"), "Se hvordan et regnskapsår går, fra start til slutt")}</p>
 </section>
 
@@ -280,7 +280,7 @@ def how():
     <p>Hvert år har sitt eget kort med stegene, og knappen for det neste steget er framhevet. Fristene står ved siden av, med antall dager som er igjen. I terminalen får du det samme ved å skrive <code>ekorn</code>.</p>
     {more("app", "Se appen i bilder")}
   </div>
-  <figure class="panel">{shot("app", "Årskortet i appen: 2025 er ført og kontrollert, neste steg er protokollen, og fristene står til venstre")}</figure>
+  <figure class="panel">{shot("app", "Årskortet i appen: 2025 er ført, neste steg er å legge ved bilagene, og fristene står til venstre")}</figure>
 </section>
 <section class="more">
   <h2>Trenger jeg en AI-assistent?</h2>
@@ -296,7 +296,7 @@ def how():
 # ---- Appen i bilder --------------------------------------------------------
 
 META[("no", "app")] = (f"Slik bruker du {NAME}: appen i bilder, steg for steg",
-                       "Skjermbilder fra Linux-appen, fra oversikten over året til spørsmålene og bilagene, og kommandoene som gjør det samme i terminalen.",
+                       "Skjermbilder fra Mac-appen, fra oversikten over året til spørsmålene og bilagene, og kommandoene som gjør det samme i terminalen.",
                        "Appen i bilder")
 
 
@@ -307,9 +307,9 @@ def app():
         ("arskortet", "Årskortet viser hvor du står", ["Hvert regnskapsår har sitt eget kort i appen. Grønne punkter er steg som er gjort, og knappen for neste steg er blå. Til venstre står fristene, med antall dager som er igjen.",
                                                    "I terminalen skriver du <code>ekorn</code>."], "app", "Appens hovedvindu med årskortet for 2025, knapper for hvert steg og fristene til venstre"),
         ("veiviseren", "Veiviseren spør om én ting av gangen", ["Knappen <b>Åpne veiviseren</b> tar deg gjennom året linje for linje. Veiviseren spør bare om det den ikke kan avgjøre selv, og under hvert valg står det hva valget gjør med regnskapet. Valg som stopper året, er merket.",
-                                                  "I terminalen skriver du <code>ekorn foer 2025 --bank kontoutskrift.csv</code>."], "veiviser", "Veiviseren spør hva en utbetaling på 10 000 kr til eier var"),
-        ("ferdig", "Du ser tallene før noe blir skrevet", ["Når alle spørsmålene er besvart, ser du resultatet, balansen og skatten. Regnskapet blir først skrevet når du bekrefter, og da kontrolleres det mot de faste reglene appen fører etter.",
-                                                 "Vil du endre et svar, trykker du <code>a</code> i terminalen eller skriver <code>ekorn foer 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "Veiviseren når alle spørsmål er besvart, med nøkkeltallene for året"),
+                                                  "I terminalen skriver du <code>ekorn foer 2025 --bank kontoutskrift.csv</code>."], "veiviser", "Veiviseren spør hva en innbetaling på 20 000 kr fra eier var"),
+        ("ferdig", "Du ser tallene før noe blir skrevet", ["Når alle spørsmålene er besvart, ser du resultatet, balansen og skatten. Regnskapet blir først skrevet når du bekrefter, og da kontrolleres det mot de faste reglene appen fører etter. Bildet viser tallene like etter at det er skrevet.",
+                                                 "Vil du endre et svar, trykker du <code>a</code> i terminalen eller skriver <code>ekorn foer 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "Veiviseren etter at regnskapet er skrevet, med nøkkeltallene for året"),
         ("bilagene", "Bilagene året trenger", ["Under <b>Bilag</b> ser du hvilken dokumentasjon året trenger, utledet av det som er ført, og hva som er påkrevd og hva som bare er anbefalt. Fila du legger ved, kopieres inn i mappa og får en sjekksum.",
                                             "I terminalen skriver du <code>ekorn bilag 2025</code> for å se lista, og <code>ekorn bilag 2025 3 protokoll.pdf</code> for å legge ved en fil."], "bilag", "Listen over bilagene året trenger, med hva som er lagt ved og hva som mangler"),
     ]
@@ -333,7 +333,7 @@ def app():
         ("<code>ekorn logg [&lt;år&gt;]</code>", "Viser hva som er gjort, kontrollert og skrevet."),
     ]
     return page_head(f"Slik bruker du {NAME}", "Her er fire skjermbilder av appen og kommandoene som gjør det samme i terminalen. Appen og terminalen leser de samme filene, så du kan bytte mellom dem når du vil.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
-<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">Bildene er tatt i Linux-appen, med eksempelselskapet som følger med. Appene for Mac og Windows har de samme skjermene og gjør det samme.</p></section>
+<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">Bildene er tatt i Mac-appen, med oppdiktede selskaper. Appene for Windows og Linux har de samme skjermene og gjør det samme.</p></section>
 <ol class="guide">{"".join(step(i + 1, *s) for i, s in enumerate(steps))}</ol>
 <section class="more"><h2>Alle kommandoene</h2><div>{table(["Kommando", "Hva den gjør"], cmds)}<p class="fine table-note"><code>ekorn hjelp</code> viser alle kommandoene med valgene deres. Med <code>--mappe &lt;mappe&gt;</code> arbeider appen i en annen mappe enn den du står i.</p></div></section>""" + closing()
 

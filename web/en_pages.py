@@ -94,7 +94,7 @@ def check():
 # ---- The app in pictures ------------------------------------------------------
 
 META[("en", "app")] = (f"How to use {NAME}: the app in pictures, step by step",
-                       "Screenshots from the Linux app, from the overview of the year to the questions and the supporting documents, with the commands that do the same in the terminal.",
+                       "Screenshots from the Mac app, from the overview of the year to the questions and the supporting documents, with the commands that do the same in the terminal.",
                        "The app in pictures")
 
 
@@ -105,9 +105,9 @@ def app():
         ("year-card", "The year card shows where you stand", ["Each financial year has a card of its own in the app. Green dots are steps that are done, and the button for the next step is blue. The deadlines are on the left, with the number of days left before each.",
                                                              "In the terminal you type <code>ekorn</code>."], "app", "The app’s main window with the year card for 2025, a button for each step and the deadlines on the left"),
         ("the-guide", "The guide asks about one thing at a time", ["The <b>Open the guide</b> button takes you through the year line by line. The guide asks only about what it cannot decide for itself, and under each choice it says what that choice does to the accounts. Choices that stop the year are marked.",
-                                                                  "In the terminal you type <code>ekorn guide 2025 --bank statement.csv</code> (<code>foer</code>)."], "veiviser", "The guide asks what a payment of 10 000 kr to the owner was"),
-        ("finished", "You see the figures before anything is written", ["When every question has been answered, you see the profit and loss account, the balance sheet and the tax. The accounts are written only when you confirm, and they are then checked against the fixed rules the app books by.",
-                                                                       "To change an answer, press <code>a</code> in the terminal or type <code>ekorn guide 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "The guide once every question has been answered, with the year’s key figures"),
+                                                                  "In the terminal you type <code>ekorn guide 2025 --bank statement.csv</code> (<code>foer</code>)."], "veiviser", "The guide asks what a payment of 20 000 kr from the owner was"),
+        ("finished", "You see the figures before anything is written", ["When every question has been answered, you see the profit and loss account, the balance sheet and the tax. The accounts are written only when you confirm, and they are then checked against the fixed rules the app books by. The picture shows the figures just after that.",
+                                                                       "To change an answer, press <code>a</code> in the terminal or type <code>ekorn guide 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "The guide once the accounts have been written, with the year’s key figures"),
         ("documents", "The supporting documents the year needs", ["Under <b>Supporting documents</b> you see which documentation the year needs, worked out from what has been booked, and which of it is required and which only recommended. A file you attach is copied into the folder and given a checksum.",
                                                                  "In the terminal you type <code>ekorn receipts 2025</code> (<code>bilag</code>) to see the list, and <code>ekorn receipts 2025 3 protokoll.pdf</code> to attach a file."], "bilag", "The list of supporting documents the year needs, showing what is attached and what is missing"),
     ]
@@ -131,7 +131,7 @@ def app():
         ("<code>ekorn logg [&lt;year&gt;]</code>", "Shows what has been done, checked and written."),
     ]
     return page_head(f"How to use {NAME}", "Here are four screenshots of the app, and the commands that do the same in the terminal. The app and the terminal read the same files, so you can move between them whenever you like.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
-<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">The pictures were taken in the Linux app, with the example company that comes with it. The apps for Mac and Windows have the same screens and do the same things.</p></section>
+<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">The pictures were taken in the Mac app, with made-up companies. The apps for Windows and Linux have the same screens and do the same things.</p></section>
 <ol class="guide">{"".join(step(i + 1, *s) for i, s in enumerate(steps))}</ol>
 <section class="more"><h2>All the commands</h2><div>{table(["Command", "What it does"], cmds)}<p class="fine table-note"><code>ekorn help</code> (<code>hjelp</code>) lists every command with its options. With <code>--mappe &lt;folder&gt;</code> the app works in a folder other than the one you are in.</p></div></section>""" + closing("en")
 
