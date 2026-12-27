@@ -496,7 +496,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   skattepliktig inntekt.
 - **Fastsatt høyere:** spørsmålet om betalingen til Skatteetaten har et svar der du skriver
   skatten og rentene slik skatteoppgjøret viser dem. Betalingen gjør opp «betalbar skatt», det
-  som manglet er skattekostnad, og rentene føres uten fradrag.
+  som manglet er skattekostnad, og rentene føres uten fradrag. Ble skatten også betalt etter
+  forfall, har forsinkelsesrentene et eget felt, og gir fradrag.
 - **Fastsatt høyere mens selskapet har skatt til gode:** da kommer mindre tilbake enn
   selskapet hadde til gode. Spørsmålet om innbetalingen har et svar for det: det som manglet,
   går fra skatt til gode til skattekostnaden, og resten gjør opp det selskapet hadde til gode.

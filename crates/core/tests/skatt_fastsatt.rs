@@ -159,6 +159,31 @@ fn betalingen_kan_ha_renter_i_seg() {
     assert!(rad(md, "**Årsresultat**").contains("2 668"), "{md}");
 }
 
+/// Ble restskatten i tillegg betalt etter forfall, har betalingen to slags renter: tillegget
+/// gir ikke fradrag, og forsinkelsesrentene gjør det. 5 000 − 900 − 40 = 4 060 kr i inntekt.
+#[test]
+fn restskatten_kan_vaere_betalt_etter_forfall() {
+    let bank = HOYERE.replace("-5500", "-5570");
+    let felt = [("fastsatt", "5500"), ("renter", "30"), ("forsinkelsesrenter", "40")];
+    let vv = foer(&bank, &aarsslutt(&[("belop", "48530")], &[("Skatteetaten restskatt", "skatt_hoyere", &felt)]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    let har = |h: Hendelse| kontroll.spor.iter().any(|p| p.hendelse == h);
+    assert!(har(Hendelse::SkattFastsattHoyere { belop: 50_000 }) && har(Hendelse::RenteAvSkatt { belop: 3_000 }) && har(Hendelse::Debetrente { belop: 4_000 }), "{md}");
+    assert!(rad(md, "Skattepliktig inntekt før fradrag").contains("| 4 060 |"), "{md}");
+    // 22 % av 4 060 er 893,20, rundet ned, og de 500 som manglet.
+    assert!(rad(md, "Skattekostnad").contains("| 1 393 |"), "{md}");
+    // Skatteoppgjøret viser ikke forsinkelsesrentene: kravet er også bilag.
+    let krav: Vec<_> = vv.bilag.iter().filter(|b| b.gjelder.contains("Skatteetaten restskatt")).collect();
+    assert!(krav.len() == 1 && krav[0].paakrevd && krav[0].dokument.contains("Skatteoppgjøret") && krav[0].dokument.contains("kravet"), "{:?}", krav.iter().map(|b| &b.dokument).collect::<Vec<_>>());
+    // Et beløp som ikke er et tall, eller er negativt, godtas ikke, og summen må fortsatt stemme.
+    for forsinket in ["-40", "førti", "41"] {
+        let felt = [("fastsatt", "5500"), ("renter", "30"), ("forsinkelsesrenter", forsinket)];
+        let vv = foer(&bank, &aarsslutt(&[("belop", "48530")], &[("Skatteetaten restskatt", "skatt_hoyere", &felt)]));
+        assert!(vv.neste.as_ref().is_some_and(|s| s.feil.is_some()), "{forsinket}");
+    }
+}
+
 /// Skatten og rentene skal til sammen være betalingen. Ellers spør veiviseren på nytt.
 #[test]
 fn skatten_og_rentene_skal_stemme_med_betalingen() {

@@ -1523,11 +1523,9 @@ impl Regler<'_> {
             // sammen være betalingen. Har selskapet skatt til gode, går det mot økningen først.
             "skatt_hoyere" if t.skatt_ib > 0 && belop > skyldig_skatt && (til_gode == 0 || t.res.skatt_fastsatt == 0) => {
                 let felt = |navn: &str| svar.and_then(|s| s.felt.get(navn)).filter(|r| !r.trim().is_empty());
-                let renter = match felt("renter") {
-                    Some(r) => til_ore(r).filter(|r| *r >= 0),
-                    None => Some(0),
-                };
-                let (Some(fastsatt), Some(renter)) = (felt("fastsatt").and_then(|r| til_ore(r)).filter(|f| *f > avsatt_skatt), renter) else {
+                // Et tomt felt er 0.
+                let rentefelt = |navn: &str| felt(navn).map_or(Some(0), |r| til_ore(r).filter(|r| *r >= 0));
+                let (Some(fastsatt), Some(tillegg), Some(forsinket)) = (felt("fastsatt").and_then(|r| til_ore(r)).filter(|f| *f > avsatt_skatt), rentefelt("renter"), rentefelt("forsinkelsesrenter")) else {
                     return Err(tr!(
                         "Skriv skatten for {fjoraar} slik skatteoppgjøret viser den, og rentene hvis det er noen. Skatten skal være høyere enn de {avsatt} som var avsatt: betalingen er {belop}, og betalbar skatt i balansen er {skatt}.",
                         fjoraar = aar_i(&l.dato) - 1,
@@ -1536,7 +1534,7 @@ impl Regler<'_> {
                         skatt = kr(skyldig_skatt)
                     ));
                 };
-                let mer = fastsatt - avsatt_skatt;
+                let (mer, renter) = (fastsatt - avsatt_skatt, tillegg + forsinket);
                 // Dekker det selskapet har til gode hele økningen, er dette ikke restskatt.
                 if til_gode > 0 && (mer <= til_gode || belop != mer - til_gode + renter) {
                     return Err(tr!(
@@ -1567,8 +1565,12 @@ impl Regler<'_> {
                     ut.push(SkattFastsattMotTilGode { belop: til_gode });
                 }
                 ut.push(SkattFastsattHoyere { belop: mer - til_gode });
-                if renter > 0 {
-                    ut.push(RenteAvSkatt { belop: renter });
+                if tillegg > 0 {
+                    ut.push(RenteAvSkatt { belop: tillegg });
+                }
+                // Er skatten også betalt etter forfall, gir de rentene fradrag.
+                if forsinket > 0 {
+                    ut.push(Debetrente { belop: forsinket });
                 }
                 ut
             }
@@ -2098,13 +2100,14 @@ impl Regler<'_> {
                 if tilstand.skatt_ib > 0 && belop > b.skatt && (b.skatt_til_gode == 0 || tilstand.res.skatt_fastsatt == 0) {
                     let avsatt = kr(tilstand.skatt_ib + tilstand.res.skatt_fastsatt);
                     let forklaring = if b.skatt_til_gode > 0 {
-                        tr!("Skatten var avsatt med {avsatt}, og selskapet har {til_gode} til gode hos Skatteetaten, som går mot økningen. Det skatten ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag.", avsatt, til_gode = kr(b.skatt_til_gode))
+                        tr!("Skatten var avsatt med {avsatt}, og selskapet har {til_gode} til gode hos Skatteetaten, som går mot økningen. Det skatten ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag. Forsinkelsesrenter er også «rentekostnader», og gir fradrag.", avsatt, til_gode = kr(b.skatt_til_gode))
                     } else {
-                        tr!("Skatten var avsatt med {avsatt}. Det den ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag.", avsatt)
+                        tr!("Skatten var avsatt med {avsatt}. Det den ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag. Forsinkelsesrenter er også «rentekostnader», og gir fradrag.", avsatt)
                     };
                     let mut hoyere = valg("skatt_hoyere", &tr!("Betaling av skatt for {fjoraar}, som ble fastsatt høyere enn avsatt", fjoraar = aar_i(&l.dato) - 1), &forklaring);
                     hoyere.felt.push(belopsfelt("fastsatt", &tr!("Skatten for {fjoraar}, slik skatteoppgjøret viser den", fjoraar = aar_i(&l.dato) - 1)));
                     hoyere.felt.push(Felt { valgfritt: true, ..belopsfelt("renter", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg), la stå tomt hvis ingen")) });
+                    hoyere.felt.push(Felt { valgfritt: true, ..belopsfelt("forsinkelsesrenter", &tr!("Forsinkelsesrenter fordi skatten ble betalt etter forfall, la stå tomt hvis ingen")) });
                     alle.push(hoyere);
                 }
                 if belop > b.skatt {
@@ -2920,7 +2923,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let vedtaksdato = vedtatt.as_ref().map(|v| v.dato.clone());
         vv.vedtak.extend(vedtatt);
         if let Some(k) = hendelser.iter().find_map(|h| bilagskrav(&s.id, l, h, &valgt, automatisk, vedtaksdato.as_deref())) {
-            vv.bilag.push(k);
+            // Skatteoppgjøret viser ikke forsinkelsesrentene.
+            let forsinket = valgt == "skatt_hoyere" && hendelser.iter().any(|h| matches!(h, Hendelse::Debetrente { .. }));
+            vv.bilag.push(if forsinket { Bilagskrav { dokument: tr!("Skatteoppgjøret og kravet fra Skatteetaten, som viser skatten og forsinkelsesrentene"), ..k } } else { k });
         }
         let utfall = |betegn: &dyn Fn(&Hendelse) -> String| {
             let fort = hendelser.iter().map(|h| merk(h, betegn(h))).collect::<Vec<_>>().join(" + ");

@@ -2997,8 +2997,8 @@ en: The tax for {fjoraar} was assessed at {fastsatt}. What has not been paid of 
 nb: Skatten for {fjoraar}, slik skatteoppgjøret viser den
 en: The tax for {fjoraar}, as the tax assessment shows it
 
-nb: Skatten var avsatt med {avsatt}. Det den ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag.
-en: {avsatt} was set aside for the tax. What it was assessed at above that is tax expense this year, and does not change taxable income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "interest expense" and is not deductible.
+nb: Skatten var avsatt med {avsatt}. Det den ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag. Forsinkelsesrenter er også «rentekostnader», og gir fradrag.
+en: {avsatt} was set aside for the tax. What it was assessed at above that is tax expense this year, and does not change taxable income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "interest expense" and is not deductible. Late-payment interest is also "interest expense", and is deductible.
 
 nb: Skatten var avsatt med {avsatt}. Det den ble fastsatt lavere, trekkes fra årets skattekostnad, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt til, føres som «andre finansinntekter», og er ikke skattepliktige.
 en: {avsatt} was set aside for the tax. What it was assessed at below that is deducted from this year's tax expense, and does not change taxable income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "other financial income", and is not taxable.
@@ -3030,8 +3030,8 @@ en: {avsatt} was set aside for the tax, and the company is owed {til_gode}. What
 nb: Selskapet har {til_gode} til gode hos Skatteetaten, og betalingen er {belop}. Med {fastsatt} i fastsatt skatt manglet det {mer}. Betalingen skal være det som manglet, minus det selskapet har til gode, pluss rentene ({renter}). Kontroller tallene mot skatteoppgjøret. Dekker det selskapet har til gode, hele økningen, kommer resten tilbake, og da hører svaret til den innbetalingen. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.
 en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment is {belop}. With {fastsatt} in assessed tax, {mer} was missing. The payment should be what was missing, less what the company is owed, plus the interest ({renter}). Check the figures against the tax assessment. If what the company is owed covers the whole increase, the rest comes back, and the answer then belongs with that incoming payment. Otherwise it is outside what Ekorn can do: check with your accountant.
 
-nb: Skatten var avsatt med {avsatt}, og selskapet har {til_gode} til gode hos Skatteetaten, som går mot økningen. Det skatten ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag.
-en: {avsatt} was set aside for the tax, and the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), which goes against the increase. What the tax was assessed at above what was set aside is tax expense this year, and does not change taxable income. Interest the Norwegian Tax Administration has added is entered as "interest expense" and is not deductible.
+nb: Skatten var avsatt med {avsatt}, og selskapet har {til_gode} til gode hos Skatteetaten, som går mot økningen. Det skatten ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag. Forsinkelsesrenter er også «rentekostnader», og gir fradrag.
+en: {avsatt} was set aside for the tax, and the company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), which goes against the increase. What the tax was assessed at above what was set aside is tax expense this year, and does not change taxable income. Interest the Norwegian Tax Administration has added is entered as "interest expense" and is not deductible. Late-payment interest is also "interest expense", and is deductible.
 
 nb: For lite avsatt skatt, mot skatt til gode
 en: Tax set aside too low, against the tax refund due
@@ -3086,3 +3086,9 @@ en: The tax assessment shows what the tax came to, and that nothing comes back. 
 
 nb: {til_gode} av forskuddsskatten kommer ikke tilbake, og er skattekostnad i år.
 en: {til_gode} of the advance tax does not come back, and is tax expense this year.
+
+nb: Forsinkelsesrenter fordi skatten ble betalt etter forfall, la stå tomt hvis ingen
+en: Late-payment interest because the tax was paid after the due date, leave empty if none
+
+nb: Skatteoppgjøret og kravet fra Skatteetaten, som viser skatten og forsinkelsesrentene
+en: The tax assessment and the demand from the Norwegian Tax Administration (Skatteetaten), showing the tax and the late-payment interest
