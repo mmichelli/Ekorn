@@ -113,7 +113,7 @@ impl Tilfeldig {
         use Hendelse::*;
         const ANDELER: [i64; 8] = [0, 1, 1999, 2000, 9000, 9001, 10_000, 10_001];
         let belop = self.belop();
-        match self.neste(65) {
+        match self.neste(67) {
             0 => InnskuddEier { belop },
             1 => NedbetalingLaan { belop },
             2 => UtbetalingAvsetning { belop },
@@ -177,6 +177,7 @@ impl Tilfeldig {
             60 => SkattBetalt { belop: [6_300, 9_999, 10_000][self.neste(3) as usize] },
             61 => SkattFastsattHoyere { belop },
             62 => SkattFastsattTilbake { belop },
+            65 | 66 => SkattFastsattMotTilGode { belop: [5_000, 100, 33, belop][self.neste(4) as usize] },
             63 | 64 => SkattFastsattLavere { belop: [33, 100, 5_000, belop][self.neste(4) as usize] },
             45 | 46 => UtsattSkattefordel { belop: [0, 0, 33, 100_000, belop][self.neste(5) as usize] },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
@@ -270,6 +271,10 @@ mod tester {
                 assert!(proevd.contains(&(navn, utfall)), "{navn} ble aldri {}", if utfall { "tillatt" } else { "nektet" });
             }
         }
+        // Fastsatt høyere mot skatt til gode krever at skatten er gjort opp og forskuddsskatten
+        // var for stor, så den tillates sjelden: flere forløp til.
+        let mot_til_gode: Vec<bool> = (1..=300).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).filter(|(h, _)| matches!(h, Hendelse::SkattFastsattMotTilGode { .. })).map(|(_, ok)| ok).collect();
+        assert!(mot_til_gode.contains(&true) && mot_til_gode.contains(&false), "{} prøvd, {} tillatt", mot_til_gode.len(), mot_til_gode.iter().filter(|ok| **ok).count());
         // Et salg av nedskrevne aksjer skal også ha gått gjennom, ikke bare salg uten nedskrivning.
         let nedskrevet_solgt = (1..=12).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).any(|(h, ok)| ok && matches!(h, Hendelse::SalgMarked { nedskrevet, .. } if nedskrevet > 0));
         assert!(nedskrevet_solgt);

@@ -167,6 +167,9 @@ HVORFOR = {
     "skatt_fastsatt_tilbake": "Skatt for fjoråret føres bare som fastsatt lavere når den "
                               "fastsatte skatten fortsatt er over 0, det som går ut ikke er mer "
                               "enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.",
+    "skatt_fastsatt_mot_til_gode": "Skatt for fjoråret føres bare som fastsatt høyere uten en "
+                                   "betaling når det var avsatt skatt ved inngangen til året, og "
+                                   "det som manglet, ikke er mer enn skatten selskapet har til gode.",
     "skatt_fastsatt_lavere": "Skatt for fjoråret føres bare som fastsatt lavere når den "
                              "fastsatte skatten fortsatt er over 0, det som går ut ikke er mer "
                              "enn betalbar skatt i balansen, og selskapet ikke har skatt til gode.",
@@ -881,14 +884,27 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Betalbar skatt for {aar - 1} som ikke kreves inn",
                           "bilag": f"Skatteoppgjøret for {aar - 1}"})
-    # Fjorårets skatt fastsatt lavere enn avsatt, der resten går ut av balansen, er ikke en
-    # banklinje. Raden under «Skattemessig» har hele endringen: det som ikke står i
-    # transaksjonsloggen, er det som går ut av betalbar skatt.
+    # Fjorårets skatt fastsatt annerledes enn avsatt er ikke alltid en banklinje. Raden under
+    # «Skattemessig» har hele endringen. Det av den som ikke står i transaksjonsloggen, går ut
+    # av betalbar skatt når skatten ble fastsatt lavere, og ut av skatt til gode når den ble
+    # fastsatt høyere.
     endring = skatt_fastsatt(r)
     if endring is not None:
         i_loggen = sum(h["belop"] if h["type"] == "skatt_fastsatt_hoyere" else -h["belop"]
                        for h in hendelser
                        if h["type"] in ("skatt_fastsatt_hoyere", "skatt_fastsatt_tilbake"))
+        if endring - i_loggen > 0:
+            # Veiviseren fører det samme dag som betalingen eller tilbakebetalingen det hører
+            # til, rett foran den: resten av året møter da samme balanse. Ellers 31.12.
+            hoyere = [i for i, h in enumerate(hendelser) if h["type"] == "skatt_fastsatt_hoyere"]
+            tilbake = [i for i, h in enumerate(hendelser) if h["type"] == "skatt_tilbake"]
+            foran = hoyere[0] if hoyere else tilbake[-1] if tilbake else None
+            plass = len(hendelser) if foran is None else foran
+            dato = f"{aar}-12-31" if foran is None else hendelser[foran]["dato"]
+            hendelser.insert(plass, {"type": "skatt_fastsatt_mot_til_gode", "belop": endring - i_loggen,
+                              "dato": dato,
+                              "beskrivelse": f"Skatt for {aar - 1} fastsatt høyere enn avsatt",
+                              "bilag": f"Skatteoppgjøret for {aar - 1}"})
         if i_loggen - endring > 0:
             # Kom det også penger tilbake, går resten ut samme dag, rett etter innbetalingen:
             # betalinger senere i året møter da en balanse uten betalbar skatt. Ellers 31.12.

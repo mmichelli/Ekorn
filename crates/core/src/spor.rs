@@ -83,6 +83,7 @@ fn hvorfor(t: &Tilstand, h: &Hendelse) -> String {
         Hendelse::SkattForMye { .. } => tr!("Selskapet har betalbar skatt i balansen, og den gjøres opp først."),
         Hendelse::SkattTilbake { .. } => tr!("Tilbakebetalingen er større enn skatten selskapet har til gode."),
         Hendelse::SkattFastsattHoyere { .. } => tr!("Skatt for fjoråret føres bare som fastsatt høyere når det var avsatt skatt ved inngangen til året, den er gjort opp, og selskapet ikke har skatt til gode."),
+        Hendelse::SkattFastsattMotTilGode { .. } => tr!("Skatt for fjoråret føres bare som fastsatt høyere uten en betaling når det var avsatt skatt ved inngangen til året, og det som manglet, ikke er mer enn skatten selskapet har til gode."),
         Hendelse::SkattFastsattTilbake { .. } | Hendelse::SkattFastsattLavere { .. } => tr!("Skatt for fjoråret føres bare som fastsatt lavere når den fastsatte skatten fortsatt er over 0, det som går ut ikke er mer enn betalbar skatt i balansen, og selskapet ikke har skatt til gode."),
         Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
         Hendelse::UtsattSkattefordel { .. } => tr!("Utsatt skattefordel 31.12 kan ikke være negativ. Utsatt skatt (gjeld) er utenfor det Ekorn kan føre."),
@@ -1445,9 +1446,10 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
         let fjor = aar - 1;
         spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Betalbar skatt for {fjor} som ikke kreves inn"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattIkkeKrevd { belop } });
     }
-    // Fjorårets skatt fastsatt lavere enn avsatt, der resten går ut av balansen, er ikke en
-    // banklinje. Raden under «Skattemessig» har hele endringen: det som ikke står i
-    // transaksjonsloggen, er det som går ut av betalbar skatt.
+    // Fjorårets skatt fastsatt annerledes enn avsatt er ikke alltid en banklinje. Raden under
+    // «Skattemessig» har hele endringen. Det av den som ikke står i transaksjonsloggen, går
+    // ut av betalbar skatt når skatten ble fastsatt lavere, og ut av skatt til gode når den
+    // ble fastsatt høyere.
     if let Some(endring) = skatt_fastsatt(r) {
         let i_loggen: i64 = spor
             .iter()
@@ -1457,6 +1459,14 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
                 _ => 0,
             })
             .sum();
+        if endring - i_loggen > 0 {
+            let fjor = aar - 1;
+            // Veiviseren fører det samme dag som betalingen eller tilbakebetalingen det hører
+            // til, rett foran den: resten av året møter da samme balanse. Ellers 31.12.
+            let foran = spor.iter().position(|p| matches!(p.hendelse, Hendelse::SkattFastsattHoyere { .. })).or_else(|| spor.iter().rposition(|p| matches!(p.hendelse, Hendelse::SkattTilbake { .. })));
+            let (plass, dato) = foran.map_or((spor.len(), format!("{aar}-12-31")), |i| (i, spor[i].dato.clone()));
+            spor.insert(plass, Post { dato, beskrivelse: format!("Skatt for {fjor} fastsatt høyere enn avsatt"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattFastsattMotTilGode { belop: endring - i_loggen } });
+        }
         if i_loggen - endring > 0 {
             let fjor = aar - 1;
             // Kom det også penger tilbake, går resten ut samme dag, rett etter innbetalingen:
