@@ -279,6 +279,22 @@ MCRenteAvSkattHendelser ==
 
 MCRenteAvSkattAapning == [MCUtenFradragAapning EXCEPT !.bank = 80, !.skatt = 20]
 
+\* Skatt til gode (MCSkattTilGode.cfg). Selskapet skylder 20 i skatt ved inngangen, og
+\* betaler forskuddsskatt i to terminer som til sammen er mer enn skatten. Det som er betalt
+\* for mye, kommer tilbake i en eller to betalinger, med renter. Kronen er 4, så 1 er en
+\* kvart krone og 2 en halv: finansinntektene i resultatet og fradraget for de skattefrie
+\* rentene rundes hver for seg, og avrundingen treffes begge veier. Året kan ikke avsluttes
+\* med skatt til gode.
+MCSkattTilGodeHendelser ==
+         [type : {"skatt_betalt"}, belop : {20}]
+    \cup [type : {"skatt_for_mye"}, belop : {8, 12}]
+    \cup [type : {"skatt_tilbake"}, belop : {8, 12}]
+    \cup [type : {"rente_skatt_tilbake"}, belop : {1, 2}]
+    \cup [type : {"renteinntekt"}, belop : {1, 40}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0}]
+
+MCSkattTilGodeAapning == [MCUtenFradragAapning EXCEPT !.bank = 80, !.skatt = 20]
+
 MCInit == Init /\ steg = 0
 
 \* Grensene står først: TLC leser leddene i rekkefølge, og regner da ikke ut

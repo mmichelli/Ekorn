@@ -674,6 +674,11 @@ fn aar_i(dato: &str) -> i32 {
     dato.get(..4).and_then(|a| a.parse().ok()).unwrap_or(0)
 }
 
+/// Hva forskuddsskatt er, og hva som skjer når den er større enn skatten.
+fn forskuddsskatt_hjelp() -> String {
+    tr!("Forskuddsskatten for et selskap betales i to like terminer, 15. februar og 15. april året etter inntektsåret, og settes lik skatten ved forrige skattefastsetting (skattebetalingsloven §§ 6-5 og 10-20). Ble skatten lavere i år, er forskuddsskatten større enn skatten i balansen. Er dette en slik termin, velg forskuddsskatt: det som er betalt for mye, har selskapet til gode til skatteoppgjøret.")
+}
+
 /// `valgt` er svaret eieren ga på linja.
 fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, valgt: &str, automatisk: bool, vedtak: Option<&str>) -> Option<Bilagskrav> {
     use Hendelse::*;
@@ -682,6 +687,14 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, valgt: &str, automatisk: bo
         // skatteoppgjøret viser dem ikke.
         Debetrente { .. } if valgt == "forsinkelsesrente" => (tr!("Kravet fra Skatteetaten, som viser forsinkelsesrentene"), b10(), true),
         SkattBetalt { .. } if valgt == "skatt_forsinket" => (tr!("Kravet fra Skatteetaten, som viser skatten og forsinkelsesrentene"), b10(), true),
+        // Forskuddsskatten står ikke i skatteoppgjøret for året den gjør opp: kravet viser den.
+        SkattBetalt { .. } if valgt == "skatt_forskudd" => (tr!("Kravet om forskuddsskatt fra Skatteetaten"), b10(), true),
+        SkattForMye { .. } => (tr!("Kravet om forskuddsskatt fra Skatteetaten"), b10(), true),
+        SkattTilbake { .. } | RenteSkattTilbake { .. } => (
+            tr!("Skatteoppgjøret, som viser hva selskapet fikk tilbake og rentene"),
+            tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Skatteoppgjøret viser også hvor mye av innbetalingen som er renter, og dermed hvorfor de ikke er tatt med som skattepliktig inntekt."),
+            true,
+        ),
         // Banken er selv motparten, og kontoutskriften er dokumentasjonen.
         Renteinntekt { .. } | Debetrente { .. } => return None,
         Driftskostnad { .. } if automatisk => return None,
@@ -1098,6 +1111,8 @@ fn betegnelse(h: &Hendelse) -> String {
         Driftskostnad { .. } => tr!("Andre driftskostnader"),
         KostnadUtenFradrag { .. } => tr!("Andre driftskostnader uten fradrag"),
         RenteAvSkatt { .. } => tr!("Renter på skatt uten fradrag"),
+        SkattForMye { .. } | SkattTilbake { .. } => tr!("Skatt til gode"),
+        RenteSkattTilbake { .. } => tr!("Renter på tilbakebetalt skatt"),
         Kjop { kategori: Kategori::Datter, .. } => tr!("Kjøp av eierpost (datterselskap)"),
         Kjop { kategori: Kategori::Tilknyttet, .. } => tr!("Kjøp av eierpost (tilknyttet selskap)"),
         Kjop { kategori: Kategori::Andre, .. } => tr!("Kjøp av eierpost (andre aksjer)"),
@@ -1388,7 +1403,7 @@ impl Regler<'_> {
     /// betaling som gjør opp gjelden.
     fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>, foer: &crate::modell::Balanse) -> Result<Vec<Hendelse>, String> {
         use Hendelse::*;
-        let (skyldig_skatt, skyldig_lev) = (foer.skatt, foer.lev);
+        let (skyldig_skatt, skyldig_lev, til_gode) = (foer.skatt, foer.lev, foer.skatt_til_gode);
         let belop = l.belop.abs();
         let kategori = || {
             let valgt = match svar.and_then(|s| s.felt.get("slag")).map(String::as_str) {
@@ -1466,6 +1481,46 @@ impl Regler<'_> {
                 }
             }
             "rente_skatt" => vec![RenteAvSkatt { belop }],
+            // Forskuddsskatten er større enn skatten i balansen: skatten gjøres opp, og resten
+            // har selskapet til gode til skatteoppgjøret. Delingen følger balansen, og det
+            // som kommer tilbake, skal være det samme beløpet.
+            "skatt_forskudd" if belop > skyldig_skatt => {
+                let mut ut = Vec::new();
+                if skyldig_skatt > 0 {
+                    ut.push(SkattBetalt { belop: skyldig_skatt });
+                }
+                ut.push(SkattForMye { belop: belop - skyldig_skatt });
+                ut
+            }
+            // Skatt selskapet hadde til gode kommer tilbake, med eller uten renter. Rentene
+            // står i svaret, og resten skal være det selskapet har til gode: er det noe annet,
+            // har Skatteetaten fastsatt en annen skatt enn regnskapet har.
+            "skatt_tilbake" if til_gode > 0 => {
+                if belop < til_gode {
+                    return Err(tr!(
+                        "Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Ekorn fører tilbakebetalingen når hele beløpet kommer i én innbetaling. Har Skatteetaten fastsatt en høyere skatt enn regnskapet har, eller kom pengene i flere deler, er det utenfor det Ekorn fører: avklar med regnskapsfører.",
+                        til_gode = kr(til_gode),
+                        belop = kr(belop)
+                    ));
+                }
+                let renter = match svar.and_then(|s| s.felt.get("renter")).filter(|r| !r.trim().is_empty()) {
+                    Some(r) => til_ore(r).filter(|r| *r >= 0),
+                    None => Some(0),
+                };
+                if renter != Some(belop - til_gode) {
+                    return Err(tr!(
+                        "Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Da skal rentene være {rest}: skriv dem slik skatteoppgjøret viser dem. Viser skatteoppgjøret andre renter, har Skatteetaten fastsatt en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.",
+                        til_gode = kr(til_gode),
+                        belop = kr(belop),
+                        rest = kr(belop - til_gode)
+                    ));
+                }
+                let mut ut = vec![SkattTilbake { belop: til_gode }];
+                if belop > til_gode {
+                    ut.push(RenteSkattTilbake { belop: belop - til_gode });
+                }
+                ut
+            }
             // Skatten betalt etter forfall: forsinkelsesrentene gir fradrag som andre renter
             // (skatteloven § 6-40 første ledd). Det som er igjen, er renter Skatteetaten har
             // lagt på skatten.
@@ -1596,8 +1651,9 @@ impl Regler<'_> {
                 deler.push(if b.laan > 0 { tr!("Var det nedbetaling av lånet selskapet har fra deg, velg det. Ellers: snakk med en regnskapsfører.") } else { tr!("Snakk med en regnskapsfører om hva utbetalingen var.") });
                 deler.join(" ")
             }
-            "skatt" => tr!("Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.", skatt = kr(b.skatt), belop),
-            "leverandor" => tr!("Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.", lev = kr(b.lev), belop),
+            "skatt" => tr!("Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Er dette forskuddsskatt som er større enn skatten, velg svaret for det: da står resten til gode hos Skatteetaten. Annen skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.", skatt = kr(b.skatt), belop),
+            "leverandor" if b.lev > 0 => tr!("Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.", lev = kr(b.lev), belop),
+            "leverandor" => tr!("Leverandørgjeld fra i fjor er 0 kr, så ingen regning sto ubetalt 31.12 i fjor. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere."),
             _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører."),
         })
     }
@@ -1670,6 +1726,16 @@ impl Regler<'_> {
                 alle.push(valg("salgssum_inn", &tr!("Salgssum selskapet hadde til gode for aksjer det har solgt ({salgssum} står igjen)", salgssum = kr(b.salgssum)), &tr!("Salget er ført det året aksjene ble solgt, med gevinsten eller tapet. Innbetalingen reduserer «kortsiktige fordringer», og er ikke en ny inntekt.")));
                 hjelp.push(tr!("Selskapet har {salgssum} til gode for aksjer det har solgt. Er dette betalingen fra kjøperen, velg salgssum selskapet hadde til gode.", salgssum = kr(b.salgssum)));
             }
+            // Forskuddsskatt betalt utover skatten kommer tilbake etter skatteoppgjøret.
+            if b.skatt_til_gode > 0 {
+                let mut tilbake = valg(
+                    "skatt_tilbake",
+                    &tr!("Skatt selskapet hadde til gode hos Skatteetaten ({til_gode} står igjen)", til_gode = kr(b.skatt_til_gode)),
+                    &tr!("Forskuddsskatten var større enn skatten, og det som ble betalt for mye, kommer tilbake etter skatteoppgjøret. Det er ikke en inntekt. Renter Skatteetaten har lagt til, føres som «andre finansinntekter», og er ikke skattepliktige."),
+                );
+                tilbake.felt.push(Felt { valgfritt: true, ..belopsfelt("renter", &tr!("Renter Skatteetaten har lagt til, slik skatteoppgjøret viser dem (la stå tomt hvis ingen)")) });
+                alle.push(tilbake);
+            }
             if b.fordring > 0 {
                 alle.push(valg("til_gode", &tr!("Utbytte selskapet hadde til gode ({fordring} står igjen)", fordring = kr(b.fordring)), &tr!("Utbyttet ble vedtatt et tidligere år og er inntektsført da. Innbetalingen reduserer «kortsiktige fordringer», og er ikke en ny inntekt.")));
             }
@@ -1702,8 +1768,14 @@ impl Regler<'_> {
                 lov.extend(["asl 10-1".to_string(), "asl 10-10".to_string()]);
                 let foert = self.selskap.kapitalendring_i(aar_i(&l.dato)).is_ok_and(|k| k.is_some());
                 tyder = Some((if foert { "aksjeinnskudd" } else { "kapitalforhoyelse" }.into(), tr!("en kapitalforhøyelse eller tilleggsinnbetaling")));
+            } else if har(&tekst, &ORD_SKATT) && b.skatt_til_gode > 0 {
+                hjelp.push(tr!(
+                    "Selskapet har {til_gode} til gode hos Skatteetaten, for forskuddsskatt som var større enn skatten. Er dette pengene som kommer tilbake etter skatteoppgjøret, velg det, og skriv rentene skatteoppgjøret viser. Rentene er inntekt i regnskapet, men regnes ikke som skattepliktig inntekt (skatteloven § 5-60).",
+                    til_gode = kr(b.skatt_til_gode)
+                ));
+                lov.push("sktl 5-60".into());
             } else if har(&tekst, &ORD_SKATT) {
-                hjelp.push(tr!("Penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Er det det, velg «Noe annet»."));
+                hjelp.push(tr!("Selskapet har ikke skatt til gode i balansen, så penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Er det det, velg «Noe annet»."));
             } else if har(&tekst, &ORD_AVVIKLING) {
                 hjelp.push(tr!("Teksten tyder på at et selskap er oppløst. Pengene du får da, er oppgjør for aksjene og ikke vanlig utbytte (skatteloven § 10-37): velg oppgjør for aksjer selskapet har solgt."));
                 lov.push("sktl 10-37".into());
@@ -1741,6 +1813,10 @@ impl Regler<'_> {
                 auto_utbytte = Some((format!("utbytte:{}", poster[0]), grunn));
             } else if tekst.contains("utbytte") || !poster.is_empty() {
                 hjelp.push(tr!("Teksten tyder på utbytte eller oppgjør fra en eierpost, men Ekorn kan ikke se hvilken."));
+            } else if tekst.contains("rente") && b.skatt_til_gode > 0 && belop >= b.skatt_til_gode && !har(&tekst, &["kreditrente", "innskuddsrente"]) {
+                // Stor nok til å være tilbakebetalingen med renter, og teksten er ikke bankens
+                // egen: den føres ikke som renter fra banken av seg selv.
+                hjelp.push(tr!("Teksten sier renter, og selskapet har {til_gode} til gode hos Skatteetaten. Er dette skatten som kommer tilbake, med eller uten renter, velg svaret for det. Er det renter fra banken, velg renteinntekt.", til_gode = kr(b.skatt_til_gode)));
             } else if tekst.contains("rente") {
                 auto = Some(("rente_inn", tr!("Renter inn på kontoen er renteinntekt fra banken.")));
             } else if har(&tekst, &["lån", "laan"]) && self.er_bare_eieren(&tekst) {
@@ -1766,7 +1842,7 @@ impl Regler<'_> {
                 if har(&tekst, &ORD_TERMIN) || har(&tekst, &["lån", "laan"]) {
                     hjelp.push(tr!("Selskapet har lån i banken ({laan}). Er dette et terminbeløp, et ekstra avdrag eller innfrielsen, velg betaling på lånet i banken. Ekorn gjetter ikke: teksten kan også gjelde et annet lån.", laan = kr(b.banklaan)));
                 }
-            } else if har(&tekst, &ORD_TERMIN) {
+            } else if har(&tekst, &ORD_TERMIN) && !har(&tekst, &ORD_SKATT) {
                 hjelp.push(tr!("Teksten tyder på en betaling på et lån, men selskapet har ikke noe lån i banken i regnskapet. Kom lånet inn på kontoen i år, velg «Lån fra banken» på den linjen først. Er lånet eldre enn det første året i Ekorn, skal det stå i åpningsbalansen i selskap.yaml (gjeld_til_kredittinstitusjoner)."));
             }
             let stor = belop > STOR_POST;
@@ -1821,6 +1897,14 @@ impl Regler<'_> {
                     forsinket.felt.push(Felt { valgfritt: true, ..belopsfelt("rentetillegg", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg), la stå tomt hvis ingen")) });
                     alle.push(forsinket);
                 }
+                if belop > b.skatt {
+                    let forklaring = if b.skatt > 0 {
+                        tr!("{skatt} gjør opp «betalbar skatt» i balansen. Resten, {rest}, har selskapet til gode hos Skatteetaten: det kommer tilbake etter skatteoppgjøret, og er ikke en kostnad.", skatt = kr(b.skatt), rest = kr(belop - b.skatt))
+                    } else {
+                        tr!("Selskapet har ingen betalbar skatt i balansen, så hele beløpet, {rest}, står til gode hos Skatteetaten til skatteoppgjøret. Det er ikke en kostnad.", rest = kr(belop))
+                    };
+                    alle.push(valg("skatt_forskudd", &tr!("Forskuddsskatt som er større enn skatten i balansen"), &forklaring));
+                }
                 alle.push(valg("rente_skatt", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg)"), &tr!("Føres som «rentekostnader» og legges til igjen i skattemeldingen: renter på skatt gir ikke fradrag.")));
                 alle.push(valg("forsinkelsesrente", &tr!("Forsinkelsesrenter til Skatteetaten (skatten ble betalt etter forfall)"), &tr!("Føres som «rentekostnader», og gir fradrag i skatten.")));
                 alle.push(valg("leverandor", &tr!("Betaling av en regning som sto ubetalt 31.12 i fjor"), &tr!("Gjør opp «leverandørgjeld». Kostnaden ble ført i fjor.")));
@@ -1869,8 +1953,13 @@ impl Regler<'_> {
                             skatt = kr(b.skatt)
                         ));
                         lov.push("sktl 6-40".into());
+                        hjelp.push(forskuddsskatt_hjelp());
                     } else {
                         hjelp.push(tr!("Betalingen til Skatteetaten kan ikke knyttes til betalbar skatt i balansen."));
+                        // Svaret for forskuddsskatt finnes bare når betalingen er større enn skatten.
+                        if belop > b.skatt {
+                            hjelp.push(forskuddsskatt_hjelp());
+                        }
                     }
                 } else if har(&tekst, &ORD_FOND) {
                     hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt."));
@@ -2682,6 +2771,20 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     if tilstand.bal.bank < 0 {
         let hva = tr!("Åpningssaldoen ({aapning}) og linjene i bankeksporten gir {saldo} på kontoen 31.12.{aar}. En konto i minus ved årets slutt er gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det Ekorn fører.", aapning = kr(aapning.bank), saldo = kr(tilstand.bal.bank), aar);
         let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Var kontoen ikke i minus, mangler det en innbetaling i bankeksporten, eller åpningssaldoen i selskap.yaml er feil. Rett det og kjør veiviseren igjen.\n- Var den i minus, må en regnskapsfører føre {aar}: ekorn gjennomgang {aar} viser det Ekorn har kommet fram til så langt.", aar);
+        vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+        vv.merknader = merknader.vist;
+        return Ok(vv);
+    }
+
+    // Skatt til gode 31.12 er forskuddsskatt som ikke er kommet tilbake i året. Modellen
+    // fører den bare når den er gjort opp før årsskiftet.
+    if tilstand.bal.skatt_til_gode > 0 {
+        let hva = tr!(
+            "Selskapet har betalt {til_gode} mer i forskuddsskatt enn skatten i balansen, og pengene er ikke kommet tilbake i {aar}: de står til gode hos Skatteetaten 31.12.{aar}. Ekorn fører skatt til gode som kommer tilbake i løpet av året, og ikke en som står over årsskiftet.",
+            til_gode = kr(tilstand.bal.skatt_til_gode),
+            aar
+        );
+        let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Kom pengene tilbake i {aar}, står innbetalingen i bankeksporten: svar at den er skatt selskapet hadde til gode, eller legg linja til om den mangler, og kjør veiviseren igjen.\n- Kom de ikke tilbake i {aar}, må en regnskapsfører føre {aar}: ekorn gjennomgang {aar} viser det Ekorn har kommet fram til så langt.", aar);
         vv.utenfor = Some(format!("{hva}\n\n{videre}"));
         vv.merknader = merknader.vist;
         return Ok(vv);
@@ -3821,8 +3924,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let navn = g.selskap.navn.clone();
         let andre = g.selskap.norsk_konsern(aar)?;
         let liste = |navn: Vec<&str>| navn.join(", ");
-        // Samme avrunding som skattemeldingen: hver linje i hele kroner.
-        let egen = tilstand.fradrag_rente() + hele_kroner(tilstand.res.rente_til_konsern) - hele_kroner(tilstand.res.fin) - hele_kroner(tilstand.res.rente_konsern);
+        // Samme avrunding som skattemeldingen: hver linje i hele kroner. Renter på
+        // tilbakebetalt skatt er ikke med (`skl_finansinntekt`).
+        let egen = tilstand.fradrag_rente() + hele_kroner(tilstand.res.rente_til_konsern) - tilstand.skl_finansinntekt() - hele_kroner(tilstand.res.rente_konsern);
         let mut hjelp = vec![
             tr!("Et selskap er i konsern etter denne regelen når det ved utgangen av året før var med i et konsernregnskap, eller kunne ha vært det. Det gjelder også små konsern som ikke lager konsernregnskap: et holdingselskap med et datterselskap er nok (skatteloven § 6-41 femte ledd)."),
             tr!("Netto rentekostnader er rentekostnadene minus renteinntektene. Er de 25 millioner kroner eller lavere til sammen i den norske delen av konsernet, kuttes ikke fradraget, og det er nok med en oversikt over tallet for hvert selskap. Ett selskap gir den, og de andre viser til det i sine skattemeldinger."),
@@ -4311,6 +4415,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
 const UTEN_FRADRAG_SKATT: &str = "Driftskostnader uten fradrag (tvangsmulkt, gebyr, gave), holdt utenfor";
 /// Raden under «Skattemessig» for renter på skatt, som ikke gir fradrag (spor::RENTE_AV_SKATT_RAD).
 const RENTE_AV_SKATT_SKATT: &str = "Renter på skatt uten fradrag (rentetillegg), holdt utenfor";
+/// Raden under «Skattemessig» for renter på tilbakebetalt skatt, som ikke er skattepliktig
+/// inntekt (spor::RENTE_SKATTEFRI_RAD).
+const RENTE_SKATTEFRI_SKATT: &str = "Renter på tilbakebetalt skatt, skattefrie (skatteloven § 5-60), holdt utenfor";
 const NEDSKRIVNING_SKATT: &str = "Nedskrivning (−) / reversering (+) av børsnoterte aksjer, uten virkning for skatten";
 
 #[allow(clippy::too_many_arguments)]
@@ -4501,7 +4608,8 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Fremførbart underskudd 01.01 (fjorårets «Underskudd til fremføring neste år», eller fjorårets skattemelding)", aap.fremfoert),
         ("Mottatt utbytte (datterselskap og andre aksjer)", kroner(f.utb_datter) + kroner(f.utb_andre)),
         ("Skattepliktig del av utbyttet (3 %-sjablon, 0 ved eierandel over 90 %)", f.skl_utbytte),
-        ("Renteinntekter (fullt skattepliktig)", kroner(f.fin) + kroner(f.rente_konsern)),
+        ("Renteinntekter (fullt skattepliktig)", kroner(f.fin) - kroner(f.rente_skattefri) + kroner(f.rente_konsern)),
+        (RENTE_SKATTEFRI_SKATT, f.rente_skattefri),
         ("Driftskostnader og rentekostnader (fradrag)", kroner(f.drift) - kroner(f.uten_fradrag) + kroner(f.rente) - kroner(f.rente_av_skatt) + kroner(f.rente_til_konsern)),
         (UTEN_FRADRAG_SKATT, f.uten_fradrag),
         (RENTE_AV_SKATT_SKATT, f.rente_av_skatt),
@@ -4513,8 +4621,9 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd - f.kildeskatt - f.utsatt),
     ] {
         // Med aksjer i andre selskaper som er skrevet ned, gjelder raden mer enn de børsnoterte.
-        if navn == UTEN_FRADRAG_SKATT || navn == RENTE_AV_SKATT_SKATT {
-            // Raden finnes bare når det er noe (spor::UTEN_FRADRAG_RAD og RENTE_AV_SKATT_RAD).
+        if navn == UTEN_FRADRAG_SKATT || navn == RENTE_AV_SKATT_SKATT || navn == RENTE_SKATTEFRI_SKATT {
+            // Raden finnes bare når det er noe (spor::UTEN_FRADRAG_RAD, RENTE_AV_SKATT_RAD og
+            // RENTE_SKATTEFRI_RAD).
             if v != 0 {
                 ut += &en(navn, v);
             }

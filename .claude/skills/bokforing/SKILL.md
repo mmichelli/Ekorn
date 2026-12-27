@@ -61,6 +61,9 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Aksjer som er skrevet ned, og der grunnen til nedskrivningen er borte (ikke en banktransaksjon) | Reversering av nedskrivning av finansielle eiendeler (finansinntekt), høyst opp til kostprisen. Ikke skattepliktig inntekt |
 | Salg av aksjer som er skrevet ned | Nedskrivningen på aksjene som selges, går ut ved salget, som reversering av nedskrivning: samme del av nedskrivningen som av kostprisen, og alt når resten selges. Gevinst eller tap regnes mot kostprisen, så summen er den samme som mot det aksjene sto til. Ingen av delene virker på skatten. Kan det ikke avgjøres om aksjene som selges, er de som er skrevet ned: flagg og stopp |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
+| Forskuddsskatt til Skatteetaten som er større enn betalbar skatt i balansen. Brukeren bekrefter at det er forskuddsskatt | Betalbar skatt gjøres opp, og resten er skatt til gode (kortsiktig fordring), ikke en kostnad. Forskuddsskatten settes lik skatten ved forrige skattefastsetting, og betales 15. februar og 15. april året etter inntektsåret (skattebetalingsloven §§ 6-5 og 10-20). Føres som to linjer i loggen |
+| Penger tilbake fra Skatteetaten når selskapet har skatt til gode | **Spør** hvor mye skatteoppgjøret viser som renter. Det som kommer tilbake uten rentene, reduserer skatt til gode og skal være hele beløpet selskapet har til gode: er det noe annet, har Skatteetaten fastsatt en annen skatt enn regnskapet har, og det er utenfor modellen. Rentene er andre finansinntekter, og ikke skattepliktig inntekt (skatteloven § 5-60, slå opp med `ekorn lov sktl 5-60`). Skatteoppgjøret er påkrevd bilag |
+| Skatt til gode 31.12 | **Flagg og stopp.** Skatt til gode som ikke er kommet tilbake i året, er utenfor modellen |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
 | Utsatt skattefordel av underskudd til fremføring, som sto i balansen 01.01 (ikke en banktransaksjon) | Eieren velger ved årets slutt om den skal følge underskuddet, stå uendret eller føres ut. Endringen er skattekostnad. Se «Utsatt skattefordel» under |
 | Utsatt skatt (gjeld), og utsatt skattefordel av andre forskjeller enn underskudd til fremføring | **Flagg og stopp.** Utenfor den låste modellen |
@@ -544,6 +547,8 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Salg av eierpost (andre aksjer, kostpris N, til gode M)` | Salg der en del av salgssummen er betalt. N er kostprisen som går ut, M det kjøperen skyldte etter betalingen. Samme tre slag eierpost som over |
 | `Salgssum selskapet hadde til gode` | Betaling av salgssum for aksjer som ble solgt, og der salget ble ført, et tidligere år eller tidligere i året |
 | `Betalbar skatt` | Betaling av skatt til Skatteetaten |
+| `Skatt til gode` | Forskuddsskatt betalt utover betalbar skatt i balansen (penger ut), og det samme beløpet når det kommer tilbake (penger inn) |
+| `Renter på tilbakebetalt skatt` | Renter Skatteetaten har lagt til skatten som kom tilbake etter skatteoppgjøret |
 | `Renter på skatt uten fradrag` | Renter Skatteetaten har lagt på skatten: rentetillegg på restskatt, eller renter fordi skatten er økt ved en endring |
 | `Leverandørgjeld` | Betaling av en regning som sto som leverandørgjeld 01.01 |
 

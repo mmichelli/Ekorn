@@ -40,7 +40,12 @@ type Svarene<'a> = &'a [(&'a str, &'a str, &'a [(&'a str, &'a str)])];
 /// Svarer på hvert spørsmål etter id-en, eller etter en del av tittelen (banklinjene). Hvert
 /// svar brukes én gang.
 fn foer(bank: &str, svar: Svarene) -> v::Veiviser {
-    let mut g = Grunnlag { aar: 2026, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(bank, 2026).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None };
+    foer_i(SELSKAP, bank, svar)
+}
+
+/// Som `foer`, for et annet selskap enn `SELSKAP`.
+fn foer_i(selskap: &str, bank: &str, svar: Svarene) -> v::Veiviser {
+    let mut g = Grunnlag { aar: 2026, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(bank, 2026).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None };
     let mut brukt = vec![false; svar.len()];
     loop {
         let vv = v::kjor(&g).unwrap();
@@ -85,6 +90,21 @@ fn betalingen_kan_vaere_stoerre_enn_det_som_sto_ubetalt() {
 
 /// De 8 000 gjør opp leverandørgjelden, og 1 375 kr er en kostnad i år: gebyret på 900 kr og
 /// 1 375 kr er 2 275 kr, renter 5 000 kr minus 2 275 kr er 2 725 kr, og 22 % er 599 kr.
+/// Uten ubetalte regninger fra i fjor finnes ikke svaret for regningen som ble større, og
+/// forklaringen på det sperrede svaret viser ikke dit.
+#[test]
+fn uten_ubetalte_regninger_viser_ikke_forklaringen_til_et_svar_som_ikke_finnes() {
+    let selskap = SELSKAP.replace("  leverandoergjeld: 8000\n", "").replace("annen_egenkapital: 32000", "annen_egenkapital: 40000");
+    assert!(selskap.contains("annen_egenkapital: 40000"));
+    assert_ne!(selskap, SELSKAP);
+    let vv = foer_i(&selskap, BANK, &aarsslutt(&[("belop", "44725")], &[]));
+    let s = vv.neste.as_ref().expect("spørsmålet om fakturaen");
+    assert!(s.tekst.contains("Faktura regnskap") || s.tittel.contains("Faktura regnskap"), "{} {}", s.tittel, s.tekst);
+    assert!(s.valg.iter().all(|v| v.id != "leverandor_mer"));
+    let vanlig = s.valg.iter().find(|v| v.id == "leverandor").unwrap_or_else(|| panic!("{} {} {:?}", s.id, s.tekst, s.valg.iter().map(|v| &v.id).collect::<Vec<_>>()));
+    assert!(vanlig.sperret.as_ref().is_some_and(|f| f.contains("0 kr") && !f.contains("velg svaret for det") && !f.contains("gjør opp gjelden")), "{:?}", vanlig.sperret);
+}
+
 #[test]
 fn det_som_sto_ubetalt_gjoer_opp_gjelden_og_resten_er_aarets_kostnad() {
     let vv = foer(BANK, &aarsslutt(&[("belop", "44725")], &[("Faktura regnskap", "leverandor_mer", &[])]));

@@ -399,7 +399,7 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   som betaling av regningen, og det nærmeste svaret førte hele beløpet som en ny kostnad, så
   kostnaden ble ført to ganger og gjelden ble stående. Nå har spørsmålet et svar for regningen
   som ble større: det som sto ubetalt gjør opp leverandørgjelden, og resten er en kostnad i år.
-  Svaret som er sperret, viser dit.
+  Svaret som er sperret, viser dit når selskapet har en ubetalt regning fra i fjor.
 
 ### Kostnader uten fradrag
 
@@ -454,6 +454,38 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   den er negativ eller større enn rentekostnadene, blir avvist før noe bygges.
 - Rentene på skatt er ikke med i netto rentekostnader i oversikten over rentene i konsernet,
   og gjennomgangen (`ekorn gjennomgang`) viser dem på en egen rad utenfor fradraget.
+
+### Forskuddsskatt som er større enn skatten
+
+- **Forskuddsskatt utover skatten i balansen kan føres.** Et selskap betaler forskuddsskatt
+  15. februar og 15. april, satt etter skatten ved forrige skattefastsetting. Fikk selskapet
+  skatt ett år og lite eller ingenting året etter, er forskuddsskatten større enn skatten i
+  balansen. Før var det utenfor det Ekorn førte, og året stoppet. Nå har spørsmålet om
+  betalingen et svar for forskuddsskatt: skatten gjør opp «betalbar skatt», og resten står som
+  skatt til gode. Det er ikke en kostnad.
+- **Pengene som kommer tilbake fra Skatteetaten, kan føres.** Spørsmålet om innbetalingen har et
+  svar for skatt selskapet hadde til gode, der du skriver rentene slik skatteoppgjøret viser
+  dem. Det som kommer tilbake uten rentene, skal være det selskapet har til gode. Er det noe
+  annet, har Skatteetaten fastsatt en annen skatt enn regnskapet har, og det er fortsatt
+  utenfor det Ekorn fører. Skatteoppgjøret er bilaget.
+- Rentene er inntekt i regnskapet, men ikke skattepliktig inntekt (skatteloven § 5-60). De står
+  i «andre finansinntekter», på en egen rad under «Skattemessig», og skattemeldingen trekker
+  dem fra igjen som «renteinntekt på tilbakebetalt skatt».
+- Står skatten fortsatt til gode 31.12, stopper året med en forklaring: skatt til gode over
+  årsskiftet fører ikke Ekorn. Det samme gjelder renter fordi skatten er satt ned ved en
+  endring.
+- Bokføringsmodellen har fått de tre hendelsene i alle tre utgavene, med kontoene 1579 og 8055
+  i hovedboken og SAF-T-fila, og modellsjekken har fått `MCSkattTilGode.cfg`.
+- `config.yaml` har fått `renteinntekt_paa_skatt` under `skattemelding`. Et tallgrunnlag der
+  den er negativ eller større enn andre finansinntekter, blir avvist før noe bygges.
+- Rentene er ikke med i netto rentekostnader i oversikten over rentene i konsernet, og
+  gjennomgangen (`ekorn gjennomgang`) viser dem på en egen rad utenfor renteinntektene.
+- Mens selskapet har skatt til gode, føres ikke en innbetaling med «renter» i teksten som
+  renter fra banken av seg selv når den er stor nok til å være tilbakebetalingen: Ekorn spør.
+  Bankens egne tekster («kreditrenter», «innskuddsrenter») føres som før.
+- `ekorn sjekk` sier hva som er galt når et år ført for hånd har skatt til gode 31.12, en
+  tilbakebetaling som er for stor, eller skatt ført til gode mens selskapet skylder skatt.
+- En termin til Skatteetaten får ikke lenger hjelpeteksten om en betaling på et lån.
 
 ### Kortsiktig lån fra selskap
 

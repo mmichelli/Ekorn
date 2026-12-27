@@ -55,6 +55,7 @@ fn etikett(felt: &str) -> String {
         "kildeskatt" => "Kildeskatt på utbytte fra utlandet".into(),
         "kostnader_uten_fradrag" => "Driftskostnader uten fradrag".into(),
         "renter_paa_skatt" => "Renter på skatt uten fradrag".into(),
+        "renter_paa_tilbakebetalt_skatt" => "Renter på tilbakebetalt skatt, skattefrie".into(),
         "endring_utsatt_skatt" => "Endring i utsatt skattefordel".into(),
         "utbytte_vedtatt_i_aaret" => "Utbytte vedtatt i året (sum)".into(),
         "utbytte_vedtatt_ubetalt" => "Utbytte vedtatt i året, ikke betalt per 31.12".into(),
@@ -63,9 +64,11 @@ fn etikett(felt: &str) -> String {
     }
 }
 
-/// Hvorfor modellen kan nekte en hendelse (vaktene i `modell.rs` og `tla/Ekorn.tla`).
-fn hvorfor(h: &Hendelse) -> String {
+/// Hvorfor modellen kan nekte en hendelse (vaktene i `modell.rs` og `tla/Ekorn.tla`), i
+/// tilstanden `t` den ble nektet i.
+fn hvorfor(t: &Tilstand, h: &Hendelse) -> String {
     match h {
+        Hendelse::Aarsslutt { .. } if t.bal.skatt_til_gode > 0 => tr!("Året kan ikke avsluttes: selskapet har skatt til gode 31.12 ({til_gode}), og Ekorn fører ikke skatt til gode over årsskiftet. Pengene skal ha kommet tilbake i året («Skatt til gode» i transaksjonsloggen). Avklar med regnskapsfører.", til_gode = kr(t.bal.skatt_til_gode)),
         Hendelse::Kapitalforhoyelse { .. } => tr!("En kapitalforhøyelse øker alltid aksjekapitalen: hele innbetalingen kan ikke være overkurs."),
         Hendelse::OverkursTilbakebetalt { .. } => tr!("Tilbakebetalingen har ikke dekning i overkursen i sist godkjente balanse (aksjeloven § 8-1): et udekket tap binder like mye av overkursen, og overkursen fra en kapitalforhøyelse i året kan ikke betales tilbake før året er avsluttet."),
         Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
@@ -76,6 +79,8 @@ fn hvorfor(h: &Hendelse) -> String {
         Hendelse::UtbytteMottatt { .. } | Hendelse::UtbytteTilGode { .. } => tr!("Eierandelen er ugyldig: den skal være over 0 og høyst 100 %."),
         Hendelse::Salg { .. } | Hendelse::SalgPaaKreditt { .. } | Hendelse::SalgDelvisBetalt { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjene som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved salg» under «Nedskrivning av aksjer»)."),
         Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
+        Hendelse::SkattForMye { .. } => tr!("Selskapet har betalbar skatt i balansen, og den gjøres opp først."),
+        Hendelse::SkattTilbake { .. } => tr!("Tilbakebetalingen er større enn skatten selskapet har til gode."),
         Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
         Hendelse::UtsattSkattefordel { .. } => tr!("Utsatt skattefordel 31.12 kan ikke være negativ. Utsatt skatt (gjeld) er utenfor det Ekorn kan føre."),
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
@@ -243,8 +248,9 @@ fn renteoversikt_mot_regnskapet(oversikt: Option<&Renteoversikt>, beregnet: &[(&
     use crate::modell::{hele_kroner, KRONE};
     let Some(Renteoversikt::Selv(rader)) = oversikt else { return Vec::new() };
     let tall = |felt: &str| hele_kroner(beregnet.iter().find(|(n, _)| *n == felt).map_or(0, |(_, v)| *v));
-    // Renter på skatt gir ikke fradrag, og er ikke med.
-    let egen = tall("rentekostnader") - tall("renter_paa_skatt") + tall("rentekostnad_til_foretak_i_samme_konsern") - tall("andre_finansinntekter") - tall("renteinntekt_fra_foretak_i_samme_konsern");
+    // Renter på skatt gir ikke fradrag, og renter på tilbakebetalt skatt er ikke inntekt:
+    // ingen av dem er med.
+    let egen = tall("rentekostnader") - tall("renter_paa_skatt") + tall("rentekostnad_til_foretak_i_samme_konsern") - (tall("andre_finansinntekter") - tall("renter_paa_tilbakebetalt_skatt")) - tall("renteinntekt_fra_foretak_i_samme_konsern");
     let mut avvik = Vec::new();
     match rader.first() {
         Some((_, oppgitt)) if *oppgitt == egen => {}
@@ -1310,6 +1316,13 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     if k.contains("betalbar skatt") {
         return krev(false, SkattBetalt { belop: b });
     }
+    if k.contains("renter på tilbakebetalt skatt") {
+        return krev(true, RenteSkattTilbake { belop: b });
+    }
+    // Skatt betalt utover skatten i balansen, og det samme beløpet når det kommer tilbake.
+    if k.contains("skatt til gode") {
+        return Ok(if inn { SkattTilbake { belop: b } } else { SkattForMye { belop: b } });
+    }
     if k.contains("renter på skatt") {
         return krev(false, RenteAvSkatt { belop: b });
     }
@@ -1551,6 +1564,10 @@ pub(crate) const UTEN_FRADRAG_RAD: &str = "driftskostnader uten fradrag";
 /// når det er noe.
 pub(crate) const RENTE_AV_SKATT_RAD: &str = "renter på skatt uten fradrag";
 
+/// Raden under «Skattemessig» for renter på tilbakebetalt skatt, som ikke er skattepliktig
+/// inntekt. Raden finnes bare når det er noe.
+pub(crate) const RENTE_SKATTEFRI_RAD: &str = "renter på tilbakebetalt skatt, skattefrie";
+
 /// Raden under «Skattemessige tall» for kildeskatt trukket i utlandet på utbytte.
 pub(crate) const KILDESKATT_RAD: &str = "kildeskatt på utbytte fra utlandet";
 
@@ -1625,6 +1642,7 @@ pub fn rapportert(r: &Regnskap) -> Vec<(&'static str, i64)> {
     ut.push(("kildeskatt", kildeskatt(r)));
     ut.push(("kostnader_uten_fradrag", tall(s, 1, UTEN_FRADRAG_RAD)));
     ut.push(("renter_paa_skatt", tall(s, 1, RENTE_AV_SKATT_RAD)));
+    ut.push(("renter_paa_tilbakebetalt_skatt", tall(s, 1, RENTE_SKATTEFRI_RAD)));
     ut.push(("endring_utsatt_skatt", endring_utsatt(r)));
     let mot = tall(u, 1, "utbetalt i året mot den avsetningen");
     let vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året");
@@ -1859,7 +1877,7 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     if feil.is_none() {
         for (n, p) in spor.iter().enumerate() {
             let Some((neste, bilag)) = tilstander[n].utfoer(&p.hendelse) else {
-                avvik.push(tr!("Modellen tillater ikke hendelse {nr}: {hendelse}. {grunn}", nr = n + 1, hendelse = beskriv(p), grunn = hvorfor(&p.hendelse)));
+                avvik.push(tr!("Modellen tillater ikke hendelse {nr}: {hendelse}. {grunn}", nr = n + 1, hendelse = beskriv(p), grunn = hvorfor(&tilstander[n], &p.hendelse)));
                 break;
             };
             journal.extend(bilag.into_iter().map(|b| (n + 1, b)));
