@@ -99,8 +99,6 @@ internal static class Ui
 
     public static Border Card(UIElement child, double padding = 20) => new() { Style = St("EkornCard"), Padding = new Thickness(Px(padding)), Child = child };
 
-    public static Border Well(UIElement child, string style = "EkornWell") => new() { Style = St(style), Padding = new Thickness(Px(14), Px(10), Px(14), Px(10)), Child = child };
-
     public static Border Rule() => new() { Style = St("EkornRule"), Margin = new Thickness(0, Px(4), 0, Px(4)) };
 
     /// A small label in a coloured box: klasse is success, warning, error, accent or dim.

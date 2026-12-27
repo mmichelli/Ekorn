@@ -49,7 +49,7 @@ struct Aarskort: View {
     }
 
     var body: some View {
-        Kort(framhevet: k["tast"].b) {
+        Kort {
             HStack(alignment: .firstTextBaseline) {
                 Text(k["aar"].t).font(look.h2.monospacedDigit()).foregroundStyle(look.blekk)
                 Spacer()
