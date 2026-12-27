@@ -301,18 +301,20 @@ MCSkattTilGodeAapning == [MCUtenFradragAapning EXCEPT !.bank = 80, !.skatt = 20]
 \* en rest som går ut av balansen, og høyere mens selskapet har skatt til gode.
 \* Vaktene prøves begge veier: 20 ut av balansen
 \* ville gi en fastsatt skatt på 0, og endringen går bare én vei i året. Renter på
-\* 400 (100 kr) gir 88 i skatt året etter, så det andre året har også avsatt skatt.
-\* Skatten er under 100 kr, så en rest kan også gå ut fordi den ikke kreves inn.
+\* 2000 (500 kr) gir 440 (110 kr) i skatt året etter. Det første året er skatten under
+\* 100 kr, så en rest kan også gå ut fordi den ikke kreves inn. Det andre året kan den
+\* det først når 48 (12 kr) er betalt, eller skatten er fastsatt så mye lavere: da er
+\* det igjen 392 (98 kr).
 MCSkattFastsattHendelser ==
-         [type : {"skatt_betalt"}, belop : {12, 20}]
-    \cup [type : {"skatt_ikke_krevd"}, belop : {8}]
+         [type : {"skatt_betalt"}, belop : {12, 20, 48}]
+    \cup [type : {"skatt_ikke_krevd"}, belop : {8, 20, 392, 440}]
     \cup [type : {"skatt_for_mye"}, belop : {8}]
     \cup [type : {"skatt_tilbake"}, belop : {4, 8}]
     \cup [type : {"skatt_fastsatt_hoyere"}, belop : {4}]
     \cup [type : {"skatt_fastsatt_tilbake"}, belop : {4, 8}]
-    \cup [type : {"skatt_fastsatt_lavere"}, belop : {8, 20}]
+    \cup [type : {"skatt_fastsatt_lavere"}, belop : {8, 20, 48}]
     \cup [type : {"skatt_fastsatt_mot_til_gode"}, belop : {4}]
-    \cup [type : {"renteinntekt"}, belop : {400}]
+    \cup [type : {"renteinntekt"}, belop : {2000}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0}]
 
 MCSkattFastsattAapning == MCSkattTilGodeAapning

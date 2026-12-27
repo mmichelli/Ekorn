@@ -119,4 +119,4 @@ Aksjekapitalen er 30 000 kr. Egenkapitalen var 65 000 kr ved inngangen til året
 - 20.03.2026 Skatteetaten tilbakebetaling (250 kr): ført som «Skatt fastsatt lavere enn avsatt + Skatt fastsatt lavere enn avsatt» etter svar i veiviseren.
 - 15.04.2026 Skatteetaten forskuddsskatt 2. termin (-2 250 kr): ført som «Skatt til gode» etter svar i veiviseren.
 - 10.05.2026 Skatteetaten andre tilbakebetaling (2 250 kr): ført som «Skatt til gode» etter svar i veiviseren.
-- Skattekostnaden for 2026 er -2 098 kr: årets skatt er 902 kr, og skatten for 2025 ble fastsatt 3 000 kr lavere enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.
+- Skattekostnaden for 2026 er -2 098 kr: årets skatt er 902 kr, og skatten for 2025 ble 3 000 kr mindre enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.

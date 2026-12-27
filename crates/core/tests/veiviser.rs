@@ -334,9 +334,10 @@ fn skatt_som_ikke_er_betalt_og_er_100_kr_eller_mer_stopper_aaret() {
     let (vv, g) = kjor(grunnlag(2025, &selskap, BANK, None), &EKSEMPEL[..3]);
     let s = vv.neste.clone().unwrap();
     assert_eq!(s.id, "skatteoppgjoer");
-    // Under 100 kr er ikke et svar her: Skatteetaten krever inn 150 kr.
+    // At de 150 kr ikke kreves inn, er ikke et svar her. Ble skatten fastsatt til under 100 kr,
+    // har spørsmålet et eget svar for det.
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(valg, ["betalt", "annet"]);
+    assert_eq!(valg, ["betalt", "lavere", "annet"]);
     let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "betalt", &[])]);
     assert!(vv.utenfor.is_none() && vv.neste.unwrap().feil.is_some(), "betalt rettes i fila fra banken");
     let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "annet", &[])]);
@@ -532,8 +533,8 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
                     // Alle banklinjene er med i transaksjonsloggen, med samme sum.
                     let sum_bank: i64 = g.bank.iter().map(|l| l.belop).sum();
                     let sum_logg: i64 = sjekk.spor.iter().filter_map(|p| Some((p, p.hendelse.belop()?))).map(|(p, b)| b * if matches!(p.hendelse.navn(), "innskudd_eier" | "utbytte_mottatt" | "fordring_innbetalt" | "renteinntekt" | "salg" | "salg_delvis_betalt" | "salgssum_innbetalt" | "kapitalforhoyelse" | "banklaan_opptatt" | "laan_fra_selskap" | "utlaan_nedbetalt" | "renter_utlaan") { 1 } else { -1 }).sum();
-                    // Skatt som ikke kreves inn, utbytte til gode, et salg der ingenting er betalt, aksjer som skrives ned eller føres tilbake, rentene på et lån i banken, utsatt skattefordel og årsavslutningen er ikke banklinjer.
-                    assert!(sjekk.spor.iter().all(|p| p.hendelse.belop().is_some() || matches!(p.hendelse.navn(), "aarsslutt" | "skatt_ikke_krevd" | "utbytte_vedtatt_ubetalt" | "utbytte_til_gode" | "salg_paa_kreditt" | "nedskrivning_eierpost" | "reversering_eierpost" | "renter_banklaan" | "renter_paaloept" | "utsatt_skattefordel")), "runde {runde}, {aar}: {:?}", sjekk.spor.iter().filter(|p| p.hendelse.belop().is_none()).map(|p| p.hendelse.navn()).collect::<Vec<_>>());
+                    // Skatt som ikke kreves inn eller ble fastsatt annerledes enn avsatt, utbytte til gode, et salg der ingenting er betalt, aksjer som skrives ned eller føres tilbake, rentene på et lån i banken, utsatt skattefordel og årsavslutningen er ikke banklinjer.
+                    assert!(sjekk.spor.iter().all(|p| p.hendelse.belop().is_some() || matches!(p.hendelse.navn(), "aarsslutt" | "skatt_ikke_krevd" | "skatt_fastsatt_lavere" | "skatt_fastsatt_mot_til_gode" | "utbytte_vedtatt_ubetalt" | "utbytte_til_gode" | "salg_paa_kreditt" | "nedskrivning_eierpost" | "reversering_eierpost" | "renter_banklaan" | "renter_paaloept" | "utsatt_skattefordel")), "runde {runde}, {aar}: {:?}", sjekk.spor.iter().filter(|p| p.hendelse.belop().is_none()).map(|p| p.hendelse.navn()).collect::<Vec<_>>());
                     assert_eq!(sum_bank, sum_logg, "runde {runde}, {aar}: bankeksporten og transaksjonsloggen har ulik sum");
                     ferdige += 1;
                     if aar == 2026 {

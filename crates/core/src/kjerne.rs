@@ -538,9 +538,9 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}.", beregnet, foert));
         }
         if fastsatt > 0 {
-            merknader.push(tr!("Av skattekostnaden er {fastsatt} skatt for fjoråret som ble fastsatt høyere enn avsatt. Den er ikke en del av årets skatt.", fastsatt = crate::regnskap::kr(fastsatt)));
+            merknader.push(tr!("Av skattekostnaden er {fastsatt} skatt for fjoråret utover det som var avsatt. Den er ikke en del av årets skatt.", fastsatt = crate::regnskap::kr(fastsatt)));
         } else if fastsatt < 0 {
-            merknader.push(tr!("Skattekostnaden er trukket ned med {fastsatt}, fordi skatten for fjoråret ble fastsatt lavere enn avsatt. Det er ikke en del av årets skatt.", fastsatt = crate::regnskap::kr(-fastsatt)));
+            merknader.push(tr!("Skattekostnaden er trukket ned med {fastsatt}, fordi skatten for fjoråret ble mindre enn avsatt. Det er ikke en del av årets skatt.", fastsatt = crate::regnskap::kr(-fastsatt)));
         }
         if utsatt > 0.0 {
             merknader.push(tr!("Av skattekostnaden er {utsatt} nedgang i utsatt skattefordel, som ikke skal betales.", utsatt = kr(utsatt)));

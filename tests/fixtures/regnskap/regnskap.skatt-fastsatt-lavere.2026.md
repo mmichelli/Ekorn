@@ -113,4 +113,4 @@ Aksjekapitalen er 30 000 kr. Egenkapitalen var 65 000 kr ved inngangen til året
 ## Merknader
 - Balansekontroll: sum eiendeler = sum EK og gjeld (✓)
 - Saldoen 31.12 er kontrollert mot banken.
-- Skattekostnaden for 2026 er -98 kr: årets skatt er 902 kr, og skatten for 2025 ble fastsatt 1 000 kr lavere enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.
+- Skattekostnaden for 2026 er -98 kr: årets skatt er 902 kr, og skatten for 2025 ble 1 000 kr mindre enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.

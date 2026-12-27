@@ -321,6 +321,10 @@ const BANKLAANSLINJER: [&str; 2] = ["gjeld_til_kredittinstitusjoner", "paaloepte
 const MEGLERLINJER: [&str; 4] = ["reversering_av_nedskrivning", "nedskrivning_av_finansielle_eiendeler", "markedsbaserte_aksjer", "innskudd_hos_megler"];
 
 fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> String {
+    let f = |felt: &str| match felt {
+        "for_lite_avsatt_skatt" => f("skatt_fastsatt_endring") - f("skatt_ikke_krevd"),
+        felt => f(felt),
+    };
     let linjer = [
         ("driftsinntekter:", None),
         ("  salgsinntekter: 0", None),
@@ -345,11 +349,11 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         ("skattekostnad: ", Some("skattekostnad")),
         // Den delen av skattekostnaden som er endring i utsatt skattefordel.
         ("endring_utsatt_skattefordel: ", Some("endring_utsatt_skatt")),
-        // Den delen som er fjorårets skatt fastsatt annerledes enn avsatt: for lite avsatt er
-        // positivt, for mye avsatt negativt.
-        ("for_lite_avsatt_skatt: ", Some("skatt_fastsatt_endring")),
+        // Den delen som er fjorårets skatt: for lite avsatt er positivt, for mye avsatt
+        // negativt. Skatt som ikke kreves inn, er også for mye avsatt.
+        ("for_lite_avsatt_skatt: ", Some("for_lite_avsatt_skatt")),
     ];
-    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x) || x == crate::spor::KONSERNRENTE || x == "skatt_fastsatt_endring") && f(x) == 0);
+    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x) || x == crate::spor::KONSERNRENTE || x == "for_lite_avsatt_skatt") && f(x) == 0);
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 

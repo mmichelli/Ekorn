@@ -30,6 +30,9 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Et år som ikke er sendt inn, i et selskap med et datterselskap eller et morselskap:**
   veiviseren spør hvem i konsernet som gir oversikten over rentene i skattemeldingen. Svar, og
   lag filene på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
+- **Et år som ikke er sendt inn, og som har skatt for året før som ikke kreves inn:** lag filene på
+  nytt med `ekorn config <år>` og `ekorn innsending <år>`. Beløpet har fått en egen kode i
+  skattemeldingen.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -471,8 +474,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Rentene er inntekt i regnskapet, men ikke skattepliktig inntekt (skatteloven § 5-60). De står
   i «andre finansinntekter», på en egen rad under «Skattemessig», og skattemeldingen trekker
   dem fra igjen som «renteinntekt på tilbakebetalt skatt».
-- Står skatten fortsatt til gode 31.12, stopper året med en forklaring: skatt til gode over
-  årsskiftet fører ikke Ekorn. Det samme gjelder renter fordi skatten er satt ned ved en
+- Står skatten til gode over årsskiftet fordi pengene ikke er kommet tilbake ennå, stopper året
+  med en forklaring: det fører ikke Ekorn. Det samme gjelder renter fordi skatten er satt ned ved en
   endring.
 - Bokføringsmodellen har fått de tre hendelsene i alle tre utgavene, med kontoene 1579 og 8055
   i hovedboken og SAF-T-fila, og modellsjekken har fått `MCSkattTilGode.cfg`.
@@ -496,7 +499,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   skattepliktig inntekt.
 - **Fastsatt høyere:** spørsmålet om betalingen til Skatteetaten har et svar der du skriver
   skatten og rentene slik skatteoppgjøret viser dem. Betalingen gjør opp «betalbar skatt», det
-  som manglet er skattekostnad, og rentene føres uten fradrag.
+  som manglet er skattekostnad, og rentene føres uten fradrag. Ble skatten også betalt etter
+  forfall, har forsinkelsesrentene et eget felt, og gir fradrag.
 - **Fastsatt høyere mens selskapet har skatt til gode:** da kommer mindre tilbake enn
   selskapet hadde til gode. Spørsmålet om innbetalingen har et svar for det: det som manglet,
   går fra skatt til gode til skattekostnaden, og resten gjør opp det selskapet hadde til gode.
@@ -506,6 +510,19 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   kommer tilbake, også når det er mer enn selskapet hadde til gode. Har selskapet betalt det
   skatten ble fastsatt til, spør veiviseren ved årets slutt, og resten går ut av balansen.
   Skattekostnaden kan da bli negativ, og merknadene sier hvorfor.
+- **Restskatt under 100 kr:** Skatteetaten krever ikke inn under 100 kr
+  (skattebetalingsforskriften § 10-4-1), og det gjelder det som er igjen etter
+  forskuddsskatten. Før så Ekorn på hele skatten, så året stoppet når det var igjen for
+  eksempel 50 kr av 5 000. Det samme gjelder når skatten ble fastsatt lavere enn avsatt og
+  under 100 kr skiller den fra det som er betalt.
+- Skatt som ikke kreves inn, står i skattemeldingen på kode 8324 (for mye avsatt skatt), og
+  ikke lenger som et fradrag i årets betalbare skatt på 8300.
+- **Skatt til gode som ikke kommer tilbake:** Skatteetaten betaler heller ikke tilbake under
+  100 kr. Har selskapet skatt til gode 31.12, spør veiviseren hva skatteoppgjøret viste, og et
+  slikt beløp blir skattekostnad. Det samme gjelder når skatten ble fastsatt så mye høyere at
+  ingenting kom tilbake.
+- Tekstene om skatt som ikke kreves inn, viser ikke lenger til skattebetalingsforskriften
+  § 10-4-3: den gjelder restbeløp under 50 kr. Føringen er den samme.
 - Tallene skal stemme med banken på kronen. Gjør de ikke det, sier Ekorn hva som mangler, og
   fører ingenting. Skatteoppgjøret er bilaget.
 - Ekorn fører det bare når det var avsatt skatt, og den fastsatte skatten er over 0. En skatt

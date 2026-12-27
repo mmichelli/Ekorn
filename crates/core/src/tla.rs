@@ -126,7 +126,8 @@ impl Tilfeldig {
             9 => Salg { belop, kost: self.belop(), kategori: self.kategori() },
             10 => SkattBetalt { belop },
             11 => LeverandorBetalt { belop },
-            12 => SkattIkkeKrevd { belop },
+            // Bare hele resten går ut: oftest skatten ved inngangen, eller den minus 100 eller 5 000.
+            12 => SkattIkkeKrevd { belop: [6_300, 9_999, 10_000, 9_900, 5_000, belop][self.neste(6) as usize] },
             13 => LaanFraSelskap { belop },
             14 => NedbetalingSelskapslaan { belop },
             15 => RenterSelskapslaan { belop, konsern: self.neste(2) == 1 },
@@ -275,6 +276,12 @@ mod tester {
         // var for stor, så den tillates sjelden: flere forløp til.
         let mot_til_gode: Vec<bool> = (1..=300).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).filter(|(h, _)| matches!(h, Hendelse::SkattFastsattMotTilGode { .. })).map(|(_, ok)| ok).collect();
         assert!(mot_til_gode.contains(&true) && mot_til_gode.contains(&false), "{} prøvd, {} tillatt", mot_til_gode.len(), mot_til_gode.iter().filter(|ok| **ok).count());
+        // Avsatt 100 kr eller mer: skatten kreves ikke inn først når resten er under 100 kr.
+        let over_100 = (1..=300).any(|f| {
+            let (_, _, tilstander, proever) = tilfeldig_forloep(f, 40, 6);
+            tilstander.iter().zip(&proever).any(|(t, p)| t.skatt_ib >= 100 * KRONE && p.iter().any(|(h, ok)| *ok && matches!(h, Hendelse::SkattIkkeKrevd { .. })))
+        });
+        assert!(over_100);
         // Et salg av nedskrevne aksjer skal også ha gått gjennom, ikke bare salg uten nedskrivning.
         let nedskrevet_solgt = (1..=12).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).any(|(h, ok)| ok && matches!(h, Hendelse::SalgMarked { nedskrevet, .. } if nedskrevet > 0));
         assert!(nedskrevet_solgt);

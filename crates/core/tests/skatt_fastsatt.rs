@@ -159,6 +159,31 @@ fn betalingen_kan_ha_renter_i_seg() {
     assert!(rad(md, "**Årsresultat**").contains("2 668"), "{md}");
 }
 
+/// Ble restskatten i tillegg betalt etter forfall, har betalingen to slags renter: tillegget
+/// gir ikke fradrag, og forsinkelsesrentene gjør det. 5 000 − 900 − 40 = 4 060 kr i inntekt.
+#[test]
+fn restskatten_kan_vaere_betalt_etter_forfall() {
+    let bank = HOYERE.replace("-5500", "-5570");
+    let felt = [("fastsatt", "5500"), ("renter", "30"), ("forsinkelsesrenter", "40")];
+    let vv = foer(&bank, &aarsslutt(&[("belop", "48530")], &[("Skatteetaten restskatt", "skatt_hoyere", &felt)]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    let har = |h: Hendelse| kontroll.spor.iter().any(|p| p.hendelse == h);
+    assert!(har(Hendelse::SkattFastsattHoyere { belop: 50_000 }) && har(Hendelse::RenteAvSkatt { belop: 3_000 }) && har(Hendelse::Debetrente { belop: 4_000 }), "{md}");
+    assert!(rad(md, "Skattepliktig inntekt før fradrag").contains("| 4 060 |"), "{md}");
+    // 22 % av 4 060 er 893,20, rundet ned, og de 500 som manglet.
+    assert!(rad(md, "Skattekostnad").contains("| 1 393 |"), "{md}");
+    // Skatteoppgjøret viser ikke forsinkelsesrentene: kravet er også bilag.
+    let krav: Vec<_> = vv.bilag.iter().filter(|b| b.gjelder.contains("Skatteetaten restskatt")).collect();
+    assert!(krav.len() == 1 && krav[0].paakrevd && krav[0].dokument.contains("Skatteoppgjøret") && krav[0].dokument.contains("kravet"), "{:?}", krav.iter().map(|b| &b.dokument).collect::<Vec<_>>());
+    // Et beløp som ikke er et tall, eller er negativt, godtas ikke, og summen må fortsatt stemme.
+    for forsinket in ["-40", "førti", "41"] {
+        let felt = [("fastsatt", "5500"), ("renter", "30"), ("forsinkelsesrenter", forsinket)];
+        let vv = foer(&bank, &aarsslutt(&[("belop", "48530")], &[("Skatteetaten restskatt", "skatt_hoyere", &felt)]));
+        assert!(vv.neste.as_ref().is_some_and(|s| s.feil.is_some()), "{forsinket}");
+    }
+}
+
 /// Skatten og rentene skal til sammen være betalingen. Ellers spør veiviseren på nytt.
 #[test]
 fn skatten_og_rentene_skal_stemme_med_betalingen() {
@@ -310,7 +335,7 @@ fn gjennomgangen_viser_det_som_var_for_lite_avsatt() {
     let g = ekorn_core::gjennomgang::bygg(t.path(), 2026, "2027-02-01").unwrap().tekst;
     let rad = |start: &str| g.lines().find(|l| l.starts_with(&format!("| {start}"))).unwrap_or_else(|| panic!("mangler raden {start}:\n{g}")).to_string();
     assert!(rad("Beregnet skatt (22 %").contains("| 902 kr |"), "{g}");
-    assert!(rad("Skatt for fjoråret fastsatt annerledes enn avsatt").contains("| 500 kr |"), "{g}");
+    assert!(rad("Skatt for fjoråret mer (+) eller mindre (−) enn avsatt").contains("| 500 kr |"), "{g}");
     assert!(rad("Skattekostnad i resultatregnskapet").contains("| 1 402 kr |"), "{g}");
 }
 
@@ -529,4 +554,133 @@ fn restskatt_som_er_dekket_av_skatt_til_gode_faar_en_tydelig_melding() {
         let feil = vv.neste.as_ref().and_then(|s| s.feil.clone()).unwrap_or_else(|| panic!("{fastsatt} ble godtatt"));
         assert!(feil.contains("1 000 kr til gode") && !feil.contains("-"), "{feil}");
     }
+}
+
+/// Ingen betaling til eller fra Skatteetaten i året.
+const UTEN_SKATT: &str = "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-900\n2026-06-30,Kreditrenter,5000\n";
+
+/// Avsatt 5 000 kr, fastsatt til 63 kr: det som var for mye avsatt, går ut, og de 63 kreves ikke
+/// inn fordi kravet er under 100 kr. Alt går mot årets skattekostnad.
+#[test]
+fn skatt_fastsatt_til_under_100_kr_kreves_ikke_inn() {
+    let vv = foer(UTEN_SKATT, &aarsslutt(&[("belop", "54100")], &[("skatteoppgjoer", "lavere", &[("fastsatt", "63")])]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    let hendelser: Vec<Hendelse> = kontroll.spor.iter().map(|p| p.hendelse.clone()).filter(|h| matches!(h, Hendelse::SkattFastsattLavere { .. } | Hendelse::SkattIkkeKrevd { .. })).collect();
+    assert_eq!(hendelser, [Hendelse::SkattFastsattLavere { belop: 493_700 }, Hendelse::SkattIkkeKrevd { belop: 6_300 }], "{md}");
+    assert!(rad(md, RAD).contains("| -4 937 |") && rad(md, "Avsatt skatt for 2025 som ikke kreves inn").contains("| -63 |"), "{md}");
+    assert!(rad(md, "Skattekostnad").contains("| -4 098 |") && rad(md, "Betalbar skatt").contains("| 902 | 5 000 |"), "{md}");
+    assert!(md.contains("Skattekostnaden for 2026 er -4 098 kr: årets skatt er 902 kr. Skatten for 2025 ble fastsatt 4 937 kr lavere enn avsatt, og de siste 63 kr kreves ikke inn."), "{md}");
+    // Begge er for mye avsatt skatt for fjoråret. Årets betalbare skatt står for seg.
+    let yaml = d::config(md, SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(20_000), ..Default::default() }).unwrap();
+    let b = kontroller("skatt fastsatt til under 100 kr", &yaml);
+    assert_eq!((innsending_felles::post(&b.naeringsspesifikasjon, "8300"), innsending_felles::post(&b.naeringsspesifikasjon, "8324")), (Some(902), Some(5_000)));
+    assert!(vv.bilag.iter().any(|b| b.paakrevd && b.dokument.contains("Skatteoppgjøret")));
+    fixtur("regnskap.skatt-fastsatt-under-100.2026.md", md);
+}
+
+/// Uten en betaling gjelder svaret bare en skatt over 0 og under 100 kr. Fastsatt til 0 er
+/// fortsatt utenfor.
+#[test]
+fn uten_betaling_skal_skatten_vaere_under_100_kr() {
+    for fastsatt in ["100", "0", "4000", ""] {
+        let vv = foer(UTEN_SKATT, &aarsslutt(&[("belop", "54100")], &[("skatteoppgjoer", "lavere", &[("fastsatt", fastsatt)])]));
+        assert!(vv.neste.as_ref().is_some_and(|s| s.feil.as_ref().is_some_and(|f| f.contains("under 100 kr"))), "{fastsatt}");
+        assert!(vv.regnskap_md.is_none());
+    }
+}
+
+/// Forskuddsskatt på 4 950 kr av de 5 000 som var avsatt.
+const NESTEN: &str = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskuddsskatt 1. termin,-2475\n2026-03-31,Gebyr nettbank,-900\n2026-04-15,Skatteetaten forskuddsskatt 2. termin,-2475\n2026-06-30,Kreditrenter,5000\n";
+
+/// Skatten ble fastsatt som avsatt, og 50 kr er igjen etter forskuddsskatten: en restskatt under
+/// 100 kr kreves ikke inn, selv om hele skatten er langt over.
+#[test]
+fn restskatt_under_100_kr_kreves_ikke_inn() {
+    use innsending_felles::post;
+    let vv = foer(NESTEN, &aarsslutt(&[("belop", "49150")], &[("skatteoppgjoer", "under_100", &[])]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    assert!(kontroll.spor.iter().any(|p| p.hendelse == Hendelse::SkattIkkeKrevd { belop: 5_000 }), "{md}");
+    assert!(rad(md, "Avsatt skatt for 2025 som ikke kreves inn").contains("| -50 |") && rad(md, "Skattekostnad").contains("| 852 |"), "{md}");
+    assert!(!md.contains("fastsatt 50 kr"), "{md}");
+    assert!(md.contains("betalbar skatt for året og for lite eller for mye avsatt skatt for året før"), "{md}");
+    // Årets skatt står for seg i næringsspesifikasjonen, og de 50 som for mye avsatt.
+    let yaml = d::config(md, SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(20_000), ..Default::default() }).unwrap();
+    let b = kontroller("restskatt under 100 kr", &yaml);
+    assert_eq!((post(&b.naeringsspesifikasjon, "8300"), post(&b.naeringsspesifikasjon, "8324")), (Some(902), Some(50)));
+    fixtur("regnskap.restskatt-under-100.2026.md", md);
+}
+
+/// Skatten er fastsatt lavere enn avsatt, og mindre enn 100 kr fra det som er betalt. Er noe
+/// igjen å betale, kreves det ikke inn, og er noe betalt for mye, kommer det ikke tilbake.
+#[test]
+fn fastsatt_naer_det_som_er_betalt_er_gjort_opp() {
+    for (fastsatt, lavere, kreves_ikke) in [("4950", 5_000, 0), ("4990", 1_000, 4_000), ("4851", 5_000, 0)] {
+        let vv = foer(NESTEN, &aarsslutt(&[("belop", "49150")], &[("skatteoppgjoer", "lavere", &[("fastsatt", fastsatt)])]));
+        let md = md(&vv);
+        let kontroll = uten_avvik(md);
+        let sum = |f: fn(&Hendelse) -> i64| kontroll.spor.iter().map(|p| f(&p.hendelse)).sum::<i64>();
+        assert_eq!(sum(|h| if let Hendelse::SkattFastsattLavere { belop } = h { *belop } else { 0 }), lavere, "{fastsatt}");
+        assert_eq!(sum(|h| if let Hendelse::SkattIkkeKrevd { belop } = h { *belop } else { 0 }), kreves_ikke, "{fastsatt}");
+        assert!(rad(md, "Skattekostnad").contains("| 852 |"), "{md}");
+    }
+    for fastsatt in ["4850", "5000", "5010"] {
+        let vv = foer(NESTEN, &aarsslutt(&[("belop", "49150")], &[("skatteoppgjoer", "lavere", &[("fastsatt", fastsatt)])]));
+        assert!(vv.neste.as_ref().is_some_and(|s| s.feil.is_some()), "{fastsatt}");
+    }
+    // Fastsatt som avsatt: da er det svaret for beløp under 100 kr som gjelder.
+    let vv = foer(NESTEN, &aarsslutt(&[("belop", "49150")], &[("skatteoppgjoer", "lavere", &[("fastsatt", "5000")])]));
+    assert!(vv.neste.as_ref().is_some_and(|s| s.feil.as_ref().is_some_and(|f| f.contains("velg «Ingenting å betale"))));
+    // Er 100 kr eller mer igjen, kreves det inn.
+    let bank = NESTEN.replace("-2475", "-2450");
+    let vv = foer(&bank, &aarsslutt(&[("belop", "49200")], &[]));
+    let s = vv.neste.as_ref().expect("spørsmålet om skatteoppgjøret");
+    assert!(s.id == "skatteoppgjoer" && s.valg.iter().all(|v| v.id != "under_100"));
+}
+
+/// Forskuddsskatten var 50 kr mer enn det som var avsatt. Skatteetaten betaler ikke tilbake under
+/// 100 kr, så de 50 er skattekostnad.
+#[test]
+fn skatt_til_gode_under_100_kr_kommer_ikke_tilbake() {
+    use innsending_felles::post;
+    let bank = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskuddsskatt 1. termin,-2525\n2026-03-31,Gebyr nettbank,-900\n2026-04-15,Skatteetaten forskuddsskatt 2. termin,-2525\n2026-06-30,Kreditrenter,5000\n";
+    let vv = foer(bank, &aarsslutt(&[("belop", "49050")], &[("forskuddsskatt 2. termin", "skatt_forskudd", &[]), ("skatt_til_gode", "under_100", &[])]));
+    let md = md(&vv);
+    let kontroll = uten_avvik(md);
+    assert!(kontroll.spor.iter().any(|p| p.hendelse == Hendelse::SkattFastsattMotTilGode { belop: 5_000 } && p.dato == "2026-12-31"), "{md}");
+    assert!(rad(md, RAD).contains("| 50 |") && rad(md, "Skattekostnad").contains("| 952 |"), "{md}");
+    // Skatten ble ikke fastsatt høyere: ingen tekst påstår det.
+    assert!(!md.contains("fastsatt 50 kr høyere") && md.contains("skatten for 2025 ble 50 kr mer enn avsatt"), "{md}");
+    assert!(vv.bilag.iter().any(|b| b.paakrevd && b.dokument.contains("Skatteoppgjøret")));
+    let yaml = d::config(md, SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(20_000), ..Default::default() }).unwrap();
+    let b = kontroller("skatt til gode under 100 kr", &yaml);
+    assert_eq!((post(&b.naeringsspesifikasjon, "8300"), post(&b.naeringsspesifikasjon, "8323")), (Some(902), Some(50)));
+    fixtur("regnskap.skatt-til-gode-under-100.2026.md", md);
+}
+
+/// Økningen dekkes av det selskapet hadde til gode, så ingenting kommer tilbake. Er det igjen
+/// under 100 kr, kommer det heller ikke tilbake.
+#[test]
+fn skatten_kan_vaere_fastsatt_saa_hoeyt_at_ingenting_kommer_tilbake() {
+    let bank = "dato,beskrivelse,belop\n2026-02-15,Skatteetaten forskuddsskatt 1. termin,-3000\n2026-03-31,Gebyr nettbank,-900\n2026-04-15,Skatteetaten forskuddsskatt 2. termin,-3000\n2026-06-30,Kreditrenter,5000\n";
+    let forskudd: Ett = ("forskuddsskatt 2. termin", "skatt_forskudd", &[]);
+    for fastsatt in ["6000", "5901", "6099"] {
+        let vv = foer(bank, &aarsslutt(&[("belop", "48100")], &[forskudd, ("skatt_til_gode", "hoyere", &[("fastsatt", fastsatt)])]));
+        let md = md(&vv);
+        uten_avvik(md);
+        assert!(rad(md, RAD).contains("| 1 000 |") && rad(md, "Skattekostnad").contains("| 1 902 |"), "{md}");
+    }
+    // 100 kr eller mer skulle kommet tilbake eller vært betalt.
+    for fastsatt in ["5900", "5000", "6100", ""] {
+        let vv = foer(bank, &aarsslutt(&[("belop", "48100")], &[forskudd, ("skatt_til_gode", "hoyere", &[("fastsatt", fastsatt)])]));
+        assert!(vv.neste.as_ref().is_some_and(|s| s.feil.is_some()), "{fastsatt}");
+        assert!(vv.regnskap_md.is_none());
+    }
+    // 1 000 kr er ikke under 100 kr, og penger som kom tilbake, skal stå i fila.
+    let vv = foer(bank, &aarsslutt(&[("belop", "48100")], &[forskudd]));
+    let s = vv.neste.as_ref().expect("spørsmålet om skatt til gode");
+    assert_eq!(s.valg.iter().map(|v| (v.id.as_str(), v.utenfor)).collect::<Vec<_>>(), [("kommet", false), ("hoyere", false), ("annet", true)]);
+    let vv = foer(bank, &aarsslutt(&[("belop", "48100")], &[forskudd, ("skatt_til_gode", "kommet", &[])]));
+    assert!(vv.neste.as_ref().is_some_and(|s| s.feil.as_ref().is_some_and(|f| f.contains("fila fra banken"))));
 }
