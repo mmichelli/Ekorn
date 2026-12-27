@@ -44,7 +44,7 @@ public sealed partial class MainWindow
 
         if (l?["steg"] is { } st)
         {
-            var s = Ui.Stack(10, Ui.Small(st.S("overskrift"), "EkornAccent"), Ui.H3(st.S("tittel")), Ui.Para(st.S("setning")));
+            var s = Ui.Stack(10, Ui.Small(st.S("overskrift")), Ui.H3(st.S("tittel")), Ui.Para(st.S("setning")));
             if (st?["knapp"] is { } k)
             {
                 var value = k.S("verdi");

@@ -118,7 +118,7 @@ Frister som har gått ut (`forfalte`), står sammenfoldet bak `tittel`, og dagen
 ### `oversikt`
 
 ```text
-{ tittel, undertittel,
+{ tittel, undertittel,                          // undertittel er tom når selskapet er fylt inn
   laast_endret: null | {tittel, funn: [tekst]},   // et låst år er endret: vis som en feil
   tilbud: [{id, tekst, knapp, framhevet, aar}],    // id: lag_selskap | fyll_inn | begynn
   startmelding: melding,

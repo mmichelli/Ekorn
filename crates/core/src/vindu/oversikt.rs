@@ -122,6 +122,7 @@ pub struct Tilbud {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Oversikt {
     pub tittel: String,
+    /// Hva Ekorn er, før selskapet er fylt inn. Tom når tittelen er navnet på selskapet.
     pub undertittel: String,
     /// Et låst år er endret: hver fil som ikke stemmer.
     pub laast_endret: Option<(String, Vec<String>)>,
@@ -158,7 +159,7 @@ pub fn oversikt(rot: &Path, u: &Utseende, i_dag: NaiveDate) -> Oversikt {
     }
     Oversikt {
         tittel: kjerne::selskapsnavn(rot).unwrap_or_else(|| "Ekorn".into()),
-        undertittel: t(u, "oversikt.undertittel"),
+        undertittel: if mangler_selskap { t(u, "oversikt.undertittel") } else { String::new() },
         laast_endret: (!funn.is_empty()).then(|| (tr!("Et låst år er endret"), funn)),
         tilbud,
         aar_tittel: t(u, "oversikt.aar"),

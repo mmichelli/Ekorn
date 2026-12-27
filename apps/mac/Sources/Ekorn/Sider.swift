@@ -154,7 +154,6 @@ struct Linje: View {
                 .lineSpacing(look.mellom * 0.8)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 12)
-                .overlay(alignment: .leading) { Rectangle().fill(look.strek).frame(width: 3) }
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             tekst

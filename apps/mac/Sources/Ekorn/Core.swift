@@ -224,9 +224,6 @@ final class Core: ObservableObject {
         return t.map(Taster.vist)
     }
 
-    /// Året som har tasten for «neste»: kortet med `tast`.
-    var nesteAar: Int? { state["oversikt"]["aar"].a.first { $0["tast"].b }?["aar"].i }
-
     /// Om handlingen kan gjøres der eieren står.
     func kan(_ handling: String) -> Bool {
         let mappe = state["mappe"].finnes

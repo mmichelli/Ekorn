@@ -452,7 +452,9 @@ impl Ui {
         side.toem();
         let o = uts(|u| vindu::oversikt::oversikt(rot, u, i_dag()));
         side.legg(&tittel(&o.tittel));
-        side.legg(&etikett(&o.undertittel, &["dim-label"]));
+        if !o.undertittel.is_empty() {
+            side.legg(&etikett(&o.undertittel, &["dim-label"]));
+        }
         if let Some((hode, funn)) = &o.laast_endret {
             let boks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).css_classes(["card", "kort"]).build();
             boks.append(&etikett(hode, &["heading", "error"]));

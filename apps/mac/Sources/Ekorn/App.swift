@@ -235,20 +235,6 @@ struct Detalj: View {
                 .help(navn("lagring"))
             Button { core.gjoer("kommandoer") } label: { Label(core.tx("oversikt.kommandoer"), systemImage: ikon("kommandoer")) }
                 .help(core.tx("oversikt.kommandoer.hjelp"))
-            if let aar = core.nesteAar, core.skjerm == "oversikt" {
-                Button { core.gjoer("neste") } label: {
-                    HStack(spacing: 6) {
-                        Text(core.tx("oversikt.neste").fyll(["aar": String(aar)])).fontWeight(.semibold)
-                        Tast(tast: core.tast("neste"))
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 5)
-                    .foregroundStyle(look.paaAksent)
-                    .background(look.aksent, in: Capsule())
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .help(core.tx("oversikt.neste.hjelp") + (core.tast("neste").map { " · \($0)" } ?? ""))
-            }
         }
     }
 

@@ -133,6 +133,8 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let s = o.ok(json!({"cmd": "open", "path": rot}));
     let tilbud = &s["state"]["oversikt"]["tilbud"];
     assert_eq!(tilbud[0]["id"], "lag_selskap", "{tilbud}");
+    // Før selskapet er fylt inn, sier siden hva Ekorn er. Etterpå er navnet på selskapet nok.
+    assert_ne!(s["state"]["oversikt"]["undertittel"], "");
     // Fargene står ferdige, lyse og mørke, for et vindu som ikke har paletten selv.
     assert_eq!(s["state"]["farger"]["lys"]["aksent"], "#2F63B0");
     assert_eq!(s["state"]["farger"]["mork"]["grunn"], "#12161E");
@@ -215,6 +217,7 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     assert_eq!(k["result"]["dialog"]["svarfelt"], "verdi");
     o.ok(json!({"cmd": "tallgrunnlag", "aar": 2025, "verdi": "50000"}));
     let s = o.ok(json!({"cmd": "filer", "aar": 2025}));
+    assert_eq!(s["state"]["oversikt"]["undertittel"], "");
     let kort = &s["state"]["oversikt"]["aar"][0];
     assert_eq!(kort["aar"], 2025);
     // Svaret står på raden med knappen, og ikke en gang til på kortet.

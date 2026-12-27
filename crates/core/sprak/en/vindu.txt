@@ -58,12 +58,6 @@ en: Commands
 nb: Søk i alt som kan gjøres nå
 en: Search everything you can do now
 
-nb: Neste steg for {aar}
-en: Next step for {aar}
-
-nb: Åpne neste steg på årskortet
-en: Open the next step on the year card
-
 nb: Vis eller skjul fristene
 en: Show or hide the deadlines
 

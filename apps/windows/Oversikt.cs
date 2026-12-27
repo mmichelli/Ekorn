@@ -12,7 +12,7 @@ public sealed partial class MainWindow
         var o = State["oversikt"];
         var page = Ui.Stack(16);
         page.Children.Add(Ui.H1(o.S("tittel")));
-        page.Children.Add(Ui.Para(o.S("undertittel"), "EkornDim"));
+        if (o.Maybe("undertittel") is { Length: > 0 } about) page.Children.Add(Ui.Para(about, "EkornDim"));
         if (o?["laast_endret"] is { } changed)
             page.Children.Add(Ui.Bar(string.Join("\n", changed.Strings("funn")), InfoBarSeverity.Error, changed.S("tittel")));
         foreach (var t in o.A("tilbud"))
@@ -100,8 +100,7 @@ public sealed partial class MainWindow
         title.FontWeight = sign == "naa" ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
         if (sign == "naa") title.FontSize = Math.Round(Ui.Base * 1.07);
         body.Children.Add(title);
-        if (r.Maybe("neste") is { } next)
-            body.Children.Add(Ui.Well(Ui.Stack(4, Ui.Small(Text("oversikt.neste_her"), "EkornAccent"), Ui.Para(next)), "EkornNext"));
+        if (r.Maybe("neste") is { } next) body.Children.Add(Ui.Para(next));
         if (r.Maybe("under") is { } under)
             body.Children.Add(r.B("under_dempet") ? Ui.Small(under) : Ui.Para(under));
 
