@@ -295,6 +295,26 @@ MCSkattTilGodeHendelser ==
 
 MCSkattTilGodeAapning == [MCUtenFradragAapning EXCEPT !.bank = 80, !.skatt = 20]
 
+\* Fjorårets skatt fastsatt annerledes enn avsatt. Selskapet skylder 20 (5 kr) ved
+\* inngangen til året. Skatten kan betales, betales for mye og komme tilbake, og
+\* den kan være fastsatt høyere (betalt), lavere med penger tilbake, og lavere med
+\* en rest som går ut av balansen. Vaktene prøves begge veier: 20 ut av balansen
+\* ville gi en fastsatt skatt på 0, og endringen går bare én vei i året. Renter på
+\* 400 (100 kr) gir 88 i skatt året etter, så det andre året har også avsatt skatt.
+\* Skatten er under 100 kr, så en rest kan også gå ut fordi den ikke kreves inn.
+MCSkattFastsattHendelser ==
+         [type : {"skatt_betalt"}, belop : {12, 20}]
+    \cup [type : {"skatt_ikke_krevd"}, belop : {8}]
+    \cup [type : {"skatt_for_mye"}, belop : {8}]
+    \cup [type : {"skatt_tilbake"}, belop : {8}]
+    \cup [type : {"skatt_fastsatt_hoyere"}, belop : {4}]
+    \cup [type : {"skatt_fastsatt_tilbake"}, belop : {4, 8}]
+    \cup [type : {"skatt_fastsatt_lavere"}, belop : {8, 20}]
+    \cup [type : {"renteinntekt"}, belop : {400}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0}]
+
+MCSkattFastsattAapning == MCSkattTilGodeAapning
+
 MCInit == Init /\ steg = 0
 
 \* Grensene står først: TLC leser leddene i rekkefølge, og regner da ikke ut

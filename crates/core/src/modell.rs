@@ -164,6 +164,9 @@ pub struct Lopende {
     pub utbetalt: i64,
     /// Fjorårets betalbar skatt som ikke kreves inn (under 100 kr), ført mot skattekostnaden.
     pub ikke_krevd: i64,
+    /// Fjorårets skatt fastsatt annerledes enn avsatt, ført mot skattekostnaden: positiv når
+    /// den ble fastsatt høyere (for lite avsatt), negativ når den ble fastsatt lavere.
+    pub skatt_fastsatt: i64,
     /// Aksjer skrevet ned i året: markedsbaserte aksjer til markedsverdi, og aksjer i andre
     /// selskaper til virkelig verdi.
     pub nedskrevet: i64,
@@ -210,6 +213,8 @@ pub struct Fjor {
     /// ikke kreves inn. Kan være negativ.
     pub skattekostnad: i64,
     pub skatt_ikke_krevd: i64,
+    /// Fjorårets skatt fastsatt annerledes enn avsatt: positiv når den ble fastsatt høyere.
+    pub skatt_fastsatt: i64,
     pub kildeskatt: i64,
     /// Endringen i utsatt skattefordel: positiv når fordelen er redusert.
     pub utsatt: i64,
@@ -421,6 +426,16 @@ pub enum Hendelse {
     /// (skattebetalingsloven § 11-5). Finansinntekt i regnskapet, og ikke skattepliktig inntekt
     /// (skatteloven § 5-60): permanent forskjell i skattemeldingen.
     RenteSkattTilbake { belop: i64 },
+    /// Skatten for fjoråret er fastsatt høyere enn det som var avsatt, og forskjellen er betalt:
+    /// for lite avsatt skatt er skattekostnad i året skatteoppgjøret kommer. Skattepliktig
+    /// inntekt endres ikke.
+    SkattFastsattHoyere { belop: i64 },
+    /// Skatten for fjoråret er fastsatt lavere enn det som var avsatt, og selskapet får tilbake
+    /// det som var betalt for mye: for mye avsatt skatt reduserer årets skattekostnad.
+    SkattFastsattTilbake { belop: i64 },
+    /// Skatten for fjoråret er fastsatt lavere enn det som var avsatt, og det som står igjen i
+    /// balansen, skal ikke betales. Ingen banktransaksjon: skatteoppgjøret er bilaget.
+    SkattFastsattLavere { belop: i64 },
     Kjop { belop: i64, kategori: Kategori },
     Salg { belop: i64, kost: i64, kategori: Kategori },
     /// Aksjer som er solgt uten at salgssummen er betalt. `belop` er hele salgssummen. Ingen
@@ -541,6 +556,9 @@ impl Hendelse {
             Self::SkattForMye { .. } => "skatt_for_mye",
             Self::SkattTilbake { .. } => "skatt_tilbake",
             Self::RenteSkattTilbake { .. } => "rente_skatt_tilbake",
+            Self::SkattFastsattHoyere { .. } => "skatt_fastsatt_hoyere",
+            Self::SkattFastsattTilbake { .. } => "skatt_fastsatt_tilbake",
+            Self::SkattFastsattLavere { .. } => "skatt_fastsatt_lavere",
             Self::Kjop { .. } => "kjop",
             Self::Salg { .. } => "salg",
             Self::SalgPaaKreditt { .. } => "salg_paa_kreditt",
@@ -600,6 +618,8 @@ impl Hendelse {
             | Self::SkattForMye { belop }
             | Self::SkattTilbake { belop }
             | Self::RenteSkattTilbake { belop }
+            | Self::SkattFastsattHoyere { belop }
+            | Self::SkattFastsattTilbake { belop }
             | Self::Kjop { belop, .. }
             | Self::Salg { belop, .. }
             | Self::SalgDelvisBetalt { belop, .. }
@@ -622,14 +642,14 @@ impl Hendelse {
             | Self::KildeskattMarked { belop }
             | Self::RenteMegler { belop }
             | Self::KostnadMegler { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::UtsattSkattefordel { .. } | Self::FordringMotregnet { .. } | Self::SalgssumMotregnet { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::SkattFastsattLavere { .. } | Self::UtsattSkattefordel { .. } | Self::FordringMotregnet { .. } | Self::SalgssumMotregnet { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterBanklaan { .. } | Self::RenterPaaloept { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } | Self::UtsattSkattefordel { belop } | Self::FordringMotregnet { belop } | Self::SalgssumMotregnet { belop } | Self::RenterLagtTilLaan { belop, .. } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::SkattFastsattLavere { belop } | Self::UtsattSkattefordel { belop } | Self::FordringMotregnet { belop } | Self::SalgssumMotregnet { belop } | Self::RenterLagtTilLaan { belop, .. } | Self::RenterBanklaan { belop } | Self::RenterPaaloept { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
             _ => None,
         }
     }
@@ -719,10 +739,10 @@ impl Tilstand {
     }
 
     /// Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er betalt.
-    /// Skatt som ikke kreves inn, øker den, og kildeskatt og en nedgang i utsatt skattefordel
-    /// reduserer den.
+    /// Skatt som ikke kreves inn, øker den, og kildeskatt, en nedgang i utsatt skattefordel og
+    /// fjorårets skatt fastsatt høyere enn avsatt reduserer den.
     pub fn egenkapital(&self) -> i64 {
-        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() + self.res.ikke_krevd - self.res.kildeskatt - self.res.utsatt - self.res.vedtatt
+        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() + self.res.ikke_krevd - self.res.skatt_fastsatt - self.res.kildeskatt - self.res.utsatt - self.res.vedtatt
     }
 
     pub fn gjeld(&self) -> i64 {
@@ -799,11 +819,18 @@ impl Tilstand {
         rund_ned(22 * if s > 0 { s - self.anvendt(u) } else { 0 }, 100)
     }
 
-    /// Skattekostnaden i resultatregnskapet: årets skatt, kildeskatt trukket i utlandet og
-    /// endringen i utsatt skattefordel, minus fjorårets skatt som ikke kreves inn. Permanente
-    /// forskjeller: skattepliktig inntekt endres ikke.
+    /// Skattekostnaden i resultatregnskapet: årets skatt, kildeskatt trukket i utlandet,
+    /// endringen i utsatt skattefordel og fjorårets skatt fastsatt annerledes enn avsatt, minus
+    /// fjorårets skatt som ikke kreves inn. Permanente forskjeller: skattepliktig inntekt
+    /// endres ikke.
     pub(crate) fn sum_skattekostnad(&self, u: i64) -> i64 {
-        self.skattekostnad(u) + self.res.kildeskatt - self.res.ikke_krevd + self.res.utsatt
+        self.skattekostnad(u) + self.res.kildeskatt - self.res.ikke_krevd + self.res.skatt_fastsatt + self.res.utsatt
+    }
+
+    /// Fjorårets skatt slik den er fastsatt, etter det som er ført i året: det som var avsatt,
+    /// med endringene.
+    fn fastsatt_fjor(&self) -> i64 {
+        self.skatt_ib + self.res.skatt_fastsatt
     }
 
     /// Underskuddet til fremføring etter året, uten øre.
@@ -838,6 +865,9 @@ impl Tilstand {
             SkattForMye { belop } => vec![vec![(1579, belop), (1920, -belop)]],
             SkattTilbake { belop } => vec![vec![(1920, belop), (1579, -belop)]],
             RenteSkattTilbake { belop } => vec![vec![(1920, belop), (8055, -belop)]],
+            SkattFastsattHoyere { belop } => vec![vec![(8300, belop), (1920, -belop)]],
+            SkattFastsattTilbake { belop } => vec![vec![(1920, belop), (8300, -belop)]],
+            SkattFastsattLavere { belop } => vec![vec![(2500, belop), (8300, -belop)]],
             Kjop { belop, kategori } => vec![vec![(kategori.konto(), belop), (1920, -belop)]],
             Salg { belop, kost, kategori } => {
                 vec![vec![(1920, belop), (kategori.konto(), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
@@ -1026,6 +1056,31 @@ impl Tilstand {
             RenteSkattTilbake { belop } => {
                 bal.bank += belop;
                 res.rente_skattefri += belop;
+            }
+            // Bare når det var avsatt skatt for fjoråret, og bare én vei i året. Det som var
+            // avsatt, gjøres opp først, og selskapet kan ikke ha skatt til gode samtidig.
+            SkattFastsattHoyere { belop } => {
+                if belop <= 0 || self.skatt_ib <= 0 || bal.skatt != 0 || bal.skatt_til_gode != 0 || res.skatt_fastsatt < 0 {
+                    return None;
+                }
+                bal.bank -= belop;
+                res.skatt_fastsatt += belop;
+            }
+            // Den fastsatte skatten er fortsatt over 0: en skatt fastsatt til 0 kan bety et
+            // underskudd modellen ikke kjenner.
+            SkattFastsattTilbake { belop } => {
+                if belop <= 0 || bal.skatt_til_gode != 0 || res.skatt_fastsatt > 0 || self.fastsatt_fjor() - belop <= 0 {
+                    return None;
+                }
+                bal.bank += belop;
+                res.skatt_fastsatt -= belop;
+            }
+            SkattFastsattLavere { belop } => {
+                if belop <= 0 || belop > bal.skatt || res.skatt_fastsatt > 0 || self.fastsatt_fjor() - belop <= 0 {
+                    return None;
+                }
+                bal.skatt -= belop;
+                res.skatt_fastsatt -= belop;
             }
             Kjop { belop, kategori } => {
                 bal.bank -= belop;
@@ -1362,6 +1417,7 @@ impl Tilstand {
                     anvendt: self.anvendt(u),
                     skattekostnad: self.sum_skattekostnad(u),
                     skatt_ikke_krevd: self.res.ikke_krevd,
+                    skatt_fastsatt: self.res.skatt_fastsatt,
                     kildeskatt: self.res.kildeskatt,
                     utsatt: self.res.utsatt,
                     aarsresultat: self.aarsresultat(u),
@@ -1445,7 +1501,7 @@ impl Tilstand {
             && s[&8178] == r.tap
             && -s[&8079] == r.reversert
             && s[&8115] == r.nedskrevet
-            && s[&8300] == r.kildeskatt - r.ikke_krevd
+            && s[&8300] == r.kildeskatt - r.ikke_krevd + r.skatt_fastsatt
             && s[&8320] == r.utsatt
             && s[&8920] == 0
             && s[&8960] == 0;
@@ -1459,10 +1515,11 @@ impl Tilstand {
             ("EierposterHoeystTilKostpris", b.ned_datter >= 0 && b.ned_datter <= b.datter && b.ned_tilknyttet >= 0 && b.ned_tilknyttet <= b.tilknyttet && b.ned_andre >= 0 && b.ned_andre <= b.andre),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
             ("UtdelingHarDekning", (f.avsetning <= 0 || self.fri_ek_sist >= 0) && ((f.vedtatt <= 0 && f.tilbakebetalt <= 0) || b.overkurs + self.fri_ek_sist >= 0)),
-            ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt - f.utsatt <= 0 || self.fremfoert == 0),
-            ("SkattKreverInntekt", f.skattekostnad - f.kildeskatt - f.utsatt <= 0 || f.skl_inntekt > f.anvendt),
+            ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt - f.utsatt - f.skatt_fastsatt <= 0 || self.fremfoert == 0),
+            ("SkattKreverInntekt", f.skattekostnad - f.kildeskatt - f.utsatt - f.skatt_fastsatt <= 0 || f.skl_inntekt > f.anvendt),
             ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),
             ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.skatt_ib && self.skatt_ib < 100 * KRONE)),
+            ("FastsattSkattErOverNull", r.skatt_fastsatt == 0 || (self.skatt_ib > 0 && self.skatt_ib + r.skatt_fastsatt > 0)),
             ("AvsluttetAarErDisponert", disponert),
             ("SkattTilGodeBareUtenGjeld", b.skatt == 0 || b.skatt_til_gode == 0),
             ("SkattefordelDekketAvUnderskudd", self.aar_nr == 0 || self.ub[&1070] * 100 <= 22 * self.fremfoert),
@@ -1516,6 +1573,7 @@ impl Tilstand {
             ("reversering_av_nedskrivning", f.reversert),
             ("skattekostnad", f.skattekostnad),
             ("skatt_ikke_krevd", f.skatt_ikke_krevd),
+            ("skatt_fastsatt_endring", f.skatt_fastsatt),
             ("kildeskatt", f.kildeskatt),
             ("endring_utsatt_skatt", f.utsatt),
             ("aarsresultat", f.aarsresultat),

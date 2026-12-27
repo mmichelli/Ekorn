@@ -131,6 +131,9 @@ jobs:
       - name: Modellsjekk av skatt til gode (MCSkattTilGode.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSkattTilGode.cfg MC.tla
+      - name: Modellsjekk av skatt fastsatt til et annet beløp (MCSkattFastsatt.cfg)
+        working-directory: tla
+        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSkattFastsatt.cfg MC.tla
       - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar

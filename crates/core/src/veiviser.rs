@@ -675,6 +675,21 @@ fn aar_i(dato: &str) -> i32 {
 }
 
 /// Hva forskuddsskatt er, og hva som skjer når den er større enn skatten.
+/// Bilaget når skatten for fjoråret er fastsatt til et annet beløp enn det som var avsatt.
+fn fastsatt_bilag() -> (String, String, bool) {
+    (
+        tr!("Skatteoppgjøret, som viser skatten slik den ble fastsatt"),
+        tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Skatteoppgjøret viser hva skatten ble fastsatt til, og dermed hvor mye av beløpet som er skattekostnad i år."),
+        true,
+    )
+}
+
+/// Hjelpen på en betaling til Skatteetaten som er større enn skatten i balansen, når det var
+/// avsatt skatt for fjoråret.
+fn fastsatt_hoyere_hjelp(fjoraar: i32) -> String {
+    tr!("Er betalingen større enn skatten i balansen fordi skatten for {fjoraar} ble fastsatt høyere enn avsatt, velg svaret for det, og skriv skatten slik skatteoppgjøret viser den. Det som manglet, er skattekostnad i år.", fjoraar)
+}
+
 fn forskuddsskatt_hjelp() -> String {
     tr!("Forskuddsskatten for et selskap betales i to like terminer, 15. februar og 15. april året etter inntektsåret, og settes lik skatten ved forrige skattefastsetting (skattebetalingsloven §§ 6-5 og 10-20). Ble skatten lavere i år, er forskuddsskatten større enn skatten i balansen. Er dette en slik termin, velg forskuddsskatt: det som er betalt for mye, har selskapet til gode til skatteoppgjøret.")
 }
@@ -690,6 +705,9 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, valgt: &str, automatisk: bo
         // Forskuddsskatten står ikke i skatteoppgjøret for året den gjør opp: kravet viser den.
         SkattBetalt { .. } if valgt == "skatt_forskudd" => (tr!("Kravet om forskuddsskatt fra Skatteetaten"), b10(), true),
         SkattForMye { .. } => (tr!("Kravet om forskuddsskatt fra Skatteetaten"), b10(), true),
+        // Skatten for fjoråret fastsatt annerledes enn avsatt: skatteoppgjøret viser den.
+        SkattBetalt { .. } if valgt == "skatt_hoyere" => fastsatt_bilag(),
+        SkattFastsattHoyere { .. } | SkattFastsattTilbake { .. } => fastsatt_bilag(),
         SkattTilbake { .. } | RenteSkattTilbake { .. } => (
             tr!("Skatteoppgjøret, som viser hva selskapet fikk tilbake og rentene"),
             tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Skatteoppgjøret viser også hvor mye av innbetalingen som er renter, og dermed hvorfor de ikke er tatt med som skattepliktig inntekt."),
@@ -740,7 +758,7 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, valgt: &str, automatisk: bo
         // Avsetningen ble vedtatt i fjorårets protokoll. Skatt som ikke kreves inn er ikke en
         // banklinje: skatteoppgjøret kreves i steget om skatteoppgjøret.
         // Et vedtatt og ubetalt utbytte er heller ikke det: protokollen kreves i steget om det.
-        UtbetalingAvsetning { .. } | UtbytteVedtattUbetalt { .. } | UtbytteTilGode { .. } | Aarsslutt { .. } | SkattIkkeKrevd { .. } => return None,
+        UtbetalingAvsetning { .. } | UtbytteVedtattUbetalt { .. } | UtbytteTilGode { .. } | Aarsslutt { .. } | SkattIkkeKrevd { .. } | SkattFastsattLavere { .. } => return None,
         // Det som skjer hos megleren, er dokumentert av oversikten derfra over årets transaksjoner,
         // som kreves én gang. Nedskrivning og reversering er ikke en linje på en konto: oppgaven
         // over beholdningen 31.12 kreves i steget om den.
@@ -1113,6 +1131,8 @@ fn betegnelse(h: &Hendelse) -> String {
         RenteAvSkatt { .. } => tr!("Renter på skatt uten fradrag"),
         SkattForMye { .. } | SkattTilbake { .. } => tr!("Skatt til gode"),
         RenteSkattTilbake { .. } => tr!("Renter på tilbakebetalt skatt"),
+        SkattFastsattHoyere { .. } => tr!("Skatt fastsatt høyere enn avsatt"),
+        SkattFastsattTilbake { .. } | SkattFastsattLavere { .. } => tr!("Skatt fastsatt lavere enn avsatt"),
         Kjop { kategori: Kategori::Datter, .. } => tr!("Kjøp av eierpost (datterselskap)"),
         Kjop { kategori: Kategori::Tilknyttet, .. } => tr!("Kjøp av eierpost (tilknyttet selskap)"),
         Kjop { kategori: Kategori::Andre, .. } => tr!("Kjøp av eierpost (andre aksjer)"),
@@ -1401,9 +1421,13 @@ impl Regler<'_> {
 
     /// `foer` er balansen før linja: betalbar skatt og leverandørgjeld avgjør hvor mye av en
     /// betaling som gjør opp gjelden.
-    fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>, foer: &crate::modell::Balanse) -> Result<Vec<Hendelse>, String> {
+    fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>, t: &Tilstand) -> Result<Vec<Hendelse>, String> {
         use Hendelse::*;
+        let foer = &t.bal;
         let (skyldig_skatt, skyldig_lev, til_gode) = (foer.skatt, foer.lev, foer.skatt_til_gode);
+        // Skatten for fjoråret slik den står nå: det som var avsatt, med det som alt er ført
+        // som fastsatt annerledes i året.
+        let avsatt_skatt = t.skatt_ib + t.res.skatt_fastsatt;
         let belop = l.belop.abs();
         let kategori = || {
             let valgt = match svar.and_then(|s| s.felt.get("slag")).map(String::as_str) {
@@ -1470,7 +1494,7 @@ impl Regler<'_> {
                     Some(renter) if renter == rest => vec![SkattBetalt { belop: skyldig_skatt }, RenteAvSkatt { belop: rest }],
                     Some(renter) => {
                         return Err(tr!(
-                            "Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skulle vært {rest}. Du skrev {renter}. Viser skatteoppgjøret {renter} i renter, krevde Skatteetaten en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.",
+                            "Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skulle vært {rest}. Du skrev {renter}. Viser skatteoppgjøret {renter} i renter, krevde Skatteetaten en annen skatt enn regnskapet har. Ble skatten fastsatt høyere enn avsatt, velg svaret for det, og skriv skatten og rentene der. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.",
                             belop = kr(belop),
                             skatt = kr(skyldig_skatt),
                             rest = kr(rest),
@@ -1492,6 +1516,91 @@ impl Regler<'_> {
                 ut.push(SkattForMye { belop: belop - skyldig_skatt });
                 ut
             }
+            // Skatten for fjoråret ble fastsatt høyere enn avsatt. Betalingen gjør opp det som
+            // står igjen i balansen, det som manglet er skattekostnad i år, og rentene
+            // Skatteetaten har lagt på, gir ikke fradrag. Tallene står i svaret, og skal til
+            // sammen være betalingen.
+            "skatt_hoyere" if t.skatt_ib > 0 && til_gode == 0 && belop > skyldig_skatt => {
+                let felt = |navn: &str| svar.and_then(|s| s.felt.get(navn)).filter(|r| !r.trim().is_empty());
+                let renter = match felt("renter") {
+                    Some(r) => til_ore(r).filter(|r| *r >= 0),
+                    None => Some(0),
+                };
+                let (Some(fastsatt), Some(renter)) = (felt("fastsatt").and_then(|r| til_ore(r)).filter(|f| *f > avsatt_skatt), renter) else {
+                    return Err(tr!(
+                        "Skriv skatten for {fjoraar} slik skatteoppgjøret viser den, og rentene hvis det er noen. Skatten skal være høyere enn de {avsatt} som var avsatt: betalingen er {belop}, og betalbar skatt i balansen er {skatt}.",
+                        fjoraar = aar_i(&l.dato) - 1,
+                        avsatt = kr(avsatt_skatt),
+                        belop = kr(belop),
+                        skatt = kr(skyldig_skatt)
+                    ));
+                };
+                let mer = fastsatt - avsatt_skatt;
+                if belop != skyldig_skatt + mer + renter {
+                    return Err(tr!(
+                        "Betalingen er {belop}. Med {fastsatt} i fastsatt skatt skulle den vært {forventet}: {skatt} som står igjen av skatten i balansen, {mer} som manglet, og {renter} i renter. Kontroller tallene mot skatteoppgjøret. Er betalingen bare en del av skatten, eller gjelder den noe mer, er det utenfor det Ekorn fører: avklar med regnskapsfører.",
+                        belop = kr(belop),
+                        fastsatt = kr(fastsatt),
+                        forventet = kr(skyldig_skatt + mer + renter),
+                        skatt = kr(skyldig_skatt),
+                        mer = kr(mer),
+                        renter = kr(renter)
+                    ));
+                }
+                let mut ut = Vec::new();
+                if skyldig_skatt > 0 {
+                    ut.push(SkattBetalt { belop: skyldig_skatt });
+                }
+                ut.push(SkattFastsattHoyere { belop: mer });
+                if renter > 0 {
+                    ut.push(RenteAvSkatt { belop: renter });
+                }
+                ut
+            }
+            // Skatten for fjoråret ble fastsatt lavere enn avsatt, og Skatteetaten betaler
+            // tilbake det som var betalt for mye. Det selskapet hadde til gode, gjøres opp
+            // først. Det som står igjen av skatten i balansen, skal ikke betales, og går ut.
+            // Det som kommer tilbake uten rentene, skal være det selskapet har betalt minus
+            // den fastsatte skatten.
+            "skatt_tilbake_lavere" if t.skatt_ib > 0 => {
+                let felt = |navn: &str| svar.and_then(|s| s.felt.get(navn)).filter(|r| !r.trim().is_empty());
+                let renter = match felt("renter") {
+                    Some(r) => til_ore(r).filter(|r| *r >= 0 && *r < belop),
+                    None => Some(0),
+                };
+                let (Some(fastsatt), Some(renter)) = (felt("fastsatt").and_then(|r| til_ore(r)).filter(|f| *f > 0 && *f < avsatt_skatt), renter) else {
+                    return Err(tr!(
+                        "Skriv skatten for {fjoraar} slik skatteoppgjøret viser den, og rentene hvis det er noen. Skatten skal være over 0 og lavere enn de {avsatt} som var avsatt. Ble den fastsatt til 0, kan selskapet ha et underskudd Ekorn ikke kjenner: det er utenfor det Ekorn fører, så avklar med regnskapsfører.",
+                        fjoraar = aar_i(&l.dato) - 1,
+                        avsatt = kr(avsatt_skatt)
+                    ));
+                };
+                let mindre = avsatt_skatt - fastsatt;
+                let forventet = til_gode + mindre - skyldig_skatt;
+                if forventet <= 0 || belop - renter != forventet {
+                    return Err(tr!(
+                        "Innbetalingen er {belop}. Med {fastsatt} i fastsatt skatt og {renter} i renter stemmer den ikke med regnskapet: selskapet har betalt {betalt} av skatten for {fjoraar}, og skulle da fått tilbake {tilbake} uten rentene. Kontroller tallene mot skatteoppgjøret. Kom pengene i flere deler, eller gjelder innbetalingen noe mer, er det utenfor det Ekorn fører: avklar med regnskapsfører.",
+                        belop = kr(belop),
+                        fastsatt = kr(fastsatt),
+                        renter = kr(renter),
+                        betalt = kr(avsatt_skatt - skyldig_skatt + til_gode),
+                        fjoraar = aar_i(&l.dato) - 1,
+                        tilbake = kr(forventet.max(0))
+                    ));
+                }
+                let mut ut = Vec::new();
+                if til_gode > 0 {
+                    ut.push(SkattTilbake { belop: til_gode });
+                }
+                ut.push(SkattFastsattTilbake { belop: forventet - til_gode });
+                if skyldig_skatt > 0 {
+                    ut.push(SkattFastsattLavere { belop: skyldig_skatt });
+                }
+                if renter > 0 {
+                    ut.push(RenteSkattTilbake { belop: renter });
+                }
+                ut
+            }
             // Skatt selskapet hadde til gode kommer tilbake, med eller uten renter. Rentene
             // står i svaret, og resten skal være det selskapet har til gode: er det noe annet,
             // har Skatteetaten fastsatt en annen skatt enn regnskapet har.
@@ -1507,6 +1616,14 @@ impl Regler<'_> {
                     Some(r) => til_ore(r).filter(|r| *r >= 0),
                     None => Some(0),
                 };
+                if renter != Some(belop - til_gode) && t.skatt_ib > 0 {
+                    return Err(tr!(
+                        "Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Da skal rentene være {rest}: skriv dem slik skatteoppgjøret viser dem. Viser skatteoppgjøret andre renter, har Skatteetaten fastsatt en annen skatt enn regnskapet har. Ble den fastsatt lavere enn avsatt, velg svaret for det.",
+                        til_gode = kr(til_gode),
+                        belop = kr(belop),
+                        rest = kr(belop - til_gode)
+                    ));
+                }
                 if renter != Some(belop - til_gode) {
                     return Err(tr!(
                         "Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Da skal rentene være {rest}: skriv dem slik skatteoppgjøret viser dem. Viser skatteoppgjøret andre renter, har Skatteetaten fastsatt en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.",
@@ -1607,7 +1724,7 @@ impl Regler<'_> {
             "salg" | "kjop" | "delt" | "delt_vedtatt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
             _ => {}
         }
-        let hendelser = if valgt == "vedtatt" { vec![Hendelse::UtbytteVedtatt { belop }] } else { self.hendelser(l, valgt, None, &tilstand.bal).ok()? };
+        let hendelser = if valgt == "vedtatt" { vec![Hendelse::UtbytteVedtatt { belop }] } else { self.hendelser(l, valgt, None, tilstand).ok()? };
         if tilstand.utfoer(&hendelser[0]).is_some() {
             return None;
         }
@@ -1651,7 +1768,7 @@ impl Regler<'_> {
                 deler.push(if b.laan > 0 { tr!("Var det nedbetaling av lånet selskapet har fra deg, velg det. Ellers: snakk med en regnskapsfører.") } else { tr!("Snakk med en regnskapsfører om hva utbetalingen var.") });
                 deler.join(" ")
             }
-            "skatt" => tr!("Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Er dette forskuddsskatt som er større enn skatten, velg svaret for det: da står resten til gode hos Skatteetaten. Annen skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.", skatt = kr(b.skatt), belop),
+            "skatt" => tr!("Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Er dette forskuddsskatt som er større enn skatten, velg svaret for det: da står resten til gode hos Skatteetaten. Ble skatten for i fjor fastsatt høyere enn avsatt, velg svaret for det når det står i lista. Annen skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.", skatt = kr(b.skatt), belop),
             "leverandor" if b.lev > 0 => tr!("Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.", lev = kr(b.lev), belop),
             "leverandor" => tr!("Leverandørgjeld fra i fjor er 0 kr, så ingen regning sto ubetalt 31.12 i fjor. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere."),
             _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører."),
@@ -1736,6 +1853,17 @@ impl Regler<'_> {
                 tilbake.felt.push(Felt { valgfritt: true, ..belopsfelt("renter", &tr!("Renter Skatteetaten har lagt til, slik skatteoppgjøret viser dem (la stå tomt hvis ingen)")) });
                 alle.push(tilbake);
             }
+            // Skatten for fjoråret fastsatt lavere enn avsatt: det som var betalt for mye, kommer tilbake.
+            if tilstand.skatt_ib > 0 {
+                let mut lavere = valg(
+                    "skatt_tilbake_lavere",
+                    &tr!("Skatt tilbake fra Skatteetaten, fordi skatten for {fjoraar} ble fastsatt lavere enn avsatt", fjoraar = aar_i(&l.dato) - 1),
+                    &tr!("Skatten var avsatt med {avsatt}. Det den ble fastsatt lavere, trekkes fra årets skattekostnad, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt til, føres som «andre finansinntekter», og er ikke skattepliktige.", avsatt = kr(tilstand.skatt_ib + tilstand.res.skatt_fastsatt)),
+                );
+                lavere.felt.push(belopsfelt("fastsatt", &tr!("Skatten for {fjoraar}, slik skatteoppgjøret viser den", fjoraar = aar_i(&l.dato) - 1)));
+                lavere.felt.push(Felt { valgfritt: true, ..belopsfelt("renter", &tr!("Renter Skatteetaten har lagt til, slik skatteoppgjøret viser dem (la stå tomt hvis ingen)")) });
+                alle.push(lavere);
+            }
             if b.fordring > 0 {
                 alle.push(valg("til_gode", &tr!("Utbytte selskapet hadde til gode ({fordring} står igjen)", fordring = kr(b.fordring)), &tr!("Utbyttet ble vedtatt et tidligere år og er inntektsført da. Innbetalingen reduserer «kortsiktige fordringer», og er ikke en ny inntekt.")));
             }
@@ -1774,6 +1902,12 @@ impl Regler<'_> {
                     til_gode = kr(b.skatt_til_gode)
                 ));
                 lov.push("sktl 5-60".into());
+            } else if har(&tekst, &ORD_SKATT) && tilstand.skatt_ib > 0 {
+                hjelp.push(tr!(
+                    "Selskapet har ikke skatt til gode i balansen. Kommer pengene fordi skatten for {fjoraar} ble fastsatt lavere enn de {avsatt} som var avsatt, velg svaret for det, og skriv skatten og rentene slik skatteoppgjøret viser dem. Er det noe annet, velg «Noe annet».",
+                    fjoraar = aar_i(&l.dato) - 1,
+                    avsatt = kr(tilstand.skatt_ib + tilstand.res.skatt_fastsatt)
+                ));
             } else if har(&tekst, &ORD_SKATT) {
                 hjelp.push(tr!("Selskapet har ikke skatt til gode i balansen, så penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Er det det, velg «Noe annet»."));
             } else if har(&tekst, &ORD_AVVIKLING) {
@@ -1897,6 +2031,17 @@ impl Regler<'_> {
                     forsinket.felt.push(Felt { valgfritt: true, ..belopsfelt("rentetillegg", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg), la stå tomt hvis ingen")) });
                     alle.push(forsinket);
                 }
+                // Skatten for fjoråret fastsatt høyere enn avsatt: det som manglet, er skattekostnad.
+                if tilstand.skatt_ib > 0 && b.skatt_til_gode == 0 && belop > b.skatt {
+                    let mut hoyere = valg(
+                        "skatt_hoyere",
+                        &tr!("Betaling av skatt for {fjoraar}, som ble fastsatt høyere enn avsatt", fjoraar = aar_i(&l.dato) - 1),
+                        &tr!("Skatten var avsatt med {avsatt}. Det den ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag.", avsatt = kr(tilstand.skatt_ib + tilstand.res.skatt_fastsatt)),
+                    );
+                    hoyere.felt.push(belopsfelt("fastsatt", &tr!("Skatten for {fjoraar}, slik skatteoppgjøret viser den", fjoraar = aar_i(&l.dato) - 1)));
+                    hoyere.felt.push(Felt { valgfritt: true, ..belopsfelt("renter", &tr!("Renter Skatteetaten har lagt på skatten (rentetillegg), la stå tomt hvis ingen")) });
+                    alle.push(hoyere);
+                }
                 if belop > b.skatt {
                     let forklaring = if b.skatt > 0 {
                         tr!("{skatt} gjør opp «betalbar skatt» i balansen. Resten, {rest}, har selskapet til gode hos Skatteetaten: det kommer tilbake etter skatteoppgjøret, og er ikke en kostnad.", skatt = kr(b.skatt), rest = kr(belop - b.skatt))
@@ -1954,11 +2099,17 @@ impl Regler<'_> {
                         ));
                         lov.push("sktl 6-40".into());
                         hjelp.push(forskuddsskatt_hjelp());
+                        if tilstand.skatt_ib > 0 && b.skatt_til_gode == 0 {
+                            hjelp.push(fastsatt_hoyere_hjelp(aar_i(&l.dato) - 1));
+                        }
                     } else {
                         hjelp.push(tr!("Betalingen til Skatteetaten kan ikke knyttes til betalbar skatt i balansen."));
                         // Svaret for forskuddsskatt finnes bare når betalingen er større enn skatten.
                         if belop > b.skatt {
                             hjelp.push(forskuddsskatt_hjelp());
+                        }
+                        if tilstand.skatt_ib > 0 && b.skatt_til_gode == 0 && belop > b.skatt {
+                            hjelp.push(fastsatt_hoyere_hjelp(aar_i(&l.dato) - 1));
                         }
                     }
                 } else if har(&tekst, &ORD_FOND) {
@@ -2598,7 +2749,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let foert = match valgt.as_str() {
             "aksjeinnskudd" => regler.aksjeinnskudd(l, aksjeinnskudd).map(|h| vec![h]),
             "overkurs_tilbake" => regler.overkurs_tilbake(l, tilstand.res.tilbakebetalt).map(|h| vec![h]),
-            _ => regler.hendelser(l, &valgt, svar.as_ref(), &tilstand.bal),
+            _ => regler.hendelser(l, &valgt, svar.as_ref(), &tilstand),
         };
         let hendelser = match foert {
             Ok(h) => h,
@@ -2677,7 +2828,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 Hendelse::RenterUtlaan { belop, kategori } => utlaansrenter[slagnr(*kategori)] += belop,
                 _ => {}
             }
-            logg.push((l.dato.clone(), l.beskrivelse.clone(), fortegn * h.belop().unwrap_or(0), sprak::med(Sprak::Nb, || merk(h, betegnelse(h)))));
+            // Det som går ut av betalbar skatt uten å betales, er ikke en linje i banken:
+            // det står på raden for skatten under «Skattemessig».
+            if !matches!(h, Hendelse::SkattFastsattLavere { .. }) {
+                logg.push((l.dato.clone(), l.beskrivelse.clone(), fortegn * h.belop().unwrap_or(0), sprak::med(Sprak::Nb, || merk(h, betegnelse(h)))));
+            }
             match h {
                 Hendelse::Kjop { belop, .. } if !g.selskap.eierposter.iter().any(|p| p.kjopt_aar == Some(aar) && p.kostpris == *belop) => merknader.legg(|| {
                     tr!(
@@ -2830,10 +2985,23 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         if skatt_ib < 100 * crate::modell::KRONE {
             alle.push(valg("under_100", &tr!("Ingenting å betale: beløpet var under 100 kr"), &tr!("Skatten for {fjoraar} ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skatteoppgjøret er bilaget.", fjoraar, rest = kr(rest))));
         }
+        // Skatten ble fastsatt lavere enn avsatt, og selskapet har betalt det den ble fastsatt
+        // til. Resten skal ikke betales. Uten en betaling ville skatten vært fastsatt til 0,
+        // og det fører ikke Ekorn.
+        let betalt = skatt_ib + tilstand.res.skatt_fastsatt - rest;
+        if betalt > 0 && tilstand.res.skatt_fastsatt <= 0 {
+            let mut lavere = valg(
+                "lavere",
+                &tr!("Skatten ble fastsatt lavere enn avsatt, og det som ble fastsatt, er betalt"),
+                &tr!("Selskapet har betalt {betalt}. Resten ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skattepliktig inntekt endres ikke. Skatteoppgjøret er bilaget.", betalt = kr(betalt), rest = kr(rest)),
+            );
+            lavere.felt.push(belopsfelt("fastsatt", &tr!("Skatten for {fjoraar}, slik skatteoppgjøret viser den", fjoraar)));
+            alle.push(lavere);
+        }
         alle.push(utenfor(
             "annet",
             &tr!("Noe annet: Skatteetaten krevde et annet beløp, eller skatten ble betalt fra en annen konto"),
-            &tr!("Et annet beløp enn det som er ført, eller en betaling som ikke gikk fra selskapets bankkonto, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det."),
+            &tr!("Et annet beløp enn det Ekorn kan føre her, eller en betaling som ikke gikk fra selskapets bankkonto, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det."),
         ));
         let tekst = if rest == skatt_ib {
             tr!("Ved inngangen til {aar} skyldte selskapet {skatt} i skatt for {fjoraar}, og bankeksporten viser ingen betaling av den. Hva sa skatteoppgjøret for {fjoraar}?", aar, skatt = kr(skatt_ib), fjoraar)
@@ -2864,18 +3032,34 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             vv.merknader = merknader.vist;
             return Ok(vv);
         }
-        let Some((neste, _)) = tilstand.utfoer(&Hendelse::SkattIkkeKrevd { belop: rest }) else {
+        // Skatten går ut av balansen mot årets skattekostnad: fordi den ble fastsatt lavere, eller
+        // fordi et krav under 100 kr ikke kreves inn.
+        let (hendelse, gjelder, hvorfor, utfall) = if svar.valg == "lavere" {
+            // Det som er fastsatt, skal være det som er betalt: da er resten for mye avsatt.
+            if svar.belop("fastsatt") != Some(betalt) {
+                let feil = tr!("Selskapet har betalt {betalt} av skatten for {fjoraar}. Er skatten fastsatt lavere enn avsatt og gjort opp, er det {betalt} skatteoppgjøret viser. Viser det et annet beløp, skylder selskapet fortsatt skatt, eller det har penger til gode: velg «Noe annet». Ingenting er lagret.", betalt = kr(betalt), fjoraar);
+                spoer!(Spoersmaal { feil: Some(feil), ..s })
+            }
+            (
+                Hendelse::SkattFastsattLavere { belop: rest },
+                format!("Skatt for {fjoraar} fastsatt lavere enn avsatt ({})", kr(rest)),
+                tr!("Skatteoppgjøret viser hva skatten ble fastsatt til. Det dokumenterer at resten går ut av balansen mot årets skattekostnad (bokføringsloven § 10)."),
+                tr!("Skatten for {fjoraar} ble fastsatt til {betalt}. Resten ({rest}) går ut mot årets skattekostnad.", fjoraar, betalt = kr(betalt), rest = kr(rest)),
+            )
+        } else {
+            (
+                Hendelse::SkattIkkeKrevd { belop: rest },
+                format!("Betalbar skatt for {fjoraar} som ikke kreves inn ({})", kr(rest)),
+                tr!("Skatteoppgjøret viser at det ikke er noe å betale, fordi kravet er under 100 kr (skattebetalingsforskriften § 10-4-1). Det dokumenterer at gjelden går ut (bokføringsloven § 10)."),
+                tr!("Skatten for {fjoraar} ({rest}) kreves ikke inn, og går ut mot årets skattekostnad.", fjoraar, rest = kr(rest)),
+            )
+        };
+        let Some((neste, _)) = tilstand.utfoer(&hendelse) else {
             spoer!(Spoersmaal { feil: Some(tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører.")), ..s })
         };
         tilstand = neste;
-        vv.bilag.push(Bilagskrav {
-            id: "skatteoppgjoer".into(),
-            gjelder: format!("Betalbar skatt for {fjoraar} som ikke kreves inn ({})", kr(rest)),
-            dokument: tr!("Skatteoppgjøret for {fjoraar}", fjoraar),
-            hvorfor: tr!("Skatteoppgjøret viser at det ikke er noe å betale, fordi kravet er under 100 kr (skattebetalingsforskriften § 10-4-1). Det dokumenterer at gjelden går ut (bokføringsloven § 10)."),
-            paakrevd: true,
-        });
-        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: tr!("Skatten for {fjoraar} ({rest}) kreves ikke inn, og går ut mot årets skattekostnad.", fjoraar, rest = kr(rest)), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+        vv.bilag.push(Bilagskrav { id: "skatteoppgjoer".into(), gjelder, dokument: tr!("Skatteoppgjøret for {fjoraar}", fjoraar), hvorfor, paakrevd: true });
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
     let med_megler = g.megler.is_some();
     let mut kontoer = enkelt(
@@ -4381,6 +4565,17 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let (ikke_krevd, skatt) = (foer.res.ikke_krevd, aarets_skatt.max(0));
         merknader.legg(|| tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(skatt - ikke_krevd), skatt = kr(skatt), ikke_krevd = kr(ikke_krevd), fjoraar = aar - 1));
     }
+    // Fjorårets skatt fastsatt annerledes enn avsatt står i årets skattekostnad.
+    if foer.res.skatt_fastsatt != 0 {
+        let (fastsatt, skatt) = (foer.res.skatt_fastsatt, aarets_skatt.max(0));
+        merknader.legg(|| {
+            if fastsatt > 0 {
+                tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} høyere enn avsatt. Det som manglet, er skattekostnad i år, og endrer ikke skattepliktig inntekt.", aar, kostnad = kr(skatt + fastsatt), skatt = kr(skatt), fastsatt = kr(fastsatt), fjoraar = aar - 1)
+            } else {
+                tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} lavere enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(skatt + fastsatt), skatt = kr(skatt), fastsatt = kr(-fastsatt), fjoraar = aar - 1)
+            }
+        });
+    }
     if foer.res.kildeskatt > 0 {
         let kildeskatt = foer.res.kildeskatt;
         merknader.legg(|| tr!("{kildeskatt} er trukket i kildeskatt i utlandet på årets utbytte. Den står i skattekostnaden, og gir verken fradrag i inntekten eller i norsk skatt (skatteloven § 16-20 første ledd). Har landet trukket mer enn skatteavtalen med Norge tillater, kan det overskytende søkes tilbake derfra. En slik tilbakebetaling fører Ekorn ikke: avklar den med regnskapsfører.", kildeskatt = kr(kildeskatt)));
@@ -4618,7 +4813,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Skattepliktig inntekt før fradrag", f.skl_inntekt),
         ("Anvendt fremført underskudd", f.anvendt),
         ("Skattepliktig inntekt", f.skl_inntekt - f.anvendt),
-        ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd - f.kildeskatt - f.utsatt),
+        ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd - f.skatt_fastsatt - f.kildeskatt - f.utsatt),
     ] {
         // Med aksjer i andre selskaper som er skrevet ned, gjelder raden mer enn de børsnoterte.
         if navn == UTEN_FRADRAG_SKATT || navn == RENTE_AV_SKATT_SKATT || navn == RENTE_SKATTEFRI_SKATT {
@@ -4638,6 +4833,11 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     // Fjorårets skatt som ikke kreves inn, trekkes fra skattekostnaden (spor::IKKE_KREVD_RAD).
     if f.skatt_ikke_krevd != 0 {
         ut += &en(&format!("Avsatt skatt for {} som ikke kreves inn (skattebetalingsforskriften § 10-4-1)", aar - 1), -f.skatt_ikke_krevd);
+    }
+    // Fjorårets skatt fastsatt annerledes enn avsatt er skattekostnad i år, med fortegn
+    // (spor::FASTSATT_RAD).
+    if f.skatt_fastsatt != 0 {
+        ut += &en(&format!("For lite (+) / for mye (−) avsatt skatt for {} (skatteoppgjøret)", aar - 1), f.skatt_fastsatt);
     }
     // Kildeskatt trukket i utlandet legges til skattekostnaden (spor::KILDESKATT_RAD).
     if f.kildeskatt != 0 {

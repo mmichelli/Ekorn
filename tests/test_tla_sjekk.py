@@ -1080,6 +1080,58 @@ def test_skatt_til_gode() -> None:
     assert any("skatt til gode 31.12" in a for a in feil), feil
 
 
+def _skatt_fastsatt(navn: str, endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på et år der fjorårets skatt ble fastsatt annerledes enn avsatt."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / f"regnskap.skatt-fastsatt-{navn}.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(SELSKAP_RENTE_AV_SKATT, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_skatt_fastsatt() -> None:
+    k = t.klassifiser
+    assert k(-50000, "Skatt fastsatt høyere enn avsatt", "Skatteetaten restskatt", None) == {"type": "skatt_fastsatt_hoyere", "belop": 50000}
+    assert k(50000, "Skatt fastsatt lavere enn avsatt", "Skatteetaten tilbakebetaling", None) == {"type": "skatt_fastsatt_tilbake", "belop": 50000}
+    # Fastsatt 500 kr høyere, og betalt: skattekostnaden er årets skatt og de 500.
+    ut = _skatt_fastsatt("hoyere")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"], b["skattepliktig_inntekt_foer_fradrag"]) == (50000, 140200, 90200, 410000), b
+    assert ut["res"]["ub"][8300] == 140200 and ut["res"]["ub"][2500] == -90200, ut["res"]["ub"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2026) == [], t.kontroller_saft(sti, 2026)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+    # Fastsatt 1 000 kr lavere: resten går ut av balansen uten en linje i banken.
+    ut = _skatt_fastsatt("lavere")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"]) == (-100000, -9800, 90200), b
+    # Fastsatt 1 000 kr lavere: 500 kommer tilbake med renter, og 500 går ut av balansen.
+    ut = _skatt_fastsatt("tilbake")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert (b["skatt_fastsatt_endring"], b["skattekostnad"], b["betalbar_skatt"], b["renter_paa_tilbakebetalt_skatt"]) == (-100000, -9800, 90200, 1000), b
+    # Uten raden under «Skattemessig» er de 500 som kom tilbake alt, og skatten står igjen i balansen.
+    rad = "| For lite (+) / for mye (−) avsatt skatt for 2025 (skatteoppgjøret) | -1 000 |\n"
+    feil = _skatt_fastsatt("tilbake", [(rad, "")])["avvik"]
+    assert any("Betalbar skatt" in a for a in feil), feil
+    # Ført som betaling av skatt selskapet ikke skylder, nektes linjen.
+    rad = "| 2026-09-20 | Skatteetaten restskatt | -500 | Skatt fastsatt høyere enn avsatt |"
+    feil = _skatt_fastsatt("hoyere", [(rad, rad.replace("Skatt fastsatt høyere enn avsatt", "Betalbar skatt"))])["avvik"]
+    assert any("betalbar skatt" in a.lower() for a in feil), feil
+    # En skatt fastsatt til 0 fører ikke modellen: da kan selskapet ha et underskudd den ikke kjenner.
+    rad = "| For lite (+) / for mye (−) avsatt skatt for 2025 (skatteoppgjøret) | -1 000 |"
+    feil = _skatt_fastsatt("tilbake", [(rad, rad.replace("-1 000", "-5 000"))])["avvik"]
+    assert any("over 0" in a for a in feil), feil
+
+
 SELSKAP_MOTREGNING = """
 selskap:
   navn: "Eksempel Holding AS"
@@ -1507,7 +1559,7 @@ def main() -> int:
                test_kostnad_uten_fradrag, test_motregning_mot_laan_fra_selskap,
                test_laan_fra_selskap_som_er_blitt_kortsiktig,
                test_renter_til_selskap_i_samme_konsern, test_rentebegrensning_er_ikke_bokfoering,
-               test_rente_av_skatt, test_skatt_til_gode]
+               test_rente_av_skatt, test_skatt_til_gode, test_skatt_fastsatt]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

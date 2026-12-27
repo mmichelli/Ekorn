@@ -276,8 +276,8 @@ en: If it was a repayment of the loan you gave the company, choose that. Otherwi
 nb: Snakk med en regnskapsfører om hva utbetalingen var.
 en: Talk to your accountant about what the payment was.
 
-nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Er dette forskuddsskatt som er større enn skatten, velg svaret for det: da står resten til gode hos Skatteetaten. Annen skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
-en: Tax payable in the balance sheet is {skatt}, and the amount is {belop}. If this is advance tax that came to more than the tax, choose the answer for that: the rest is then owed to the company by the Norwegian Tax Administration (Skatteetaten). Other tax beyond what was provided for is outside what Ekorn can do. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
+nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Er dette forskuddsskatt som er større enn skatten, velg svaret for det: da står resten til gode hos Skatteetaten. Ble skatten for i fjor fastsatt høyere enn avsatt, velg svaret for det når det står i lista. Annen skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Tax payable in the balance sheet is {skatt}, and the amount is {belop}. If this is advance tax that came to more than the tax, choose the answer for that: the rest is then owed to the company by the Norwegian Tax Administration (Skatteetaten). If last year's tax was assessed at more than was set aside, choose the answer for that when it is in the list. Other tax beyond what was set aside is outside what Ekorn can do. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
 
 nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Ble regningen større enn det som var satt av, velg svaret for det: da gjør {lev} opp gjelden, og resten er en kostnad i år. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
 en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill came to more than was set aside, choose the answer for that: {lev} then settles the debt, and the rest is an expense this year. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
@@ -1066,8 +1066,8 @@ en: The tax for {fjoraar} ({rest}) comes off the balance sheet, and this year's 
 nb: Noe annet: Skatteetaten krevde et annet beløp, eller skatten ble betalt fra en annen konto
 en: Something else: the Norwegian Tax Administration (Skatteetaten) asked for a different amount, or the tax was paid from another account
 
-nb: Et annet beløp enn det som er ført, eller en betaling som ikke gikk fra selskapets bankkonto, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: An amount other than the one entered, or a payment that didn't come from the company's bank account, is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
+nb: Et annet beløp enn det Ekorn kan føre her, eller en betaling som ikke gikk fra selskapets bankkonto, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
+en: An amount Ekorn can't book here, or a payment that didn't come from the company's bank account, is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
 
 nb: Ved inngangen til {aar} skyldte selskapet {skatt} i skatt for {fjoraar}, og bankeksporten viser ingen betaling av den. Hva sa skatteoppgjøret for {fjoraar}?
 en: At the start of {aar}, the company owed {skatt} in tax for {fjoraar}, and the bank export shows no payment of it. What did the tax assessment for {fjoraar} say?
@@ -2868,8 +2868,8 @@ en: How much of the amount is late-payment interest?
 nb: Forsinkelsesrenter til Skatteetaten (skatten ble betalt etter forfall)
 en: Late-payment interest to the Norwegian Tax Administration (the tax was paid after its due date)
 
-nb: Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skulle vært {rest}. Du skrev {renter}. Viser skatteoppgjøret {renter} i renter, krevde Skatteetaten en annen skatt enn regnskapet har. Det er utenfor det Ekorn fører: avklar med regnskapsfører.
-en: The payment is {belop}, and tax payable in the balance sheet is {skatt}, so the interest should be {rest}. You entered {renter}. If the tax assessment shows {renter} in interest, the tax Skatteetaten charged differs from the tax in the accounts. That is outside what Ekorn can do: check with your accountant.
+nb: Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skulle vært {rest}. Du skrev {renter}. Viser skatteoppgjøret {renter} i renter, krevde Skatteetaten en annen skatt enn regnskapet har. Ble skatten fastsatt høyere enn avsatt, velg svaret for det, og skriv skatten og rentene der. Ellers er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The payment is {belop}, and tax payable in the balance sheet is {skatt}, so the interest should be {rest}. You entered {renter}. If the tax assessment shows {renter} in interest, the tax Skatteetaten charged differs from the tax in the accounts. If the tax was assessed at more than was set aside, choose the answer for that, and enter the tax and the interest there. Otherwise it is outside what Ekorn can do: check with your accountant.
 
 nb: Oppgi rentene slik skatteoppgjøret viser dem. Betalingen er {belop}, og betalbar skatt i balansen er {skatt}, så rentene skal være {rest}.
 en: Enter the interest as the tax assessment shows it. The payment is {belop}, and tax payable in the balance sheet is {skatt}, so the interest should be {rest}.
@@ -2945,3 +2945,72 @@ en: What happens now:
   - Your answers are saved, and nothing is lost.
   - If the money came back in {aar}, the payment is in the bank export: answer that it is tax the company was owed, or add the line if it is missing, and run the guide again.
   - If it did not come back in {aar}, your accountant must do the books for {aar}: ekorn review {aar} shows what Ekorn has worked out so far.
+
+nb: Betaling av skatt for {fjoraar}, som ble fastsatt høyere enn avsatt
+en: Payment of tax for {fjoraar}, which was assessed at more than was set aside
+
+nb: Betalingen er {belop}. Med {fastsatt} i fastsatt skatt skulle den vært {forventet}: {skatt} som står igjen av skatten i balansen, {mer} som manglet, og {renter} i renter. Kontroller tallene mot skatteoppgjøret. Er betalingen bare en del av skatten, eller gjelder den noe mer, er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The payment is {belop}. With the tax assessed at {fastsatt} it should have been {forventet}: {skatt} still owed of the tax in the balance sheet, {mer} that was missing, and {renter} in interest. Check the figures against the tax assessment. If the payment is only part of the tax, or covers something more, that is outside what Ekorn can do: check with your accountant.
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Skatteoppgjøret viser hva skatten ble fastsatt til, og dermed hvor mye av beløpet som er skattekostnad i år.
+en: What is in the books must be documented (Bookkeeping Act § 10). The tax assessment shows what the tax was assessed at, and so how much of the amount is tax expense this year.
+
+nb: Er betalingen større enn skatten i balansen fordi skatten for {fjoraar} ble fastsatt høyere enn avsatt, velg svaret for det, og skriv skatten slik skatteoppgjøret viser den. Det som manglet, er skattekostnad i år.
+en: If the payment is larger than the tax in the balance sheet because the tax for {fjoraar} was assessed at more than was set aside, choose the answer for that, and enter the tax as the tax assessment shows it. What was missing is tax expense this year.
+
+nb: Innbetalingen er {belop}. Med {fastsatt} i fastsatt skatt og {renter} i renter stemmer den ikke med regnskapet: selskapet har betalt {betalt} av skatten for {fjoraar}, og skulle da fått tilbake {tilbake} uten rentene. Kontroller tallene mot skatteoppgjøret. Kom pengene i flere deler, eller gjelder innbetalingen noe mer, er det utenfor det Ekorn fører: avklar med regnskapsfører.
+en: The payment received is {belop}. With the tax assessed at {fastsatt} and {renter} in interest, it doesn't agree with the accounts: the company has paid {betalt} of the tax for {fjoraar}, and should then have received {tilbake} before interest. Check the figures against the tax assessment. If the money came in several parts, or the payment covers something more, that is outside what Ekorn can do: check with your accountant.
+
+nb: Selskapet har betalt {betalt} av skatten for {fjoraar}. Er skatten fastsatt lavere enn avsatt og gjort opp, er det {betalt} skatteoppgjøret viser. Viser det et annet beløp, skylder selskapet fortsatt skatt, eller det har penger til gode: velg «Noe annet». Ingenting er lagret.
+en: The company has paid {betalt} of the tax for {fjoraar}. If the tax was assessed at less than was set aside and is settled, {betalt} is what the tax assessment shows. If it shows another amount, the company still owes tax, or is owed money: choose "Something else". Nothing has been saved.
+
+nb: Selskapet har betalt {betalt}. Resten ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skattepliktig inntekt endres ikke. Skatteoppgjøret er bilaget.
+en: The company has paid {betalt}. The rest ({rest}) leaves the balance sheet, and this year's tax expense is lower by the same amount. Taxable income does not change. The tax assessment is the supporting document.
+
+nb: Selskapet har ikke skatt til gode i balansen. Kommer pengene fordi skatten for {fjoraar} ble fastsatt lavere enn de {avsatt} som var avsatt, velg svaret for det, og skriv skatten og rentene slik skatteoppgjøret viser dem. Er det noe annet, velg «Noe annet».
+en: The company has no tax refund due in the balance sheet. If the money comes because the tax for {fjoraar} was assessed at less than the {avsatt} set aside, choose the answer for that, and enter the tax and the interest as the tax assessment shows them. If it is something else, choose "Something else".
+
+nb: Selskapet har {til_gode} til gode hos Skatteetaten, og innbetalingen er {belop}. Da skal rentene være {rest}: skriv dem slik skatteoppgjøret viser dem. Viser skatteoppgjøret andre renter, har Skatteetaten fastsatt en annen skatt enn regnskapet har. Ble den fastsatt lavere enn avsatt, velg svaret for det.
+en: The company is owed {til_gode} by the Norwegian Tax Administration (Skatteetaten), and the payment received is {belop}. The interest should then be {rest}: enter it as the tax assessment shows it. If the tax assessment shows different interest, the tax was assessed at a different amount from the one in the accounts. If it was assessed at less than was set aside, choose the answer for that.
+
+nb: Skatt fastsatt høyere enn avsatt
+en: Tax assessed at more than was set aside
+
+nb: Skatt fastsatt lavere enn avsatt
+en: Tax assessed at less than was set aside
+
+nb: Skatt tilbake fra Skatteetaten, fordi skatten for {fjoraar} ble fastsatt lavere enn avsatt
+en: Tax back from the Norwegian Tax Administration (Skatteetaten), because the tax for {fjoraar} was assessed at less than was set aside
+
+nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} høyere enn avsatt. Det som manglet, er skattekostnad i år, og endrer ikke skattepliktig inntekt.
+en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, and the tax for {fjoraar} was assessed at {fastsatt} more than was set aside. What was missing is tax expense this year, and does not change taxable income.
+
+nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og skatten for {fjoraar} ble fastsatt {fastsatt} lavere enn avsatt. Det trekkes fra, så skattekostnaden kan bli negativ, og årsresultatet blir like mye høyere.
+en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, and the tax for {fjoraar} was assessed at {fastsatt} less than was set aside. That is deducted, so the tax expense can be negative, and the result for the year is higher by the same amount.
+
+nb: Skatten ble fastsatt lavere enn avsatt, og det som ble fastsatt, er betalt
+en: The tax was assessed at less than was set aside, and the assessed amount is paid
+
+nb: Skatten for {fjoraar} ble fastsatt til {betalt}. Resten ({rest}) går ut mot årets skattekostnad.
+en: The tax for {fjoraar} was assessed at {betalt}. The rest ({rest}) is taken out against this year's tax expense.
+
+nb: Skatten for {fjoraar}, slik skatteoppgjøret viser den
+en: The tax for {fjoraar}, as the tax assessment shows it
+
+nb: Skatten var avsatt med {avsatt}. Det den ble fastsatt høyere, er skattekostnad i år, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt på, føres som «rentekostnader» og gir ikke fradrag.
+en: {avsatt} was set aside for the tax. What it was assessed at above that is tax expense this year, and does not change taxable income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "interest expense" and is not deductible.
+
+nb: Skatten var avsatt med {avsatt}. Det den ble fastsatt lavere, trekkes fra årets skattekostnad, og endrer ikke skattepliktig inntekt. Renter Skatteetaten har lagt til, føres som «andre finansinntekter», og er ikke skattepliktige.
+en: {avsatt} was set aside for the tax. What it was assessed at below that is deducted from this year's tax expense, and does not change taxable income. Interest the Norwegian Tax Administration (Skatteetaten) has added is entered as "other financial income", and is not taxable.
+
+nb: Skatteoppgjøret viser hva skatten ble fastsatt til. Det dokumenterer at resten går ut av balansen mot årets skattekostnad (bokføringsloven § 10).
+en: The tax assessment shows what the tax was assessed at. It documents that the rest leaves the balance sheet against this year's tax expense (Bookkeeping Act § 10).
+
+nb: Skatteoppgjøret, som viser skatten slik den ble fastsatt
+en: The tax assessment, which shows the tax as it was assessed
+
+nb: Skriv skatten for {fjoraar} slik skatteoppgjøret viser den, og rentene hvis det er noen. Skatten skal være høyere enn de {avsatt} som var avsatt: betalingen er {belop}, og betalbar skatt i balansen er {skatt}.
+en: Enter the tax for {fjoraar} as the tax assessment shows it, and the interest if there is any. The tax must be more than the {avsatt} set aside: the payment is {belop}, and tax payable in the balance sheet is {skatt}.
+
+nb: Skriv skatten for {fjoraar} slik skatteoppgjøret viser den, og rentene hvis det er noen. Skatten skal være over 0 og lavere enn de {avsatt} som var avsatt. Ble den fastsatt til 0, kan selskapet ha et underskudd Ekorn ikke kjenner: det er utenfor det Ekorn fører, så avklar med regnskapsfører.
+en: Enter the tax for {fjoraar} as the tax assessment shows it, and the interest if there is any. The tax must be above 0 and less than the {avsatt} set aside. If it was assessed at 0, the company may have a loss Ekorn doesn't know about: that is outside what Ekorn can do, so check with your accountant.
