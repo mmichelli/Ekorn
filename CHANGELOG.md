@@ -769,6 +769,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Mindre pynt.** Den fargede streken langs kanten av meldingene (Mac) og boksen «Neste steg» (Windows)
   er borte, og det er også skyggen og den blå rammen på årskortet (Mac). Under navnet på selskapet står
   det ikke lenger hva Ekorn er.
+- **Én knapp for neste steg,** på årskortet. Den samme knappen sto også øverst i vinduet på Mac og
+  Windows. Tasten for neste steg virker som før.
 - **Et dobbelttrykk på det siste svaret** skriver ikke lenger regnskapet før du har sett tallene (Linux).
 - **Å fjerne et lagringssted og å godkjenne hvem som kan lese kopiene** må bekreftes med et ord, likt
   på Linux, Mac og Windows. Feiler det å legge til et sted, blir det du har skrevet stående.

@@ -220,12 +220,6 @@ internal static class Ui
 
     public static readonly FontFamily Mono = new("Cascadia Mono,Consolas");
 
-    /// `{navn}` in a text from `tekster`, filled in.
-    public static string Fill(string text, params (string Name, string Value)[] values)
-    {
-        foreach (var (n, v) in values) text = text.Replace("{" + n + "}", v);
-        return text;
-    }
 }
 
 /// Lays its children out left to right, and on to the next line when there is no room.

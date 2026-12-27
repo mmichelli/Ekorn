@@ -374,7 +374,7 @@ impl Utseende {
         if let Some(Value::Object(ord)) = endringer.get_mut("words") {
             ignorert = ord.keys().filter(|id| beskyttet(id)).cloned().collect();
             ignorert.sort();
-            ord.retain(|id, _| !beskyttet(id));
+            ord.retain(|id, _| !beskyttet(id) && !BORTE.contains(&id.as_str()));
         }
         match Utseende::default().med(&endringer) {
             Ok(u) => lest(u, None, ignorert),
@@ -537,6 +537,10 @@ pub fn beskyttet(id: &str) -> bool {
     BESKYTTET.iter().any(|p| id.starts_with(p))
 }
 
+/// Tekster eldre utgaver hadde. Står de i en fil fra før, hoppes de over uten et ord:
+/// ellers ville hele utseendet falle tilbake til Ekorns eget.
+const BORTE: [&str; 2] = ["oversikt.neste", "oversikt.neste.hjelp"];
+
 /// Alle tekstene som har en id, med Ekorns egen ordlyd. De som ikke er [`beskyttet`]
 /// kan byttes. Advarsler, avvik og det som føres i loggen står med vilje ikke her.
 pub const TEKSTER: &[(&str, &str)] = &[
@@ -563,8 +567,6 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("oversikt.oppdater.hjelp", "Les mappa på nytt, hvis noe er endret utenfor Ekorn"),
     ("oversikt.kommandoer", "Kommandoer"),
     ("oversikt.kommandoer.hjelp", "Søk i alt som kan gjøres nå"),
-    ("oversikt.neste", "Neste steg for {aar}"),
-    ("oversikt.neste.hjelp", "Åpne neste steg på årskortet"),
     ("oversikt.frister.hjelp", "Vis eller skjul fristene"),
     // Knappene på årskortet
     ("kort.veiviser", "Åpne veiviseren"),
@@ -941,8 +943,19 @@ mod tester {
         assert!(eget.med(&endringer(json!({"words": {"oversikt.logg": "x".repeat(401)}}))).is_err());
         assert!(eget.med(&endringer(json!({"words": {"oversikt.logg": "to\nlinjer"}}))).is_err());
         assert!(eget.med(&endringer(json!({"words": {"oversikt.logg": 3}}))).is_err());
-        assert_eq!(eget.med(&endringer(json!({"words": {"oversikt.neste": "Videre med {aar}"}}))).unwrap().tekst("oversikt.neste"), "Videre med {aar}");
+        assert_eq!(eget.med(&endringer(json!({"words": {"veiviser.tittel": "Regnskapet for {aar}"}}))).unwrap().tekst("veiviser.tittel"), "Regnskapet for {aar}");
         assert_eq!(eget.tekst("finnes.ikke"), "(mangler tekst)");
+    }
+
+    #[test]
+    fn en_tekst_som_er_tatt_bort_stopper_ikke_resten_av_fila() {
+        let t = tempfile::tempdir().unwrap();
+        std::fs::write(t.path().join(FIL), r#"{"theme": "dark", "words": {"oversikt.neste": "Videre med {aar}", "kort.bilag": "Kvitteringer"}}"#).unwrap();
+        let (u, merk) = Utseende::les(t.path());
+        assert_eq!((u.theme.as_str(), u.tekst("kort.bilag"), merk), ("dark", "Kvitteringer", None));
+        for id in BORTE {
+            assert!(!TEKSTER.iter().any(|(kjent, _)| *kjent == id), "{id}");
+        }
     }
 
     #[test]
@@ -1039,7 +1052,7 @@ mod tester {
                 assert!(!norsk(&tekst), "{id}: {tekst}");
             }
             assert_eq!(eget.tekst_paa_spraaket("kort.bilag"), "Attach documents");
-            assert_eq!(fyll(&eget.tekst_paa_spraaket("oversikt.neste"), &[("aar", "2025")]), "Next step for 2025");
+            assert_eq!(fyll(&eget.tekst_paa_spraaket("veiviser.laast.tittel"), &[("aar", "2025")]), "2025 is locked");
             for (navn, hva, _) in FELT {
                 assert!(!norsk(&sprak::tr(hva)), "{navn}");
             }
