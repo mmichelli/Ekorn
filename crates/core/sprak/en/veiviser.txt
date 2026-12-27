@@ -1153,8 +1153,8 @@ en: Your answer, checked against the loan.
 nb: Et slikt lån står under kortsiktig gjeld, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
 en: A loan like that is short-term debt, which Ekorn doesn't keep books for. The year stops, and an accountant has to do the books for it.
 
-nb: Føres som «andre langsiktige lån». Selskapet skylder långiveren pengene, og rentene føres ved årets slutt.
-en: Entered as “other long-term loans”. The company owes the lender the money, and the interest is entered at the end of the year.
+nb: Føres som lån fra selskap, som er gjeld. Ved årets slutt spør Ekorn om rentene og om når lånet skal betales tilbake.
+en: Entered as a loan from a company, which is debt. At the end of the year Ekorn asks about the interest and about when the loan is to be repaid.
 
 nb: Føres som «rentekostnader», og gir fradrag i skatten.
 en: Entered as “interest costs”, and deductible for tax.
@@ -1171,8 +1171,32 @@ en: The loan agreement with the lender
 nb: Lånet fra {laangiver}
 en: The loan from {laangiver}
 
-nb: Lånet skal betales tilbake innen ett år, eller kan kreves tilbake når som helst
-en: The loan is to be repaid within a year, or can be called in at any time
+nb: Hele lånet skal betales tilbake innen ett år etter 31.12.{aar}, eller långiveren kan kreve det tilbake når som helst
+en: The whole loan is to be repaid within a year of 31.12.{aar}, or the lender can demand it back at any time
+
+nb: Lånet løper lenger enn ett år etter 31.12.{aar}
+en: The loan runs for more than a year after 31.12.{aar}
+
+nb: Når lånet fra {laangiver} skal betales tilbake
+en: When the loan from {laangiver} is to be repaid
+
+nb: Selskapet skylder {laangiver} {laan} per 31.12.{aar}. Hva er avtalt om tilbakebetalingen?
+en: The company owes {laangiver} {laan} at 31.12.{aar}. What has been agreed about repayment?
+
+nb: Låneavtalen sier når lånet skal betales tilbake. Et lån som løper lenger enn ett år, står som langsiktig gjeld. Betales det ned med avdrag, kan hele lånet stå som langsiktig, også avdragene som forfaller det neste året (regnskapsloven § 5-13 tredje ledd). Slik fører Ekorn det.
+en: The loan agreement says when the loan is to be repaid. A loan that runs for more than a year is shown as long-term debt. If it is repaid in instalments, the whole loan may be shown as long-term, including the instalments that fall due in the coming year (regnskapsloven § 5-13, third paragraph). That is how Ekorn books it.
+
+nb: Et lån uten avtalt forfall, som långiveren kan kreve tilbake når som helst, står normalt som kortsiktig gjeld. Det gjelder ofte et løpende mellomværende med et selskap du selv eier. Er du i tvil, spør regnskapsføreren.
+en: A loan with no agreed due date, which the lender can demand back at any time, is normally shown as short-term debt. That is often the case for a running balance with a company you own yourself. If in doubt, ask your accountant.
+
+nb: Ekorn har ikke fjorårets regnskap, og viser fjorårets tall for lånet på samme linje som årets. Sto lånet på en annen linje i fjorårets årsregnskap, avviker sammenligningstallene fra det som ble sendt inn i fjor. Avklar det med regnskapsføreren.
+en: Ekorn does not have last year's accounts, and shows last year's figure for the loan on the same line as this year's. If the loan was on a different line in last year's annual accounts, the comparative figures differ from what was filed last year. Settle that with your accountant.
+
+nb: Står som «andre langsiktige lån» under langsiktig gjeld.
+en: Shown in the accounts as "Andre langsiktige lån" (other long-term loans) under long-term debt.
+
+nb: Står som «lån fra selskap» under kortsiktig gjeld, og sendes inn som annen kortsiktig gjeld.
+en: Shown in the accounts as "Lån fra selskap" (loan from a company) under short-term debt, and filed as other short-term debt.
 
 nb: Nedbetaling av lånet fra {laangiver}
 en: Repayment of the loan from {laangiver}
@@ -1189,8 +1213,8 @@ en: The lender's statement of interest and balance for {aar}
 nb: Oppgi rentene og saldoen
 en: Enter the interest and the balance
 
-nb: Reduserer «andre langsiktige lån». Verken resultat eller egenkapital endres.
-en: Reduces “other long-term loans”. Neither the result nor the equity changes.
+nb: Reduserer lånet fra selskapet. Verken resultat eller egenkapital endres.
+en: Reduces the loan from the company. Neither the result nor the equity changes.
 
 nb: Rentene er en kostnad for selskapet og gir fradrag i skatten. Er netto rentekostnader over 5 millioner kroner, kan fradraget avskjæres (skatteloven § 6-41). Det fører ikke Ekorn.
 en: The interest is a cost for the company and is deductible for tax. If net interest costs are over 5 million kroner, the deduction can be limited (Taxation Act § 6-41). Ekorn doesn't handle that.
@@ -2687,3 +2711,24 @@ en: The text suggests a gift or a fine. That is an expense in the accounts, but 
 
 nb: en gave eller en bot, som normalt ikke gir fradrag
 en: a gift or a fine, which normally gives no deduction
+
+nb: Rentekostnad til foretak i samme konsern
+en: Interest expense to group companies
+
+nb: Renter på lån fra selskap i samme konsern
+en: Interest on loan from a company in the same group
+
+nb: Renter lagt til lånet fra selskap i samme konsern
+en: Interest added to the loan from a company in the same group
+
+nb: Føres som «rentekostnad til foretak i samme konsern», og gir fradrag i skatten.
+en: Entered as “interest expense to group companies”, and deductible for tax.
+
+nb: {laangiver} er i samme konsern som selskapet, men ikke alle långiverne er det. Ekorn fører lånene fra flere selskaper samlet, og kan ikke skille gjelden og rentene til {laangiver} fra resten. Alt er derfor ført som gjeld og rentekostnader til andre. Renter til et selskap i samme konsern skal stå på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1), og notene skal si hvor mye av gjelden som gjelder slike selskaper (§ 7-36 femte ledd). Avklar det med regnskapsføreren.
+en: {laangiver} is in the same group as the company, but not all the lenders are. Ekorn books loans from several companies as one, and cannot tell the debt and the interest owed to {laangiver} from the rest. Everything is therefore booked as debt and interest owed to others. Interest to a company in the same group belongs on the line “Rentekostnad til foretak i samme konsern” (the Accounting Act, section 6-1), and the notes must say how much of the debt is owed to such companies (section 7-36, fifth paragraph). Settle it with your accountant.
+
+nb: Aksjene i {laangiver} er solgt i {aar}, og selskapet har lånt penger av {laangiver}. Fram til salget var {laangiver} et datterselskap. Er det renter på lånet i {aar}, skulle rentene fram til salget stått på linjen «Rentekostnad til foretak i samme konsern» (regnskapsloven § 6-1). Ekorn fører alle rentene i {aar} som andre rentekostnader. Avklar det med regnskapsføreren.
+en: The shares in {laangiver} were sold in {aar}, and the company has borrowed money from {laangiver}. Until the sale {laangiver} was a subsidiary. If the loan carried interest in {aar}, the interest up to the sale belonged on the line “Rentekostnad til foretak i samme konsern” (the Accounting Act, section 6-1). Ekorn books all the interest in {aar} as other interest expense. Settle it with your accountant.
+
+nb: Selskapet er i konsern med {konsern}, og har {renter} i netto rentekostnader i {aar}. For selskap i konsern gjelder grensen for rentefradraget konsernet samlet: er netto rentekostnader i den norske delen av konsernet over 25 millioner kroner til sammen, kan fradraget avskjæres (skatteloven § 6-41 fjerde ledd). Ekorn ser bare dette selskapets renter, og fører fullt fradrag. Har selskapene i konsernet store lån, avklar det med regnskapsføreren.
+en: The company is in a group with {konsern}, and has {renter} in net interest expense in {aar}. For a company in a group, the limit on the interest deduction counts the group as a whole: if net interest expense in the Norwegian part of the group is over 25 million kroner in total, the deduction may be cut (the Tax Act, section 6-41, fourth paragraph). Ekorn sees only this company's interest, and books the full deduction. If the companies in the group have large loans, settle it with your accountant.

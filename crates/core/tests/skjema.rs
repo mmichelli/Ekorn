@@ -52,6 +52,26 @@ fn laan_fra_et_annet_selskap_krever_laangiveren_og_lagres_med_den() {
     assert_eq!(selskap.aapning.andre_laan, 1_000_000 * 100);
     let lest = skjema::les_fil(t.path()).unwrap();
     assert_eq!((lest.andre_langsiktige_laan, lest.laangiver.as_str(), lest.laangiver_org_nummer.as_str()), (1_000_000, "Långiver Eiendom AS", "911111128"));
+
+    // Eieren har selv skrevet at långiveren er i samme konsern, mens åpningsbalansen ennå
+    // ikke går opp og skjemaet kan lagres på nytt. Det står igjen når långiveren er den
+    // samme, og faller bort når långiveren byttes.
+    let t = tempfile::tempdir().unwrap();
+    let aapen = Skjema { bankinnskudd: 25_000, ..s };
+    skjema::skriv(t.path(), &aapen).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let org = "    org_nummer: \"911111128\"\n";
+    assert!(yaml.contains(org), "{yaml}");
+    fs::write(t.path().join("selskap.yaml"), yaml.replacen(org, &format!("{org}    samme_konsern: true\n"), 1)).unwrap();
+    assert!(Selskap::les(&fs::read_to_string(t.path().join("selskap.yaml")).unwrap()).unwrap().laan_fra_konsern(2025).unwrap());
+    skjema::skriv(t.path(), &aapen).unwrap();
+    let paa_nytt = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert!(Selskap::les(&paa_nytt).unwrap().laan_fra_konsern(2025).unwrap(), "{paa_nytt}");
+    let byttet = Skjema { laangiver: "En Annen Långiver AS".into(), laangiver_org_nummer: "922222223".into(), ..aapen };
+    skjema::skriv(t.path(), &byttet).unwrap();
+    let byttet = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert!(!byttet.contains("\n    samme_konsern:"), "{byttet}");
+    assert!(!Selskap::les(&byttet).unwrap().laan_fra_konsern(2025).unwrap());
 }
 
 #[test]

@@ -55,6 +55,8 @@ pub struct Resultatregnskap {
     pub gevinst_ved_realisasjon_av_aksjer: f64,
     /// Tidligere nedskrivning av børsnoterte aksjer som er tatt tilbake: annen finansinntekt.
     pub reversering_av_nedskrivning: f64,
+    /// Renter på lån fra et selskap i samme konsern (regnskapsloven § 6-1 nr. 17).
+    pub rentekostnad_til_foretak_i_samme_konsern: f64,
     pub rentekostnader: f64,
     pub andre_finanskostnader: f64,
     pub tap_ved_realisasjon_av_aksjer: f64,
@@ -83,6 +85,7 @@ impl Resultatregnskap {
             andre_finansinntekter: k(self.andre_finansinntekter),
             gevinst_ved_realisasjon_av_aksjer: k(self.gevinst_ved_realisasjon_av_aksjer),
             reversering_av_nedskrivning: k(self.reversering_av_nedskrivning),
+            rentekostnad_til_foretak_i_samme_konsern: k(self.rentekostnad_til_foretak_i_samme_konsern),
             rentekostnader: k(self.rentekostnader),
             andre_finanskostnader: k(self.andre_finanskostnader),
             tap_ved_realisasjon_av_aksjer: k(self.tap_ved_realisasjon_av_aksjer),
@@ -112,7 +115,7 @@ impl Resultatregnskap {
         self.renteinntekt_fra_foretak_i_samme_konsern + self.andre_finansinntekter
     }
     pub fn sum_finanskostnader(&self) -> f64 {
-        self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer + self.nedskrivning_av_finansielle_eiendeler
+        self.rentekostnad_til_foretak_i_samme_konsern + self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer + self.nedskrivning_av_finansielle_eiendeler
     }
     pub fn resultat_foer_skatt(&self) -> f64 {
         self.driftsresultat() + self.sum_finansinntekter() - self.sum_finanskostnader()
@@ -448,6 +451,12 @@ pub struct SkattemeldingKonfig {
     /// Lånet fra aksjonær per 31.12, enten det er lang- eller kortsiktig, når selskapet hadde
     /// et slikt lån i løpet av året. 0 når det er betalt tilbake, `None` uten lån.
     pub laan_fra_aksjonaer: Option<f64>,
+    /// Lånet fra et selskap i samme konsern per 31.12, enten det er lang- eller kortsiktig.
+    /// `None` når selskapet ikke skylder et konsernselskap penger.
+    pub gjeld_til_foretak_i_samme_konsern: Option<f64>,
+    /// Alle aksjonærene er personer: ingen av dem står med org_nummer. Gjeld til personlige
+    /// eiere har egne koder i næringsspesifikasjonen.
+    pub eiere_er_personer: bool,
     /// Overstyrer den beregnede netto formuesverdien bak aksjene.
     pub samlet_verdi_bak_aksjene: Option<f64>,
     /// Valgfri, komplett kodefordeling for næringsspesifikasjonen.
@@ -456,7 +465,7 @@ pub struct SkattemeldingKonfig {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, utbytte_med_sjablon_fra_datterselskap: None, kostnader_uten_fradrag: 0.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, gjeld_til_foretak_i_samme_konsern: None, eiere_er_personer: true, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -622,6 +631,7 @@ fn les_resultat(r: &Yaml, felt: &str) -> Result<Resultatregnskap, KonfigFeil> {
         andre_finansinntekter: t("finansposter", "andre_finansinntekter")?,
         gevinst_ved_realisasjon_av_aksjer: t("finansposter", "gevinst_ved_realisasjon_av_aksjer")?,
         reversering_av_nedskrivning: t("finansposter", "reversering_av_nedskrivning")?,
+        rentekostnad_til_foretak_i_samme_konsern: t("finansposter", "rentekostnad_til_foretak_i_samme_konsern")?,
         rentekostnader: t("finansposter", "rentekostnader")?,
         andre_finanskostnader: t("finansposter", "andre_finanskostnader")?,
         tap_ved_realisasjon_av_aksjer: t("finansposter", "tap_ved_realisasjon_av_aksjer")?,
@@ -969,6 +979,8 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         foreslaatt_utbytte: tall(hent(sm, "foreslaatt_utbytte"), "skattemelding.foreslaatt_utbytte")?,
         utbytte_ikke_forfalt: tall(hent(sm, "utbytte_ikke_forfalt"), "skattemelding.utbytte_ikke_forfalt")?,
         laan_fra_aksjonaer: valgfritt_tall(hent(sm, "laan_fra_aksjonaer"), "skattemelding.laan_fra_aksjonaer")?,
+        gjeld_til_foretak_i_samme_konsern: valgfritt_tall(hent(sm, "gjeld_til_foretak_i_samme_konsern"), "skattemelding.gjeld_til_foretak_i_samme_konsern")?,
+        eiere_er_personer: hent(rot, "aksjonaerer").as_vec().is_none_or(|eiere| eiere.iter().all(|a| tekst(hent(a, "org_nummer")).trim().is_empty())),
         samlet_verdi_bak_aksjene: valgfritt_tall(hent(sm, "samlet_verdi_bak_aksjene"), "skattemelding.samlet_verdi_bak_aksjene")?,
         naeringsspesifikasjonsposter: les_naeringsposter(rot)?,
     })

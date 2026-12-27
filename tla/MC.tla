@@ -26,8 +26,10 @@ MCHendelser ==
     \* Lån fra selskap prøves i en egen, kortere sjekk (MCSelskapslaan.cfg): med alle
     \* hendelsene i ett søk blir det for stort for tiden CI har.
     \cup (IF MedSelskapslaan
-          THEN [type : {"laan_fra_selskap", "nedbetaling_selskapslaan", "renter_selskapslaan",
-                        "renter_lagt_til_laan"}, belop : {1, 10}]
+          THEN [type : {"laan_fra_selskap", "nedbetaling_selskapslaan"}, belop : {1, 10}]
+               \* Rentene, til en långiver i samme konsern og til en annen.
+               \cup [type : {"renter_selskapslaan", "renter_lagt_til_laan"}, belop : {1, 10},
+                     konsern : BOOLEAN]
           ELSE {})
     \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {1000, 2000, 9000, 9001}]
     \cup [type : {"kjop"}, belop : {10}, kategori : Kategorier]
@@ -229,7 +231,10 @@ MCMotregningHendelser ==
     \cup [type : {"salg_paa_kreditt"}, belop : {4, 20}, kost : {10}, kategori : {"andre"}]
     \cup [type : {"fordring_motregnet", "salgssum_motregnet"}, belop : {4, 10, 40}]
     \cup [type : {"fordring_innbetalt", "salgssum_innbetalt"}, belop : {4}]
-    \cup [type : {"nedbetaling_selskapslaan", "renter_lagt_til_laan"}, belop : {10}]
+    \cup [type : {"nedbetaling_selskapslaan"}, belop : {10}]
+    \* Långiveren er et datterselskap, som den oftest er når utbyttet gjøres opp mot lånet.
+    \* Begge slag långivere prøves i MCSelskapslaan.cfg.
+    \cup [type : {"renter_lagt_til_laan"}, belop : {10}, konsern : {TRUE}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
 MCMotregningAapning == [bank |-> 30, datter |-> 0, tilknyttet |-> 0, andre |-> 20,

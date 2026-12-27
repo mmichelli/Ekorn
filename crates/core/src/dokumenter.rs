@@ -8,7 +8,7 @@
 use yaml_rust2::Yaml;
 
 use crate::modell::Hendelse;
-use crate::regnskap::{kr, tall, BALANSELINJER};
+use crate::regnskap::{er_kortsiktig, kr, tall, BALANSELINJER, LAAN_KORTSIKTIG_RAD, SELSKAPSLAAN_KORTSIKTIG_RAD};
 use crate::spor::{self, RESULTATLINJER};
 use crate::tr;
 
@@ -309,6 +309,7 @@ pub fn moetedato_i(protokoll: &str) -> Option<String> {
 /// Linjene for lån til datterselskap og tilknyttet selskap er bare med når de har et beløp.
 const UTLAANSLINJER: [&str; 3] = ["laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "renteinntekt_fra_foretak_i_samme_konsern"];
 
+
 /// Linjene for utsatt skattefordel og endringen i den er bare med når de har et beløp.
 const SKATTEFORDELSLINJER: [&str; 2] = ["utsatt_skattefordel", "endring_utsatt_skatt"];
 
@@ -333,6 +334,8 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         ("  utbytte_fra_andre_aksjer: ", Some("utbytte_fra_andre_aksjer")),
         ("  renteinntekt_fra_foretak_i_samme_konsern: ", Some("renteinntekt_fra_foretak_i_samme_konsern")),
         ("  andre_finansinntekter: ", Some("andre_finansinntekter")),
+        // Renter til et selskap i samme konsern: linjen er bare med når den har et beløp.
+        ("  rentekostnad_til_foretak_i_samme_konsern: ", Some(crate::spor::KONSERNRENTE)),
         ("  rentekostnader: ", Some("rentekostnader")),
         ("  andre_finanskostnader: 0", None),
         ("  gevinst_ved_realisasjon_av_aksjer: ", Some("gevinst_ved_realisasjon_av_aksjer")),
@@ -343,17 +346,19 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, nedskrivning: bool) -> 
         // Den delen av skattekostnaden som er endring i utsatt skattefordel.
         ("endring_utsatt_skattefordel: ", Some("endring_utsatt_skatt")),
     ];
-    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x)) && f(x) == 0);
+    let tom = |felt: Option<&str>| (!nedskrivning && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| (UTLAANSLINJER.contains(&x) || SKATTEFORDELSLINJER.contains(&x) || x == crate::spor::KONSERNRENTE) && f(x) == 0);
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
-/// `kortsiktig`: lånet fra aksjonær står under kortsiktig gjeld i regnskap.md
-/// («Lån fra aksjonær (kortsiktig)»), og føres da som annen kortsiktig gjeld.
-fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool, megler: bool) -> String {
+/// `kortsiktig`: lånet fra aksjonær og lånet fra et annet selskap står under kortsiktig gjeld
+/// i regnskap.md («Lån fra aksjonær (kortsiktig)», «Lån fra selskap (kortsiktig)»). De føres
+/// da som annen kortsiktig gjeld.
+fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: (bool, bool), megler: bool) -> String {
+    let (eier, selskap) = kortsiktig;
     let f = |k: &str| match k {
-        "laan_fra_aksjonaer" if kortsiktig => 0,
-        "annen_kortsiktig_gjeld" if kortsiktig => f("laan_fra_aksjonaer"),
-        "annen_kortsiktig_gjeld" => 0,
+        "laan_fra_aksjonaer" if eier => 0,
+        "andre_langsiktige_laan" if selskap => 0,
+        "annen_kortsiktig_gjeld" => (if eier { f("laan_fra_aksjonaer") } else { 0 }) + (if selskap { f("andre_langsiktige_laan") } else { 0 }),
         k => f(k),
     };
     let linjer = [
@@ -508,8 +513,9 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     let nedskrivning = megler || spor::har_nedskrivning(&g.regnskap);
     ut += &resultat_yaml("  ", &|f| g.tall(f), nedskrivning);
     ut += "\nbalanse:\n";
-    let kortsiktig = md.contains("| Lån fra aksjonær (kortsiktig) |");
-    ut += &balanse_yaml("  ", &|f| g.tall(f), kortsiktig, megler);
+    // Fjorårets tall står der fjorårets regnskap hadde lånet, så kolonnene avgjøres hver for seg.
+    let kortsiktig = |kol: usize| (er_kortsiktig(&g.regnskap.balanse, kol, LAAN_KORTSIKTIG_RAD), er_kortsiktig(&g.regnskap.balanse, kol, SELSKAPSLAAN_KORTSIKTIG_RAD));
+    ut += &balanse_yaml("  ", &|f| g.tall(f), kortsiktig(1), megler);
 
     if !foerste_aar {
         let r = &g.regnskap;
@@ -546,7 +552,7 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         ut += "\nforegaaende_aar:\n  resultatregnskap:\n";
         ut += &resultat_yaml("    ", &fjor_resultat, nedskrivning);
         ut += "  balanse:\n";
-        ut += &balanse_yaml("    ", &fjor_balanse, kortsiktig, megler);
+        ut += &balanse_yaml("    ", &fjor_balanse, kortsiktig(2), megler);
     }
 
     // Eierandelen i selskapet utbyttet kom fra: en eierpost på 20 % eller mer hvis det
@@ -595,6 +601,11 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
     }
     if g.sjekk.aapning.laan > 0 || g.sjekk.spor.iter().any(|p| matches!(p.hendelse, Hendelse::InnskuddEier { .. })) {
         ut += &format!("  laan_fra_aksjonaer: {}\n", k(g.tall("laan_fra_aksjonaer")));
+    }
+    // Lånet fra et selskap i samme konsern, enten det er lang- eller kortsiktig: gjeld til
+    // konsernselskap har egne koder i næringsspesifikasjonen.
+    if g.sjekk.selskapslaan_konsern && g.tall("andre_langsiktige_laan") != 0 {
+        ut += &format!("  gjeld_til_foretak_i_samme_konsern: {}\n", k(g.tall("andre_langsiktige_laan")));
     }
 
     // Aksjonærene. Hvert utbytte vedtatt i året fordeles etter antall aksjer (aksjeloven § 4-1).

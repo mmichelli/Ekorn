@@ -78,6 +78,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     8078: ("Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
     8079: ("Reversering av nedskrivning av finansielle eiendeler", "finansinntekt", "8079"),
     8115: ("Nedskrivning av finansielle eiendeler", "finanskostnad", "8115"),
+    8130: ("Rentekostnad til foretak i samme konsern", "finanskostnad", "8130"),
     8150: ("Rentekostnader", "finanskostnad", "8150"),
     8178: ("Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     8300: ("Skattekostnad", "skattekostnad", "8300"),
@@ -259,6 +260,31 @@ def tall(rader: list[list[str]], kol: int, *prefiks: str) -> int | None:
     return til_ore(r[kol])
 
 
+# Radene i balansen for et lån som står under kortsiktig gjeld (som regnskap.rs).
+KORTSIKTIGE_LAAN = {"laan_fra_aksjonaer": "lån fra aksjonær (kortsiktig)",
+                    "andre_langsiktige_laan": "lån fra selskap (kortsiktig)"}
+
+
+def balansetall(rader: list[list[str]], kol: int, felt: str, prefiks: str) -> int | None:
+    """Tallet for et felt i balansen. Et lån står på én rad under langsiktig gjeld eller en
+    annen under kortsiktig, og på begge det året det skifter plass: da er feltet summen."""
+    kort = KORTSIKTIGE_LAAN.get(felt)
+    if kort is None:
+        return tall(rader, kol, prefiks)
+    lang = next((til_ore(r[kol]) for r in rader
+                 if r and len(r) > kol and norm(r[0]).startswith(prefiks)
+                 and not norm(r[0]).startswith(kort)), None)
+    paa_kort = tall(rader, kol, kort)
+    if lang is None and paa_kort is None:
+        return None
+    return (lang or 0) + (paa_kort or 0)
+
+
+def er_kortsiktig(rader: list[list[str]], felt: str) -> bool:
+    """Om lånet står under kortsiktig gjeld i år."""
+    return bool(tall(rader, 1, KORTSIKTIGE_LAAN[felt]))
+
+
 RESULTATLINJER = {
     "andre_driftskostnader": "andre driftskostnader",
     "utbytte_fra_datterselskap": "utbytte fra datterselskap",
@@ -267,6 +293,7 @@ RESULTATLINJER = {
     "andre_finansinntekter": "andre finansinntekter",
     "renteinntekt_fra_foretak_i_samme_konsern": "renteinntekt fra foretak i samme konsern",
     "rentekostnader": "rentekostnader",
+    "rentekostnad_til_foretak_i_samme_konsern": "rentekostnad til foretak i samme konsern",
     "tap_ved_realisasjon_av_aksjer": "tap ved realisasjon",
     "reversering_av_nedskrivning": "reversering av nedskrivning",
     "nedskrivning_av_finansielle_eiendeler": "nedskrivning av finansielle eiendeler",
@@ -335,7 +362,10 @@ def les_regnskap(sti: Path) -> dict:
         "boers": finn_seksjon(tab, "børsnoterte aksjer"),
         "nedskrivninger": finn_seksjon(tab, "nedskrivning av aksjer"),
         "logg": finn_seksjon(tab, "transaksjonslogg"),
-        "laan_kortsiktig": "| Lån fra aksjonær (kortsiktig) |" in tekst,
+        "laan_kortsiktig": er_kortsiktig(balanse, "laan_fra_aksjonaer"),
+        "selskapslaan_kortsiktig": er_kortsiktig(balanse, "andre_langsiktige_laan"),
+        # Overskriften sier om långiveren er i samme konsern som selskapet.
+        "selskapslaan_konsern": any(norm(n).startswith("lån fra selskap i samme konsern") for n in tab),
     }
 
 
@@ -512,7 +542,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
     tall, ellers aapningsbalanse og eierposter i selskap.yaml."""
     merknader: list[str] = []
     b = r["balanse"]
-    fjor = {k: tall(b, 2, p) for k, p in BALANSELINJER.items()}
+    fjor = {k: balansetall(b, 2, k, p) for k, p in BALANSELINJER.items()}
     if fjor["bankinnskudd"] is not None and fjor["aksjekapital"] is not None:
         for navn in ("langsiktige fordringer", "skyldige offentlige avgifter",
                      "annen kortsiktig gjeld"):
@@ -688,7 +718,7 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
             return {"type": "utlaan_nedbetalt" if inn else "laan_gitt", "belop": b,
                     "kategori": kat}
     if "renter på lån fra selskap" in k:
-        return krev(False, "renter_selskapslaan")
+        return {**krev(False, "renter_selskapslaan"), "konsern": "samme konsern" in k}
     # Lånet i banken: penger inn er et nytt lån, og penger ut er en betaling på lånet, med
     # avdrag, renter og gebyrer i samme beløp. Fordelingen står under «Lån i banken».
     if "lån i banken" in k:
@@ -828,6 +858,7 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
     renter = tall(r["selskapslaan"], 1, "renter lagt til lånet")
     if renter:
         hendelser.append({"type": "renter_lagt_til_laan", "belop": renter,
+                          "konsern": bool(r.get("selskapslaan_konsern")),
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Renter for {aar} lagt til lånet fra selskap",
                           "bilag": f"Renteoppgaven fra långiveren for {aar}"})
@@ -987,7 +1018,7 @@ def rapportert(r: dict) -> dict[str, int]:
     for felt, p in RESULTATLINJER.items():
         ut[felt] = tall(r["resultat"], 1, p)
     for felt, p in BALANSELINJER.items():
-        ut[felt] = tall(r["balanse"], 1, p)
+        ut[felt] = balansetall(r["balanse"], 1, felt, p)
     s, u = r["skatt"], r["utbytte"]
     ut["skattepliktig_utbytte"] = tall(s, 1, "skattepliktig del av utbyttet")
     ut["skattepliktig_inntekt_foer_fradrag"] = tall(s, 1, "skattepliktig inntekt før fradrag")
@@ -1121,7 +1152,7 @@ def tla_verdi(v) -> str:
 
 
 MODELLFELT = ("type", "belop", "tilGode", "andel", "kost", "nedskrevet", "overkurs", "kategori",
-              "ubetalt", "avsetning")
+              "ubetalt", "avsetning", "konsern")
 
 
 def tla_record(d: dict, felt=None) -> str:
@@ -1448,6 +1479,12 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
             kategori, kode = {(False, True): ("langsiktigGjeld", "2250"), (False, False): ("langsiktigGjeld", "2290"),
                               (True, True): ("kortsiktigGjeld", "2910"), (True, False): ("kortsiktigGjeld", "2990")}[
                 (bool(r.get("laan_kortsiktig")), personlige)]
+        if k == 2290:
+            # Lån fra et annet selskap: kortsiktig når det skal betales tilbake innen ett år,
+            # og gjeld til selskap i samme konsern når långiveren er i konsernet (som saft.rs).
+            kategori, kode = {(False, False): ("langsiktigGjeld", "2290"), (False, True): ("langsiktigGjeld", "2260"),
+                              (True, False): ("kortsiktigGjeld", "2990"), (True, True): ("kortsiktigGjeld", "2920")}[
+                (bool(r.get("selskapslaan_kortsiktig")), bool(r.get("selskapslaan_konsern")))]
         ut += ["<Account>", el("AccountID", k), el("AccountDescription", navn),
                el("GroupingCategory", kategori), el("GroupingCode", kode),
                el("AccountType", "GL"),

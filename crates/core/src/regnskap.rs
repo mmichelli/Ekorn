@@ -139,6 +139,36 @@ pub(crate) fn tall(rader: &Rader, kol: usize, prefiks: &str) -> Option<i64> {
     til_ore(rad.get(kol)?)
 }
 
+/// Radene i balansen for et lån fra aksjonær og et lån fra et annet selskap som står under
+/// kortsiktig gjeld.
+pub(crate) const LAAN_KORTSIKTIG_RAD: &str = "Lån fra aksjonær (kortsiktig)";
+pub(crate) const SELSKAPSLAAN_KORTSIKTIG_RAD: &str = "Lån fra selskap (kortsiktig)";
+
+/// Tallet for et felt i balansen. Et lån står på én rad under langsiktig gjeld eller en annen
+/// under kortsiktig, og på begge det året det skifter plass: da står årets tall på den ene og
+/// fjorårets på den andre, og feltet er summen i hver kolonne.
+pub(crate) fn balansetall(rader: &Rader, kol: usize, felt: &str, prefiks: &str) -> Option<i64> {
+    let kort = norm(match felt {
+        "laan_fra_aksjonaer" => LAAN_KORTSIKTIG_RAD,
+        "andre_langsiktige_laan" => SELSKAPSLAAN_KORTSIKTIG_RAD,
+        _ => return tall(rader, kol, prefiks),
+    });
+    let er_lang = |c: &String| {
+        let n = norm(c);
+        n.starts_with(prefiks) && !n.starts_with(&kort)
+    };
+    let lang = rader.iter().find(|r| r.first().is_some_and(er_lang)).and_then(|r| til_ore(r.get(kol)?));
+    match (lang, tall(rader, kol, &kort)) {
+        (None, None) => None,
+        (lang, kort) => Some(lang.unwrap_or(0) + kort.unwrap_or(0)),
+    }
+}
+
+/// Om lånet står på raden `rad` under kortsiktig gjeld: i år (kolonne 1) eller i fjor (kolonne 2).
+pub(crate) fn er_kortsiktig(balanse: &Rader, kol: usize, rad: &str) -> bool {
+    tall(balanse, kol, &norm(rad)).is_some_and(|v| v != 0)
+}
+
 fn balansetabell(sti: &Path) -> Result<Rader, String> {
     let tekst = std::fs::read_to_string(sti).map_err(|e| crate::tr!("Kunne ikke lese {fil}: {e}", fil = sti.display(), e))?;
     let tab = les_tabeller(&tekst);
@@ -153,7 +183,7 @@ fn balansetabell(sti: &Path) -> Result<Rader, String> {
 /// Utgående balanse (årets kolonne), i øre.
 pub fn utgaaende_balanse(sti: &Path) -> Result<Vec<(&'static str, i64)>, String> {
     let b = balansetabell(sti)?;
-    Ok(BALANSELINJER.iter().map(|(k, p)| (*k, tall(&b, 1, p).unwrap_or(0))).collect())
+    Ok(BALANSELINJER.iter().map(|(k, p)| (*k, balansetall(&b, 1, k, p).unwrap_or(0))).collect())
 }
 
 /// Inngående balanse (fjorårskolonnen). `None` hvis regnskapet ikke har fjorårstall.
@@ -162,7 +192,7 @@ pub fn inngaaende_balanse(sti: &Path) -> Result<Option<Vec<(&'static str, i64)>>
     if tall(&b, 2, "bankinnskudd").is_none() {
         return Ok(None);
     }
-    Ok(Some(BALANSELINJER.iter().map(|(k, p)| (*k, tall(&b, 2, p).unwrap_or(0))).collect()))
+    Ok(Some(BALANSELINJER.iter().map(|(k, p)| (*k, balansetall(&b, 2, k, p).unwrap_or(0))).collect()))
 }
 
 /// «67 413 kr», med øre bare når det er øre.

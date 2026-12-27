@@ -94,10 +94,14 @@ aapningsbalanse:
 
 # Selskap som har lånt selskapet penger (valgfri). Ekorn kjenner igjen banklinjer til og
 # fra dem på navnet, og spør ved årets slutt hvor mye renter som er lagt til lånet.
-# Låneavtalen og oppgaven fra långiveren over renter og saldo er bilag.
+# Låneavtalen og oppgaven fra långiveren over renter og saldo er bilag. Er långiveren også en
+# eierpost under, skriv navnet likt: et datterselskap er i samme konsern som selskapet, og
+# da står rentene som rentekostnad til foretak i samme konsern. Er långiveren i samme konsern
+# uten at selskapet eier den (et søsterselskap eller et morselskap), skriv samme_konsern: true.
 laangivere: []
 #   - selskap: "Långiver AS"
 #     org_nummer: "987654321"
+#     samme_konsern: true            # Valgfri. Utelat den når eierposten avgjør
 
 # Selskap som selskapet har lånt penger til (valgfri). Ekorn kjenner igjen banklinjer til og
 # fra dem på navnet, og spør ved årets slutt hvor mye renter som er lagt til lånet og hva

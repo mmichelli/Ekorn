@@ -71,6 +71,8 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*        (lån til andre selskaper)          konsern
 \*   2220 Gjeld til kredittinstitusjoner (lån i banken)
 \*   2950 Påløpte renter (på lånet i banken, ikke forfalt)
+\*   8130 Rentekostnad til foretak i samme konsern (renter på lån fra et selskap
+\*        i samme konsern, regnskapsloven § 6-1 nr. 17)
 \*   1580 Betalt til banken på lånet, ikke fordelt på avdrag og renter (alltid 0
 \*        når året er avsluttet)
 \*   1070 Utsatt skattefordel (av underskudd til fremføring)
@@ -78,7 +80,8 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*   7791 Andre driftskostnader uten fradrag (tvangsmulkt, forsinkelsesgebyr,
 \*        tilleggsskatt, bøter og gaver)
 Kontoer == {1070, 1300, 1320, 1330, 1340, 1350, 1390, 1570, 1575, 1580, 1810, 1920, 1930, 2000, 2020, 2050, 2220, 2250,
-            2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178,
+            2290, 2400, 2500, 2800, 2950, 7790, 7791, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8130, 8150,
+            8178,
             8300, 8320, 8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
@@ -95,13 +98,13 @@ Resultatkontoer == {k \in Kontoer : k >= 3000}
 RenteTerskel == 5000000
 
 NullRes == [drift |-> 0, utenFradrag |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
-            fin |-> 0, renteKonsern |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
+            fin |-> 0, renteKonsern |-> 0, rente |-> 0, renteTilKonsern |-> 0, gevinst |-> 0, tap |-> 0,
             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
             nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0, utsatt |-> 0,
             forhoyet |-> 0, tilbakebetalt |-> 0]
 
 NullFjor == [drift |-> 0, utenFradrag |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonsern |-> 0,
-             rente |-> 0,
+             rente |-> 0, renteTilKonsern |-> 0,
              gevinst |-> 0, tap |-> 0, nedskrevet |-> 0, reversert |-> 0,
              sklUtbytte |-> 0, sklInntekt |-> 0,
              anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, kildeskatt |-> 0,
@@ -162,7 +165,7 @@ Eiendeler ==
 ResultatHittil ==
     res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.renteKonsern
     + res.gevinst + res.reversert - res.tap - res.nedskrevet - res.drift - res.utenFradrag
-    - res.rente
+    - res.rente - res.renteTilKonsern
 
 \* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
 \* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt og en nedgang i
@@ -196,7 +199,7 @@ SklUtbytte ==
 \* skatteloven § 2-38).
 SklInntekt(u) ==
     SklUtbytte + HeleKroner(res.fin) + HeleKroner(res.renteKonsern)
-    - FradragDrift(u) - HeleKroner(res.rente)
+    - FradragDrift(u) - HeleKroner(res.rente) - HeleKroner(res.renteTilKonsern)
 
 \* Fremført underskudd slik skattemeldingen har det: uten øre.
 FremfoertKroner == RundNed(fremfoert, 1)
@@ -255,6 +258,12 @@ Nedfelt(k) == CASE k = "datter"     -> "nedDatter"
 Rentekonto(h) == IF h.kategori = "datter" THEN 8030 ELSE 8050
 
 Rentefelt(k) == IF k = "datter" THEN "renteKonsern" ELSE "fin"
+
+\* Renter på lån fra et annet selskap. Er långiveren i samme konsern som selskapet,
+\* står rentene på egen linje i resultatet (regnskapsloven § 6-1 nr. 17). Fradraget
+\* i skatten er det samme.
+Laanerentekonto(h) == IF h.konsern THEN 8130 ELSE 8150
+Laanerentefelt(h) == IF h.konsern THEN "renteTilKonsern" ELSE "rente"
 
 \* Bilagene en hendelse gir. Årsavslutningen gir fire: ubetalte regninger,
 \* skattekostnad, avsetning av utbytte, og overføring av resten av
@@ -319,9 +328,9 @@ Bilag(h) ==
       [] h.type = "nedbetaling_selskapslaan" ->
             <<(2290 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "renter_selskapslaan" ->
-            <<(8150 :> h.belop) @@ (1920 :> -h.belop)>>
+            <<(Laanerentekonto(h) :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "renter_lagt_til_laan" ->
-            <<(8150 :> h.belop) @@ (2290 :> -h.belop)>>
+            <<(Laanerentekonto(h) :> h.belop) @@ (2290 :> -h.belop)>>
       [] h.type = "fordring_motregnet" ->
             <<(2290 :> h.belop) @@ (1570 :> -h.belop)>>
       [] h.type = "salgssum_motregnet" ->
@@ -720,12 +729,14 @@ NedbetalingSelskapslaan(h) ==
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.andreLaan = @ - h.belop]
     /\ UNCHANGED res /\ Uendret
 
-\* Renter på lånet, betalt fra kontoen: rentekostnad.
+\* Renter på lånet, betalt fra kontoen: rentekostnad, til foretak i samme konsern
+\* når långiveren er det.
 RenterSelskapslaan(h) ==
     /\ h.type = "renter_selskapslaan"
     /\ h.belop > 0
+    /\ h.konsern \in BOOLEAN
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
-    /\ res' = [res EXCEPT !.rente = @ + h.belop]
+    /\ res' = [res EXCEPT ![Laanerentefelt(h)] = @ + h.belop]
     /\ Uendret
 
 \* Renter långiveren har lagt til lånet. Ingen banktransaksjon: oppgaven fra
@@ -733,8 +744,9 @@ RenterSelskapslaan(h) ==
 RenterLagtTilLaan(h) ==
     /\ h.type = "renter_lagt_til_laan"
     /\ h.belop > 0
+    /\ h.konsern \in BOOLEAN
     /\ bal' = [bal EXCEPT !.andreLaan = @ + h.belop]
-    /\ res' = [res EXCEPT !.rente = @ + h.belop]
+    /\ res' = [res EXCEPT ![Laanerentefelt(h)] = @ + h.belop]
     /\ Uendret
 
 \* Motregning mot lånet fra selskap. Långiveren skylder selskapet et utbytte den har
@@ -983,7 +995,7 @@ Aarsslutt(h) ==
     /\ h.type = "aarsslutt"
     /\ h.ubetalt >= 0
     /\ h.avsetning >= 0
-    /\ res.rente - res.fin - res.renteKonsern <= RenteTerskel * Krone
+    /\ res.rente + res.renteTilKonsern - res.fin - res.renteKonsern <= RenteTerskel * Krone
     \* Det som er betalt på lånet i banken, er fordelt på avdrag og renter, og uten
     \* lån står ingen påløpte renter igjen.
     /\ bal.terminer = 0
@@ -1012,7 +1024,7 @@ Aarsslutt(h) ==
                        utbDatter |-> res.utbFritatt + res.utbDatterSjablon,
                        utbAndre |-> res.utbAndre,
                        fin |-> res.fin, renteKonsern |-> res.renteKonsern,
-                       rente |-> res.rente,
+                       rente |-> res.rente, renteTilKonsern |-> res.renteTilKonsern,
                        gevinst |-> res.gevinst, tap |-> res.tap,
                        nedskrevet |-> res.nedskrevet, reversert |-> res.reversert,
                        sklUtbytte |-> SklUtbytte, sklInntekt |-> SklInntekt(u),
@@ -1142,6 +1154,7 @@ HovedbokStemmer ==
     /\ -saldo[8050] = res.fin
     /\ -saldo[8030] = res.renteKonsern
     /\ saldo[8150] = res.rente
+    /\ saldo[8130] = res.renteTilKonsern
     /\ -saldo[8078] = res.gevinst
     /\ saldo[8178] = res.tap
     /\ -saldo[8079] = res.reversert
@@ -1264,12 +1277,14 @@ LaanRoererIkkeEK ==
 \* kreves inn, går ikke gjennom banken, og reduserer skattekostnaden.)
 \* Lån fra selskap: innbetaling, nedbetaling og motregning rører verken resultat
 \* eller egenkapital. Det eneste som endrer lånet ellers, er renter lagt til det, og
-\* de er en rentekostnad like stor som økningen, uten bevegelse i banken.
+\* de er en rentekostnad like stor som økningen, uten bevegelse i banken: på linjen
+\* for renter til foretak i samme konsern, eller på linjen for andre rentekostnader.
 SelskapslaanBareRenterIResultat ==
     [][bal'.andreLaan # bal.andreLaan =>
          \/ Egenkapital' = Egenkapital /\ res' = res
          \/ /\ bal'.bank = bal.bank
-            /\ res' = [res EXCEPT !.rente = @ + (bal'.andreLaan - bal.andreLaan)]]_vars
+            /\ \/ res' = [res EXCEPT !.rente = @ + (bal'.andreLaan - bal.andreLaan)]
+               \/ res' = [res EXCEPT !.renteTilKonsern = @ + (bal'.andreLaan - bal.andreLaan)]]_vars
 
 \* Lånet fra selskap går bare ned på to måter. Enten er det betalt fra kontoen, og
 \* da er det som står til gode, urørt. Eller det er gjort opp mot utbytte eller

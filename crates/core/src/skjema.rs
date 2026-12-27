@@ -494,7 +494,11 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
         let ny: Vec<String> = if s.laangiver.trim().is_empty() {
             std::iter::once("laangivere: []".to_string()).chain(kommentarer).collect()
         } else {
-            ["laangivere:".to_string(), format!("  - selskap: {}", sitat(s.laangiver.trim())), format!("    org_nummer: {}", sitat(&uten_mellomrom(&s.laangiver_org_nummer)))].into_iter().chain(kommentarer).collect()
+            let selskap = format!("  - selskap: {}", sitat(s.laangiver.trim()));
+            // Har eieren selv skrevet om långiveren er i samme konsern, står det igjen så
+            // lenge långiveren er den samme.
+            let samme_konsern = linjer[start + 1..slutt].iter().skip_while(|l| **l != selskap).skip(1).take_while(|l| !l.starts_with("  - ")).find(|l| l.trim_start().starts_with("samme_konsern:")).cloned();
+            ["laangivere:".to_string(), selskap, format!("    org_nummer: {}", sitat(&uten_mellomrom(&s.laangiver_org_nummer)))].into_iter().chain(samme_konsern).chain(kommentarer).collect()
         };
         linjer.splice(start..slutt, ny);
     }

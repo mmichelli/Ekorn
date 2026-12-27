@@ -159,8 +159,9 @@ fn resultat_xml(l: &mut Linjer, r: &Resultatregnskap, f: &Resultatregnskap) -> S
         sum("sumFinansinntekter", r.sum_finansinntekter(), "153", "7993", f.sum_finansinntekter()),
         flere(&[
             l.linje("nedskrivningFinansielleEiendeler", r.nedskrivning_av_finansielle_eiendeler, "Nedskrivning av finansielle eiendeler", "29010", "7035", "7036", f.nedskrivning_av_finansielle_eiendeler),
-            // «Annen rentekostnad». Linjen foran i skjemaet (rentekostnad, 7037) er renter til
-            // foretak i samme konsern, og dem fører Ekorn ikke.
+            // «Rentekostnad» i skjemaet er renter til foretak i samme konsern (regnskapsloven
+            // § 6-1 nr. 17), og «annen rentekostnad» er resten.
+            enkel("rentekostnad", r.rentekostnad_til_foretak_i_samme_konsern, "7037", "7038", f.rentekostnad_til_foretak_i_samme_konsern),
             enkel("annenRentekostnad", r.rentekostnader, "2216", "7039", f.rentekostnader),
         ]),
         l.linje("annenFinanskostnad", andre_fk, "Andre finanskostnader", "29011", "156", "7041", f_andre_fk),

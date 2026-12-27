@@ -89,6 +89,7 @@ const UTBYTTE: Svarene = &[
     ("utenfor_ekorn", "utbytte_til_gode", &[("post0", "200000"), ("post1", "0")]),
     ("verdifall", "ja", &[]),
     ("selskapslaan", "oppgi", &[("renter", "25000"), ("motregnet_utbytte", "200000"), ("saldo", "825000")]),
+    ("selskapslaan_vilkaar", "langsiktig", &[]),
     ("saldo", "oppgi", &[("belop", "19700")]),
     ("ubetalte", "ingen", &[]),
     ("skattefordel", "nei", &[]),

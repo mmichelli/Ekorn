@@ -29,8 +29,8 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
 | Penger inn fra et annet selskap, bekreftet som lån | Andre langsiktige lån (øker gjeld). Se «Lån fra selskap» under |
 | Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld). Rører verken resultat eller egenkapital |
-| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
-| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
+| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader. Er långiveren i samme konsern som selskapet: rentekostnad til foretak i samme konsern (konto 8130). Se «Lån fra selskap» under |
+| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, eller rentekostnad til foretak i samme konsern når långiveren er i konsernet, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
 | Utbytte eller salgssum til gode hos långiveren, gjort opp mot lånet (motregning, ikke en banktransaksjon) | Reduserer fordringen og andre langsiktige lån like mye. Verken inntekt eller kostnad. Se «Lån fra selskap» under |
 | Penger ut til et annet selskap, bekreftet som lån | Fordring (anleggsmiddel), ikke en kostnad. Se «Lån til selskap» under |
 | Penger inn fra låntakeren, bekreftet som nedbetaling, opp til utestående lån til låntakeren | Reduserer fordringen. Ikke en inntekt |
@@ -186,7 +186,12 @@ Et holdingselskap kan ha lånt penger av et annet selskap, for eksempel til å k
 - Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader (rentekostnader minus renteinntekter) over 5 millioner kroner i året, kan fradraget avskjæres (skatteloven § 6-41, slå opp med `ekorn lov sktl 6-41`). Flagg og stopp.
 - **Motregning.** Har långiveren vedtatt et utbytte til selskapet, eller kjøpt aksjer av selskapet, og er kravet gjort opp mot lånet i stedet for å bli betalt, står verken inntekten eller nedbetalingen i bankeksporten. Før først utbyttet eller salget som noe selskapet har til gode («Fordringer»), og før deretter motregningen: fordringen og lånet går ned like mye, og ingenting er ny inntekt. Aldri mer enn det som står til gode, og aldri mer enn lånet med årets renter. Spør brukeren om beløpet, og om det er långiveren selv som skylder pengene. Avtalen eller erklæringen om motregning er påkrevd bilag, og saldoen i oppgaven fra långiveren skal være etter motregningen.
 - **Flagg og stopp** når lånet er gjort opp helt eller delvis på en annen måte uten at pengene gikk over kontoen: ettergivelse, omgjøring til aksjer, eller motregning mot noe annet enn utbytte eller salgssum selskapet har til gode.
-- **Flagg og spør** når lånet skal betales tilbake innen ett år eller kan kreves tilbake når som helst (kortsiktig gjeld), når det er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
+- **Spør brukeren til slutt i året** når lånet skal betales tilbake. Skal hele lånet betales tilbake innen ett år etter 31.12, eller kan långiveren kreve det tilbake når som helst, er det kortsiktig gjeld: raden i balansen heter da `Lån fra selskap (kortsiktig)` og står under kortsiktig gjeld, etter avsatt utbytte, i stedet for `Andre langsiktige lån`. Et lån med avdrag står som langsiktig i sin helhet (regnskapsloven § 5-13 tredje ledd, slå opp med `ekorn lov rskl 5-13`). Kontoen er 2290 uansett: det er bare plassen i balansen og i innsendingen (annen kortsiktig gjeld) som endres.
+- **Fjorårets tall står der fjorårets regnskap hadde lånet** (regnskapsloven § 6-6). Det året lånet skifter plass, har balansen begge radene: årets tall på den ene og fjorårets på den andre, med 0 i den andre kolonnen. Det samme gjelder `Lån fra aksjonær` og `Lån fra aksjonær (kortsiktig)`.
+- **Långiver i samme konsern.** Er långiveren et datterselskap (en eierpost med samme navn og over 50 % eierandel), eller står den med `samme_konsern: true` under `laangivere` i `selskap.yaml` (et søsterselskap eller et morselskap), er rentene **rentekostnad til foretak i samme konsern** (konto 8130, regnskapsloven § 6-1, slå opp med `ekorn lov rskl 6-1`). Raden i resultatet heter `Rentekostnad til foretak i samme konsern` og står foran `Rentekostnader`, seksjonen heter `## Lån fra selskap i samme konsern`, og banklinjene med renter får betegnelsen `Renter på lån fra selskap i samme konsern`. `ekorn sjekk` leser forholdet fra overskriften og betegnelsen. Lånet står på konto 2290 som ellers, med koden for gjeld til selskap i samme konsern i SAF-T-fila og næringsspesifikasjonen (2260, eller 2920 når det er kortsiktig). Noten om lånet skal si hvor mye av gjelden som gjelder foretak i samme konsern og tilknyttet selskap (§ 7-36 femte ledd). Fradraget i skatten er det samme som for andre renter.
+- **Selskap i konsern.** Har selskapet netto rentekostnader og er i konsern (et datterselskap, en långiver i samme konsern, eller en eier som er et selskap med over halvparten av aksjene), gjelder grensen for rentefradraget konsernet samlet: 25 millioner kroner i netto rentekostnader for den norske delen (skatteloven § 6-41 fjerde ledd, slå opp med `ekorn lov sktl 6-41`). De andre selskapenes renter står ikke i bankeksporten. Si fra til brukeren, og be dem avklare det med regnskapsføreren når selskapene i konsernet har store lån.
+- **Flagg og spør** når bare noen av långiverne er i konsernet, eller når aksjene i et datterselskap som er långiver, er solgt i året. Lånene fra flere selskaper føres samlet, og forholdet 31.12 avgjør: før da alt som andre rentekostnader, og si fra om at fordelingen må avklares med regnskapsføreren.
+- **Flagg og spør** når lånet er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
 
 ### Lån til selskap
 
@@ -320,6 +325,7 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Gevinst ved realisasjon av aksjer | <x> | ... |
 | Renteinntekt fra foretak i samme konsern | <x> | ... |
 | Andre finansinntekter (renteinntekter) | <x> | ... |
+| Rentekostnad til foretak i samme konsern | <x> | ... |
 | Rentekostnader | <x> | ... |
 | Tap ved realisasjon av aksjer | <x> | ... |
 | Andre finanskostnader | 0 | ... |
@@ -428,7 +434,7 @@ Står et utbytte fra et tidligere år ubetalt 31.12, spør når det skulle betal
 Denne seksjonen er input til neste års bokføring og til `leverandoergjeld` i `config.yaml` (`ekorn config`). Skriv «Ingen» i den første tabellen hvis brukeren bekreftet at det ikke er ubetalte regninger.
 
 ## Lån fra selskap
-Bare når selskapet har lån fra et annet selskap.
+Bare når selskapet har lån fra et annet selskap. Er långiveren i samme konsern som selskapet, heter seksjonen `## Lån fra selskap i samme konsern`.
 
 Långiver: <selskap> (org.nr. <org.nr.>).
 
@@ -497,6 +503,7 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Lån fra selskap (innbetaling)` | Penger inn fra et annet selskap, bekreftet som lån |
 | `Lån fra selskap (nedbetaling)` | Penger ut til långiveren, bekreftet som nedbetaling |
 | `Renter på lån fra selskap` | Renter på lånet, betalt fra kontoen |
+| `Renter på lån fra selskap i samme konsern` | Renter på lånet, betalt fra kontoen, når långiveren er i samme konsern som selskapet |
 | `Lån i banken (nytt lån)` | Penger inn fra banken, bekreftet som utbetalingen av et nedbetalingslån |
 | `Lån i banken (betaling)` | Penger ut til banken, bekreftet som betaling på lånet: avdrag, renter og gebyrer i ett beløp |
 | `Lån til datterselskap (utbetaling)` | Penger ut til en låntaker, bekreftet som lån. `tilknyttet selskap` eller `annet selskap` i stedet for `datterselskap` etter forholdet til låntakeren |
