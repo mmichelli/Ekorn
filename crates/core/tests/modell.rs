@@ -1187,7 +1187,7 @@ fn tilbakebetalt_overkurs_maa_ha_dekning_etter_et_udekket_tap() {
 #[test]
 fn tilbakebetalt_overkurs_ikke_samme_aar_som_en_kapitalforhoyelse() {
     let forhoyelse = H::Kapitalforhoyelse { belop: 2_000_000, overkurs: 1_500_000 };
-    let t = kjor_fra(&overkurs_20(), &[forhoyelse.clone()]);
+    let t = kjor_fra(&overkurs_20(), std::slice::from_ref(&forhoyelse));
     assert_eq!(t.res.forhoyet, 500_000);
     assert!(t.utfoer(&H::OverkursTilbakebetalt { belop: 1 }).is_none());
     // Omvendt rekkefølge går: forhøyelsen kommer etter tilbakebetalingen. Mer betales ikke tilbake.

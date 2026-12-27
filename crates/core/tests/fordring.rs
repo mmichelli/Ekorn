@@ -289,7 +289,7 @@ fn eget_ubetalt_utbytte_og_utbytte_til_gode_i_samme_svar() {
 fn en_eierpost_uten_eierandel_stopper_foer_spoersmaalene() {
     let selskap = SELSKAP.replace("    eierandel_prosent: 10\n", "");
     let g = grunnlag(2026, &selskap, BANK_2026, None);
-    let feil = v::kjor(&g).err().expect("veiviseren stopper");
+    let feil = v::kjor(&g).expect_err("veiviseren stopper");
     assert!(feil.contains("eierandel_prosent"), "{feil}");
 }
 

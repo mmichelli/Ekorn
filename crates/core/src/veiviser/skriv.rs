@@ -53,7 +53,21 @@ pub(super) struct Kortsiktig {
     pub(super) selskap_fjor: bool,
 }
 
-pub(super) fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], kortsiktig: Kortsiktig, laansdel: Selskapslaansdel, banklaan: &Banklaansdel, ikke_forfalt: i64, salg: &[Salgslinje], megler: Option<&Meglerdel>, til_gode: &[TilGode], salgsdel: &Salgsdel, utlaan: &Utlaansdel, nedskrivninger: &[Nedskrivning], renteoversikt: Option<&Renteoversikt>) -> String {
+/// Regnskapet for året i `l`, der `slutt` er tilstanden etter årsavslutningen.
+pub(super) fn skriv_md(l: &Loep, slutt: &Tilstand) -> String {
+    let Loep { aapning: aap, tilstand: foer, fjortall, fjor_resultat, logg, ubetalte, etter_svar, banklaansdel: banklaan, til_gode, salgsdel, nedskrivninger, .. } = l;
+    let (g, laansdel, ikke_forfalt, renteoversikt, merknader) = (l.g, l.laansdel, l.ikke_forfalt, l.renteoversikt.as_ref(), &l.merknader.md);
+    let meglerdel = g.megler.is_some().then_some(Meglerdel { portefolje: &l.portefolje, verdier: &l.markedsverdier, fond: &l.fond, reversert: l.reversert_31_12, nedskrevet: l.nedskrevet_31_12 });
+    let megler = meglerdel.as_ref();
+    let utlaan = &Utlaansdel { laantakere: &l.laantakere, gitt: l.utlaan_gitt, lagt_til: l.utlaan_lagt_til };
+    // Hvor lånene sto i fjorårets regnskap. Uten fjorårets regnskap: som i år.
+    let kort_i_fjor = |rad: &str, i_aar: bool| l.fjor.as_ref().map_or(i_aar, |f| crate::regnskap::er_kortsiktig(&f.balanse, 1, rad));
+    let kortsiktig = Kortsiktig {
+        eier: l.laan_kortsiktig,
+        selskap: l.selskapslaan_kortsiktig,
+        eier_fjor: kort_i_fjor(LAAN_KORTSIKTIG_RAD, l.laan_kortsiktig),
+        selskap_fjor: kort_i_fjor(SELSKAPSLAAN_KORTSIKTIG_RAD, l.selskapslaan_kortsiktig),
+    };
     // Alt her står i regnskap.md, og er bokmål uansett språk: ingen tr! i denne funksjonen.
     let (aar, f, b) = (g.aar, &slutt.fjor, &slutt.bal);
     // Fjorårskolonnen: fjorårets regnskap når det finnes, ellers åpningsbalansen og svaret om fjoråret.
@@ -455,7 +469,7 @@ pub(super) fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilsta
     for (dato, beskrivelse, belop, klass) in logg {
         ut += &format!("| {dato} | {beskrivelse} | {} | {klass} |\n", t(*belop));
     }
-    ut += &noter(g, slutt, kortsiktig, laansdel, banklaan, salg, megler, med_utbytte, med_salgssum, utlaan, nedskrivninger);
+    ut += &noter(l, slutt, kortsiktig, megler, med_utbytte, med_salgssum, utlaan);
     ut += "\n## Merknader\n- Balansekontroll: sum eiendeler = sum EK og gjeld (✓)\n- Saldoen 31.12 er kontrollert mot banken.\n";
     if megler.is_some() {
         ut += "- Innskuddet hos megleren 31.12 er kontrollert mot megleren. Markedsverdien av aksjene 31.12 er oppgitt av eieren, fra oppgaven over beholdningen.\n";
@@ -476,7 +490,9 @@ pub(super) fn laangivere(s: &Selskap) -> Option<String> {
     (!s.laangivere.is_empty()).then(|| s.laangivere.iter().map(|(navn, _)| navn.as_str()).collect::<Vec<_>>().join(", "))
 }
 
-pub(super) fn noter(g: &Grunnlag, slutt: &Tilstand, kortsiktig: Kortsiktig, laansdel: Selskapslaansdel, banklaan: &Banklaansdel, salg: &[Salgslinje], megler: Option<&Meglerdel>, til_gode_i_aaret: bool, salgssum_til_gode: bool, utlaan: &Utlaansdel, nedskrivninger: &[Nedskrivning]) -> String {
+pub(super) fn noter(l: &Loep, slutt: &Tilstand, kortsiktig: Kortsiktig, megler: Option<&Meglerdel>, til_gode_i_aaret: bool, salgssum_til_gode: bool, utlaan: &Utlaansdel) -> String {
+    let Loep { banklaansdel: banklaan, salg, nedskrivninger, .. } = l;
+    let (g, laansdel) = (l.g, l.laansdel);
     let (aar, b, f) = (g.aar, &slutt.bal, &slutt.fjor);
     let mut ut = String::from("\n## Noter\nTeksten under er et utkast til noter til årsregnskapet. Les den gjennom: den bygger på regnskapet og selskap.yaml, og Ekorn vet ikke alt om selskapet.\n");
     let mut nr = 0;
